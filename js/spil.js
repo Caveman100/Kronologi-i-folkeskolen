@@ -647,7 +647,7 @@ function startQuiz(setId,opts){
   if(opts.only){const keep=new Set(opts.only);ids=gr(ids.filter(id=>keep.has(id)));if(!ids.length)return false}
   const total=ids.length;
   s.players[0].hand=ids.splice(-Math.min(quizHand(),ids.length));s.draw=ids;s.settings.hand=s.players[0].hand.length;
-  s.quiz={tries:0,tried:[],force:null,card:null,results:{},start:Date.now(),end:null,total,note:null,noteNo:0};
+  s.quiz={tries:0,tried:[],force:null,card:null,results:{},start:Date.now(),end:null,total,note:null,noteNo:0,misses:0};
   k=s;fe=null;K("game");I();return true;
 }
 function quizPlace(t,e){
@@ -667,7 +667,7 @@ function quizPlace(t,e){
   if(!ok){
     if(!wrongYear&&Q.tried.includes(slot)){Q.note={kind:"same",n:++Q.noteNo};s.ui=Oe();return s}
     /* et forkert årstal på den rigtige plads bruger et forsøg, men pladsen får ikke et kryds */
-    Q.tries++;if(!wrongYear)Q.tried.push(slot);
+    Q.tries++;Q.misses++;if(!wrongYear)Q.tried.push(slot);
     if(Q.tries>=QUIZ_TRIES)Q.force=vr(s.timeline,c.year);
     Q.note={kind:Q.force!=null?"force":"retry",left:QUIZ_TRIES-Q.tries,guess,n:++Q.noteNo};
     s.ui=Oe();return s;
@@ -734,19 +734,23 @@ function quizInfo(){
 const renderQuiz=I;I=function(){renderQuiz();try{quizInfo()}catch(e){console.error(e)}};
 /* Live-procent øverst til venstre i et spil startet fra Quiz (ikke i Øv fejl). CSS: css/quiz.css.
    Overlevelse: kort lagt ud af alle kortene i quizzen (stiger).
-   Mestring: rigtige i første forsøg ud af de kort, man har svaret på; et kort tæller som
-   svaret fra første forsøg, så tallet falder med det samme ved en fejl. Vises efter første svar. */
+   Mestring (som Seterra): rigtige i første forsøg ud af alle forsøg indtil nu, så tallet falder
+   ved hvert forkert forsøg (Q.misses). Vises efter første svar. Det kan derfor ende lavere
+   end procenten på slutskærmen, som er rigtige ud af alle kortene. */
 function quizLive(){
   let el=u("#quiz-live");
   const st=k&&k.settings,on=st&&st.fromQuiz&&!st.practice&&(st.mode==="quiz"||st.mode==="infinite");
   let p=null;
   if(on&&st.mode==="infinite"){const total=survivalTotal(k);if(total)p=k.players[0].right/total}
-  if(on&&st.mode==="quiz"){const Q=k.quiz,answered=Object.keys(Q.results).length+(k.phase==="play"&&Q.tries>0?1:0);if(answered)p=k.players[0].right/answered}
+  if(on&&st.mode==="quiz"){const tries=k.players[0].right+(k.quiz.misses||0);if(tries)p=k.players[0].right/tries}
   if(p===null){if(el)el.hidden=true;return}
   if(!el){el=document.createElement("div");el.id="quiz-live";el.setAttribute("aria-live","polite");u("#scr-game").appendChild(el)}
   el.hidden=false;
-  el.textContent=Math.floor(p*100+1e-9)+" %";
-  el.title=st.mode==="quiz"?"Rigtige i første forsøg indtil nu":"Kort lagt uden fejl ud af alle kortene";
+  const pct=Math.floor(p*100+1e-9);
+  el.textContent=pct+" %";
+  /* --p styrer farven (rød 0 %, gul 50 %, grøn 100 %) i css/quiz.css */
+  el.style.setProperty("--p",pct);el.classList.toggle("high",pct>=50);
+  el.title=st.mode==="quiz"?"Rigtige ud af alle forsøg indtil nu":"Kort lagt uden fejl ud af alle kortene";
 }
 const renderLive=I;I=function(){renderLive();try{quizLive()}catch(e){console.error(e)}};
 setInterval(()=>{if(k&&k.settings&&k.settings.mode==="quiz"&&k.phase!=="end"){const t=document.querySelector(".quiz-hud .qh-time");if(t)t.textContent="⏱ "+quizTime(Date.now()-k.quiz.start)}},1000);

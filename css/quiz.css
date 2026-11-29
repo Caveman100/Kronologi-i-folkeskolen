@@ -249,18 +249,27 @@ body.quiz-mode #hand-label > small { display: none; }
 }
 
 /* ---- Live-procent øverst til venstre i et quizspil (quizLive i js/spil.js) ----
-   Samme gennemsigtige stil som knapperne øverst til højre. */
+   js/spil.js sætter --p (0–100). Baggrunden glider fra --live-0 (rød) over
+   --live-50 (gul) til --live-100 (grøn); farverne står i css/indstillinger.css. */
 #quiz-live {
+  --p: 0;
   position: fixed;
   top: 8px;
   left: 12px;
   z-index: 20;
-  padding: 4px 12px;
-  border: 1px solid rgba(243,210,126,.35);
+  min-width: 3.6em;
+  padding: 5px 14px;
+  border: 2px solid rgba(255,240,200,.75);
   border-radius: 999px;
-  background: rgba(20,16,12,.28);
-  color: #f7e6c2;
-  font: 700 1rem/1.2 var(--serif);
+  background: color-mix(in srgb, var(--live-50) calc(var(--p) * 2%), var(--live-0));
+  box-shadow: 0 2px 10px rgba(0,0,0,.45);
+  color: #fff;
+  text-align: center;
+  text-shadow: 0 1px 2px rgba(0,0,0,.6);
+  font: 700 1.35rem/1.2 var(--serif);
+  transition: background-color .6s ease;
   pointer-events: none;
 }
+/* fra 50 % og op: gul mod grøn */
+#quiz-live.high { background: color-mix(in srgb, var(--live-100) calc((var(--p) - 50) * 2%), var(--live-50)); }
 #quiz-live[hidden] { display: none; }

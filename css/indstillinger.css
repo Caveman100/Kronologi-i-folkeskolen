@@ -28,6 +28,10 @@
   --line: #9a784a;         /* tynde streger og kanter */
   --ok: #43c584;           /* grøn: rigtigt svar */
   --bad: #e8574b;          /* rød: forkert svar */
+  /* Live-procenten øverst til venstre i et quizspil: farven glider fra rød over gul til grøn */
+  --live-0: #8e1f1a;       /* mørkerød ved 0 % */
+  --live-50: #c49a1c;      /* gul ved 50 % */
+  --live-100: #1f6b3a;     /* mørkegrøn ved 100 % */
 
   /* ----- Materialer (farveforløb, der efterligner træ, papir og læder) ----- */
   --timber: repeating-linear-gradient(2deg,transparent 0 8px,#1e100921 9px,transparent 12px 26px),linear-gradient(110deg,#362219,#533a28 48%,#2d1d16);

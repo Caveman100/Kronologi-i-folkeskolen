@@ -115,7 +115,7 @@ Forsiden har knapperne **Quiz**, **Indstillinger**, **Duel** (2 spillere på sam
 - **Øv fejl** (kun de kort, man fejlede) tilbydes på slutskærmen lige efter et spil, hvor man har lavet fejl.
 - Scorerne gemmes i browseren under `htl-quiz-<sæt-id>`. Slet dem i konsollen (F12) med `localStorage.clear()`.
 - Procenten i en kategori og i "Din fremgang" er **rigtige ud af alle kortene tilsammen**, i den quiztype der er valgt under Indstillinger. Eksempel: Historiekanon har 10 + 10 + 10 + 30 = 60 kort, så 10 rigtige i Del 1 giver 16 %.
-- Under spillet står et lille **live-tal** øverst til venstre. I Overlevelse stiger det med hvert lagt kort. I Mestring viser det rigtige i første forsøg ud af de kort, man har svaret på, og falder ved fejl.
+- Under spillet står et lille **live-tal** øverst til venstre. I Overlevelse stiger det med hvert lagt kort. I Mestring falder det ved hvert forkert forsøg, som i Seterra (rigtige ud af alle forsøg). Farven går fra rød ved 0 % over gul til grøn ved 100 % (`--live-0`, `--live-50`, `--live-100` i `css/indstillinger.css`).
 - Selve reglerne står i `js/spil.js` under overskriften `QUIZ: SPIL (TILSTAND A) OG ØV FEJL`. Alle valgene og de fravalgte alternativer står i `docs/beslutninger-quiz.md`.
 
 ### Quizzer i dele (fx Historiekanon del 1–3)

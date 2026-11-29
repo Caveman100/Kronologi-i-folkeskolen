@@ -150,7 +150,8 @@ Det har du bestemt (fravalg i parentes):
 52. **Den tilstand, der er valgt under Indstillinger, bestemmer, hvilken score der tæller**: Mestring = rigtige i første forsøg, Overlevelse = lagte kort uden fejl. Fremgangsbjælken skifter, når man skifter tilstand. (Fravalgt: kun Mestring tæller; det bedste resultat på tværs af tilstandene.) Du fjerner måske den ene tilstand efter flere spiltest.
 53. **Et lille live-tal øverst til venstre** under spillet i Quiz:
     - Overlevelse: stiger med lagte kort ud af alle kortene i quizzen.
-    - Mestring: vises efter første svar og falder ved fejl (rigtige i første forsøg ud af de kort, man har svaret på).
+    - Mestring: vises efter første svar og falder ved hvert forkert forsøg, som i Seterra (rigtige i første forsøg ud af alle forsøg indtil nu). Det kan derfor ende lidt lavere end procenten på slutskærmen.
+    - Farven glider fra mørkerød (0 %) over gul (50 %) til mørkegrøn (100 %). Farverne står i `css/indstillinger.css` (`--live-0`, `--live-50`, `--live-100`).
 54. **Kun Historiekanon først.** Klasse 7–9 og Classic deles op bagefter, når mekanikken er afprøvet.
 
 ## Åbne punkter, du måske vil se på
