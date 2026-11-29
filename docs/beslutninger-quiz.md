@@ -132,6 +132,27 @@ Det har jeg valgt:
 41. **Teksten under Duel** følger antallet af spillere ("2 spillere på samme skærm", "3 spillere …", "Solo på samme skærm").
 42. **Jul's musik-kreditering** står stadig i "Kilder", også når Jul er slået fra, fordi filen ligger i spillet.
 
+## D. Quizzer i dele med ankerkort (29. november 2026)
+
+Målet er korte quizzer på ca. 8–12 kort, så eleverne hurtigt kan nå høje procenter og 100 %. Delene er et stillads op til den store quiz i hvert emne, ligesom i Seterra. Første version gælder kun Historiekanon: Del 1, Del 2, Del 3 og til sidst hele Historiekanon.
+
+Det har du bestemt (fravalg i parentes):
+
+43. **Delene skæres kronologisk**: Del 1 er de 10 ældste kort osv. (Fravalgt: blandede dele, der hver spænder over hele perioden.)
+44. **Hver del har ét håndvalgt ankerkort på bordet fra start**, og ankeret er aldrig et kort fra emnet. Så bliver alle delens kort spurgt, og 100 % betyder hele delen. (Fravalgt: 1 startkort fra sættet, ingen startkort, en fælles pulje af ankre med reglen "nærmeste midten".)
+45. **Ankrene i Historiekanon**: Del 1 = Jesu fødsel, Del 2 = Napoleon, Del 3 = Månelandingen. Alle tre ligger i Classic og har kilder.
+46. **Den store quiz starter med delenes ankre samlet**, så alle 30 kort bliver spurgt. (Fravalgt: 4 tilfældige startkort fra sættet, som i dag.)
+47. **Ankre bruges kun i Quiz.** Duel og online spil er uændrede.
+48. **Delene er egne sætfiler** (`sets/kanon-del1.js` …) med `reuse`, `ankre` og `kunQuiz: true`. (Fravalgt: delene defineret inde i det store sæt.)
+49. **Delene vises kun i Quiz**, ikke i "Vælg kortsæt".
+50. **Ingen lås**: alle dele kan spilles i vilkårlig rækkefølge.
+51. **Kategoriens procent = rigtige ud af alle kort i kategorien.** Eksempel: Del 1 med 10/10 rigtige giver 10/60 ≈ 16 % i Historiekanon (10 + 10 + 10 + 30 = 60 kort). Det samme gælder "Din fremgang". (Fravalgt: simpelt gennemsnit af quizzerne.)
+52. **Den tilstand, der er valgt under Indstillinger, bestemmer, hvilken score der tæller**: Mestring = rigtige i første forsøg, Overlevelse = lagte kort uden fejl. Fremgangsbjælken skifter, når man skifter tilstand. (Fravalgt: kun Mestring tæller; det bedste resultat på tværs af tilstandene.) Du fjerner måske den ene tilstand efter flere spiltest.
+53. **Et lille live-tal øverst til venstre** under spillet i Quiz:
+    - Overlevelse: stiger med lagte kort ud af alle kortene i quizzen.
+    - Mestring: vises efter første svar og falder ved fejl (rigtige i første forsøg ud af de kort, man har svaret på).
+54. **Kun Historiekanon først.** Klasse 7–9 og Classic deles op bagefter, når mekanikken er afprøvet.
+
 ## Åbne punkter, du måske vil se på
 
 - Teksterne i knapper og beskeder (fx "Spil alene – nå 100 % i hver quiz", "Kortet hører til i det grønne felt").

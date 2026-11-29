@@ -9,6 +9,12 @@
      quizIcon: "⚜"            tegnet i det runde segl. Uden quizIcon bruges
                               sættets første bogstav.
    Sæt med menu: false er ikke med.
+     kunQuiz: true            sættet vises kun i Quiz, ikke i "Vælg kortsæt"
+                              (bruges til dele af en quiz, fx sets/kanon-del1.js).
+     ankre: ["jesus"]         kort fra andre sæt, der ligger på bordet fra start i
+                              Quiz, så alle sættets egne kort bliver spurgt.
+   Procenten i en kategori og i "Din fremgang" er rigtige ud af alle kortene
+   tilsammen, i den quiztilstand der er valgt under Indstillinger.
 
    Skærmene: scr-quiz (kategorier) → scr-quizcat (quizzer i en kategori)
    → scr-quizset (quizsiden med Spil, Lær og højeste score).
@@ -106,8 +112,9 @@
   // Sæt med menu: false og valgfrie sæt, der er slået fra (fx Jul), er ikke med.
   function quizSets() { return Sets.list().filter(Sets.shown); }
   // Antal kort, der skal lægges (kortene på bordet fra start tæller ikke med).
+  // Har sættet ankre (kort fra andre sæt), skal alle sættets egne kort lægges.
   function cardCount(setId) {
-    var start = Sets.startCards(setId);
+    var start = Sets.anchors(setId) || Sets.startCards(setId);
     return Sets.deckCards(setId).filter(function (c) { return start.indexOf(c.id) < 0; }).length;
   }
   function categories() {
@@ -119,16 +126,21 @@
     });
     return cats;
   }
-  // Andel rigtige og præcise (0–1) for én quiz. Ikke spillet = 0.
+  // Andel rigtige og præcise (0–1) for én quiz, i den quiztilstand der er valgt
+  // under Indstillinger: Mestring = rigtige i første forsøg, Overlevelse = kort lagt
+  // uden fejl (Overlevelse har ingen præcise årstal). Ikke spillet = 0.
+  function scoreFor(setId) { var s = getScore(setId); return quizMode() === "mestring" ? s.a : s.b; }
   function progress(setId) {
-    var a = getScore(setId).a;
-    return a ? { right: a.right / a.total, exact: a.exact / a.total } : { right: 0, exact: 0 };
+    var s = getScore(setId);
+    if (quizMode() === "mestring") return s.a ? { right: s.a.right / s.a.total, exact: s.a.exact / s.a.total } : { right: 0, exact: 0 };
+    return s.b ? { right: s.b.placed / s.b.total, exact: 0 } : { right: 0, exact: 0 };
   }
-  // Gennemsnit for en kategori.
+  // En kategori (eller alle quizzer): rigtige ud af alle kortene tilsammen, så en quiz
+  // med mange kort vejer mere. Fx Del 1 med 10/10 i Historiekanon: 10 af 60 kort ≈ 16 %.
   function catProgress(cat) {
-    var r = 0, e = 0;
-    cat.sets.forEach(function (d) { var p = progress(d.id); r += p.right; e += p.exact; });
-    return { right: r / cat.sets.length, exact: e / cat.sets.length };
+    var r = 0, e = 0, n = 0;
+    cat.sets.forEach(function (d) { var p = progress(d.id), c = cardCount(d.id); r += p.right * c; e += p.exact * c; n += c; });
+    return n ? { right: r / n, exact: e / n } : { right: 0, exact: 0 };
   }
 
   /* ---- Tegning ---- */
@@ -157,7 +169,9 @@
   function renderCats() {
     $("#quiz-cats").innerHTML = categories().map(function (cat, i) {
       var n = cat.sets.length, sub = n === 1 ? cardCount(cat.sets[0].id) + " kort" : n + " quizzer";
-      return row('data-cat="' + i + '"', seal(cat.sets[0]), cat.name, sub, catProgress(cat), cat.sets[0]);
+      // Kategoriens segl og farve: den store quiz (sættet uden kunQuiz), ellers det første sæt
+      var main = cat.sets.filter(function (d) { return !d.kunQuiz; })[0] || cat.sets[0];
+      return row('data-cat="' + i + '"', seal(main), cat.name, sub, catProgress(cat), main);
     }).join("");
   }
   var curCat = null, curSet = null;
@@ -242,10 +256,10 @@
     if (q && q.checked) setQuizMode(q.dataset.quizmode);
   });
 
-  /* ---- Fremgang øverst i Quiz: gennemsnittet af alle quizzer ---- */
+  /* ---- Fremgang øverst i Quiz: rigtige ud af alle kortene i alle quizzer ---- */
   function renderHome() {
     var el = $("#home-progress"); if (!el) return;
-    var sets = quizSets(), played = sets.some(function (d) { return getScore(d.id).a; });
+    var sets = quizSets(), played = sets.some(function (d) { return scoreFor(d.id); });
     var p = catProgress({ sets: sets });
     el.innerHTML = played
       ? '<span class="hp-label">Din fremgang</span>' + bar(p) + '<span class="hp-nums"><b>' + pct(p.right) + ' %</b>' + (p.exact > 0 ? ' · ★ ' + pct(p.exact) + ' %' : '') + '</span>'

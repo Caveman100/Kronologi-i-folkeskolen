@@ -247,3 +247,20 @@ body.quiz-mode #hand-label > small { display: none; }
   .learn-card { display: none; }
   .learn-year { font-size: .9rem; }
 }
+
+/* ---- Live-procent øverst til venstre i et quizspil (quizLive i js/spil.js) ----
+   Samme gennemsigtige stil som knapperne øverst til højre. */
+#quiz-live {
+  position: fixed;
+  top: 8px;
+  left: 12px;
+  z-index: 20;
+  padding: 4px 12px;
+  border: 1px solid rgba(243,210,126,.35);
+  border-radius: 999px;
+  background: rgba(20,16,12,.28);
+  color: #f7e6c2;
+  font: 700 1rem/1.2 var(--serif);
+  pointer-events: none;
+}
+#quiz-live[hidden] { display: none; }

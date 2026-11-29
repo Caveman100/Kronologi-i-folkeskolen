@@ -8,6 +8,10 @@ registerSet({
   id: "kanon",
   name: "Historiekanon",
   quizIcon: "K", // seglet i Quiz (js/quiz.js)
+  quizCategory: "Historiekanon", // samme Quiz-kategori som delene (sets/kanon-del1.js …)
+  // Ankerkort i Quiz: delenes ankre samlet, så alle 30 kanonkort bliver spurgt.
+  // I Duel og online spil bruges startCards herunder som før.
+  ankre: ["jesus", "napoleon", "maanen"],
   menuStyle: "home", // knappen i "Vælg kortsæt" får samme stil som knapperne på startskærmen
   description: "De 30 punkter i historiekanonen",
   startCards: ["solvognen", "kalmarunionen", "grundloven", "berlinmuren"],

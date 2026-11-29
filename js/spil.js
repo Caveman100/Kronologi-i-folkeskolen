@@ -93,7 +93,7 @@ s=-\r
 t=0 0\r
 `};f.getDirection=function(t,e){let n=f.splitLines(t);for(let r=0;r<n.length;r++)switch(n[r]){case"a=sendrecv":case"a=sendonly":case"a=recvonly":case"a=inactive":return n[r].substring(2);default:}return e?f.getDirection(e):"sendrecv"};f.getKind=function(t){return f.splitLines(t)[0].split(" ")[0].substring(2)};f.isRejected=function(t){return t.split(" ",2)[1]==="0"};f.parseMLine=function(t){let n=f.splitLines(t)[0].substring(2).split(" ");return{kind:n[0],port:parseInt(n[1],10),protocol:n[2],fmt:n.slice(3).join(" ")}};f.parseOLine=function(t){let n=f.matchPrefix(t,"o=")[0].substring(2).split(" ");return{username:n[0],sessionId:n[1],sessionVersion:parseInt(n[2],10),netType:n[3],addressType:n[4],address:n[5]}};f.isValidSDP=function(t){if(typeof t!="string"||t.length===0)return!1;let e=f.splitLines(t);for(let n=0;n<e.length;n++)if(e[n].length<2||e[n].charAt(1)!=="=")return!1;return!0};typeof Wt=="object"&&(Wt.exports=f)});var U=TimelineSets.allCards(),Sn=[];var x=Object.fromEntries(U.map(t=>[t.id,t])),hr=["augustus","kalmarunionen","genforeningen"],w=["#e0564a","#4a90d9","#4cb878","#e8a33a","#a66bd6","#36c0c0"],mr=10;function gr(t){for(let e=t.length-1;e>0;e--){let n=Math.floor(Math.random()*(e+1));[t[e],t[n]]=[t[n],t[e]]}return t}function Be(t){let e=Math.abs(t).toLocaleString("da-DK");return t<0?(t<-3e3?"ca. ":"")+e+" f.Kr.":t<1e3?e+" e.Kr.":String(t)}function xn(set){return TimelineSets.deckCards(set)}
     function Rn(set,avoid){const ids=new Set(xn(set).map(card=>card.id));return TimelineSets.pickStartCards(set,avoid).filter(id=>ids.has(id))}
-    function mt(t,e){let n=xn(t).length-TimelineSets.startCards(t).length;return Math.max(1,Math.min(mr,Math.floor(n/Math.max(1,e))))}function Fe(t,e){let n=Rn(t.set,t.avoidStart),r=gr(xn(t.set).filter(o=>!n.includes(o.id)).map(o=>o.id)),s=e.length,i=Math.min(t.hand,mt(t.set,s)),a=n.map(o=>({id:o,by:-1,ok:!0})).sort((o,l)=>x[o.id].year-x[l.id].year);return{v:Date.now()+Math.random(),draw:r.slice(i*s),discards:[],phase:"play",settings:{...t,hand:i},players:e.map((o,l)=>({id:o.id,name:o.name,avatar:o.avatar,color:w[l%w.length],hand:r.slice(l*i,(l+1)*i),swaps:s>1?t.swaps:0,right:0,wrong:0,exact:0,connected:o.connected!==!1})),timeline:a,cur:0,turnNo:1,total:i*s,ui:{sel:null,tip:!1,slot:-1},last:null,lastSwap:null}}function kr(t,e,n){let r=t[e-1],s=t[e];return(!r||x[r.id].year<=n)&&(!s||x[s.id].year>=n)}function vr(t,e){let n=0;for(;n<t.length&&x[t[n].id].year<=e;)n++;return n}function Tn(t,e){for(let n=1;n<=t.players.length;n++){let r=(e+n)%t.players.length;if(t.players[r].hand.length&&t.players[r].connected!==false)return r}return-1}var Oe=()=>({sel:null,tip:!1,slot:-1});function Ne(t,e,n,r){let s=structuredClone(t),i=s.players[s.cur],a=n==null||n===i.id;switch(e.a){case"show":return s.phase!=="turn"||!a?t:(s.phase="play",s.ui=Oe(),s);case"select":return s.phase!=="play"||!a||!i.hand.includes(e.id)?t:(s.ui={sel:e.id,tip:!1,slot:-1},s);case"tip":return s.phase!=="play"||!a||!s.ui.sel?t:(s.ui.tip=!s.ui.tip,s);case"hover":return s.phase!=="play"||!a?t:(s.ui.slot=e.slot,s);case"swap":{if(s.phase!=="play"||!a||i.swaps<1)return t;let o=s.players[e.other];return!o||e.other===s.cur||!i.hand.includes(e.mine)||!o.hand.includes(e.theirs)?t:(i.hand[i.hand.indexOf(e.mine)]=e.theirs,o.hand[o.hand.indexOf(e.theirs)]=e.mine,i.swaps--,s.ui={sel:e.theirs,tip:!1,slot:-1},s.lastSwap={by:s.cur,other:e.other,gave:e.mine,got:e.theirs,n:(s.lastSwap?.n||0)+1},s)}case"place":{if(e.id!=null){if(!i.hand.includes(e.id))return t;s.ui.sel=e.id;}if(s.phase!=="play"||!a||!s.ui.sel||!i.hand.includes(s.ui.sel))return t;let o=x[s.ui.sel],l=Math.max(0,Math.min(s.timeline.length,e.slot|0)),d=kr(s.timeline,l,o.year),c=s.settings.bonus&&Number.isFinite(e.guess)?Math.round(e.guess):null,p=c!==null&&c===o.year;if(c!==null)d=p;d?i.right++:i.wrong++,p&&d&&i.exact++,i.hand.splice(i.hand.indexOf(o.id),1);if(!d){let fresh=takeReplacement(s);if(!fresh){fresh=o.id;}i.hand.push(fresh);if(fresh===o.id){s.last={id:o.id,player:s.cur,slot:l,ok:false,correctAt:vr(s.timeline,o.year),guess:c,exact:false};s.phase="reveal";s.ui=Oe();return s;}}let g=vr(s.timeline,o.year);return s.timeline.splice(g,0,{id:o.id,by:s.cur,ok:d}),s.last={id:o.id,player:s.cur,slot:l,ok:d,correctAt:g,guess:c,exact:p,fresh:d?null:i.hand[i.hand.length-1]},s.phase=d&&p&&i.hand.length?"discard":"reveal",s.ui=Oe(),s}
+    function mt(t,e){let n=xn(t).length-TimelineSets.startCards(t).length;return Math.max(1,Math.min(mr,Math.floor(n/Math.max(1,e))))}function Fe(t,e){let n=t.anchors||Rn(t.set,t.avoidStart),r=gr(xn(t.set).filter(o=>!n.includes(o.id)).map(o=>o.id)),s=e.length,i=Math.min(t.hand,mt(t.set,s)),a=n.map(o=>({id:o,by:-1,ok:!0})).sort((o,l)=>x[o.id].year-x[l.id].year);return{v:Date.now()+Math.random(),draw:r.slice(i*s),discards:[],phase:"play",settings:{...t,hand:i},players:e.map((o,l)=>({id:o.id,name:o.name,avatar:o.avatar,color:w[l%w.length],hand:r.slice(l*i,(l+1)*i),swaps:s>1?t.swaps:0,right:0,wrong:0,exact:0,connected:o.connected!==!1})),timeline:a,cur:0,turnNo:1,total:i*s,ui:{sel:null,tip:!1,slot:-1},last:null,lastSwap:null}}function kr(t,e,n){let r=t[e-1],s=t[e];return(!r||x[r.id].year<=n)&&(!s||x[s.id].year>=n)}function vr(t,e){let n=0;for(;n<t.length&&x[t[n].id].year<=e;)n++;return n}function Tn(t,e){for(let n=1;n<=t.players.length;n++){let r=(e+n)%t.players.length;if(t.players[r].hand.length&&t.players[r].connected!==false)return r}return-1}var Oe=()=>({sel:null,tip:!1,slot:-1});function Ne(t,e,n,r){let s=structuredClone(t),i=s.players[s.cur],a=n==null||n===i.id;switch(e.a){case"show":return s.phase!=="turn"||!a?t:(s.phase="play",s.ui=Oe(),s);case"select":return s.phase!=="play"||!a||!i.hand.includes(e.id)?t:(s.ui={sel:e.id,tip:!1,slot:-1},s);case"tip":return s.phase!=="play"||!a||!s.ui.sel?t:(s.ui.tip=!s.ui.tip,s);case"hover":return s.phase!=="play"||!a?t:(s.ui.slot=e.slot,s);case"swap":{if(s.phase!=="play"||!a||i.swaps<1)return t;let o=s.players[e.other];return!o||e.other===s.cur||!i.hand.includes(e.mine)||!o.hand.includes(e.theirs)?t:(i.hand[i.hand.indexOf(e.mine)]=e.theirs,o.hand[o.hand.indexOf(e.theirs)]=e.mine,i.swaps--,s.ui={sel:e.theirs,tip:!1,slot:-1},s.lastSwap={by:s.cur,other:e.other,gave:e.mine,got:e.theirs,n:(s.lastSwap?.n||0)+1},s)}case"place":{if(e.id!=null){if(!i.hand.includes(e.id))return t;s.ui.sel=e.id;}if(s.phase!=="play"||!a||!s.ui.sel||!i.hand.includes(s.ui.sel))return t;let o=x[s.ui.sel],l=Math.max(0,Math.min(s.timeline.length,e.slot|0)),d=kr(s.timeline,l,o.year),c=s.settings.bonus&&Number.isFinite(e.guess)?Math.round(e.guess):null,p=c!==null&&c===o.year;if(c!==null)d=p;d?i.right++:i.wrong++,p&&d&&i.exact++,i.hand.splice(i.hand.indexOf(o.id),1);if(!d){let fresh=takeReplacement(s);if(!fresh){fresh=o.id;}i.hand.push(fresh);if(fresh===o.id){s.last={id:o.id,player:s.cur,slot:l,ok:false,correctAt:vr(s.timeline,o.year),guess:c,exact:false};s.phase="reveal";s.ui=Oe();return s;}}let g=vr(s.timeline,o.year);return s.timeline.splice(g,0,{id:o.id,by:s.cur,ok:d}),s.last={id:o.id,player:s.cur,slot:l,ok:d,correctAt:g,guess:c,exact:p,fresh:d?null:i.hand[i.hand.length-1]},s.phase=d&&p&&i.hand.length?"discard":"reveal",s.ui=Oe(),s}
  case"discard":{
  if(s.phase!=="discard"||!a || (e.id!==null && !i.hand.includes(e.id)))return t;
  if(e.id!==null){i.hand.splice(i.hand.indexOf(e.id),1);s.discards.push(e.id);}
@@ -592,9 +592,10 @@ function soloPlayer(){const p0=q[0]||{name:"",avatar:"viking"};return [{id:"L0",
 function startInfinite(){
   ft();y="local";re=null;k=Fe({...R,mode:"infinite",hand:quizHand(),swaps:0,bonus:true},soloPlayer());fe=null;K("game");I();
 }
-/* Overlevelse startet fra en quizside: kortsættet er givet, og rekorden gemmes pr. sæt */
+/* Overlevelse startet fra en quizside: kortsættet er givet, og rekorden gemmes pr. sæt.
+   anchors: sættets ankerkort (ankre i sætfilen) ligger på bordet i stedet for de almindelige startkort */
 function startSurvival(setId){
-  ft();y="local";re=null;k=Fe({...R,set:setId,mode:"infinite",hand:quizHand(),swaps:0,bonus:true,fromQuiz:true},soloPlayer());fe=null;K("game");I();
+  ft();y="local";re=null;k=Fe({...R,set:setId,mode:"infinite",hand:quizHand(),swaps:0,bonus:true,fromQuiz:true,anchors:TimelineSets.anchors(setId)},soloPlayer());fe=null;K("game");I();
 }
 if(u("#home-infinite"))u("#home-infinite").onclick=()=>chooseDeck(startInfinite);
 function survivalBest(t){const b=t.settings.fromQuiz&&window.EpokeQuiz?window.EpokeQuiz.getScore(t.settings.set).b:null;return b?b.placed:t.settings.fromQuiz?0:E.get("infiniteBest",0)}
@@ -641,7 +642,7 @@ const QUIZ_TRIES=INDST.quizForsoeg??3;
 function quizHand(){return window.EpokeQuiz?EpokeQuiz.handSize("quiz"):INDST.quizKortPaaHaanden??3}
 function startQuiz(setId,opts){
   opts=opts||{};ft();y="local";re=null;
-  let s=Fe({...R,set:setId,mode:"quiz",hand:1,swaps:0,bonus:true,fromQuiz:true,practice:!!opts.only,avoidStart:opts.only},soloPlayer());
+  let s=Fe({...R,set:setId,mode:"quiz",hand:1,swaps:0,bonus:true,fromQuiz:true,practice:!!opts.only,avoidStart:opts.only,anchors:TimelineSets.anchors(setId)},soloPlayer());
   let ids=[...s.players[0].hand,...s.draw];
   if(opts.only){const keep=new Set(opts.only);ids=gr(ids.filter(id=>keep.has(id)));if(!ids.length)return false}
   const total=ids.length;
@@ -731,6 +732,23 @@ function quizInfo(){
   }
 }
 const renderQuiz=I;I=function(){renderQuiz();try{quizInfo()}catch(e){console.error(e)}};
+/* Live-procent øverst til venstre i et spil startet fra Quiz (ikke i Øv fejl). CSS: css/quiz.css.
+   Overlevelse: kort lagt ud af alle kortene i quizzen (stiger).
+   Mestring: rigtige i første forsøg ud af de kort, man har svaret på; et kort tæller som
+   svaret fra første forsøg, så tallet falder med det samme ved en fejl. Vises efter første svar. */
+function quizLive(){
+  let el=u("#quiz-live");
+  const st=k&&k.settings,on=st&&st.fromQuiz&&!st.practice&&(st.mode==="quiz"||st.mode==="infinite");
+  let p=null;
+  if(on&&st.mode==="infinite"){const total=survivalTotal(k);if(total)p=k.players[0].right/total}
+  if(on&&st.mode==="quiz"){const Q=k.quiz,answered=Object.keys(Q.results).length+(k.phase==="play"&&Q.tries>0?1:0);if(answered)p=k.players[0].right/answered}
+  if(p===null){if(el)el.hidden=true;return}
+  if(!el){el=document.createElement("div");el.id="quiz-live";el.setAttribute("aria-live","polite");u("#scr-game").appendChild(el)}
+  el.hidden=false;
+  el.textContent=Math.floor(p*100+1e-9)+" %";
+  el.title=st.mode==="quiz"?"Rigtige i første forsøg indtil nu":"Kort lagt uden fejl ud af alle kortene";
+}
+const renderLive=I;I=function(){renderLive();try{quizLive()}catch(e){console.error(e)}};
 setInterval(()=>{if(k&&k.settings&&k.settings.mode==="quiz"&&k.phase!=="end"){const t=document.querySelector(".quiz-hud .qh-time");if(t)t.textContent="⏱ "+quizTime(Date.now()-k.quiz.start)}},1000);
 /* slutskærmen efter en quiz */
 const endQuizBase=Hr;

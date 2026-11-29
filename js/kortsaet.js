@@ -58,8 +58,8 @@ window.TimelineSets = (function () {
     return all;
   }
 
-  // Find et sæt ud fra id. Ukendt id giver det første sæt, der vises i menuen.
-  function get(id) { return byId[id] || sets.filter(shown)[0] || sets[0]; }
+  // Find et sæt ud fra id. Ukendt id giver det første sæt, der vises i menuen "Vælg kortsæt".
+  function get(id) { return byId[id] || sets.filter(inMenu)[0] || sets[0]; }
 
   // Valgfrie kortsæt (fx Jul) kan slås til og fra under "Indstillinger" på forsiden.
   // Standarden står i indstillinger.js (valgfrieKortsaet); spillerens eget valg
@@ -75,8 +75,10 @@ window.TimelineSets = (function () {
     return !!o[id];
   }
   function setOn(id, on) { try { localStorage.setItem("htl-saet-" + id, on ? "true" : "false"); } catch (e) {} }
-  // Vises sættet i menuerne ("Vælg kortsæt" og Quiz)?
+  // Vises sættet i Quiz-menuen?
   function shown(d) { return d.menu !== false && isOn(d.id); }
+  // Vises sættet i menuen "Vælg kortsæt" (Duel og online)? Sæt med kunQuiz: true (fx dele af en quiz) gør ikke.
+  function inMenu(d) { return shown(d) && !d.kunQuiz; }
 
   // Kortene i bunken for et sæt: sættets egne kort + kort fra "include"-sæt
   // + enkeltkort fra "reuse". Et "combine"-sæt får alle kort (undtagen sæt med inTotal: false).
@@ -121,12 +123,29 @@ window.TimelineSets = (function () {
     return valgt;
   }
 
+  // Ankerkortene (ankre i sætfilen): kort fra andre sæt, der ligger på tidslinjen fra start
+  // i Quiz, så alle sættets egne kort bliver spurgt. null = sættet har ingen ankre
+  // (så bruges de almindelige startkort). Ankre bruges ikke i Duel og online spil.
+  function anchors(id) {
+    var def = get(id);
+    if (!def || !def.ankre || !def.ankre.length) return null;
+    var known = {}, deck = {};
+    allCards().forEach(function (c) { known[c.id] = 1; });
+    deckCards(id).forEach(function (c) { deck[c.id] = 1; });
+    var ok = def.ankre.filter(function (a) {
+      if (!known[a]) { console.error("Ankerkortet " + a + " i sættet " + def.id + " findes ikke (er dets sætfil med i index.html?)"); return false; }
+      if (deck[a]) { console.error("Ankerkortet " + a + " er selv et kort i sættet " + def.id + " og springes over"); return false; }
+      return true;
+    });
+    return ok.length ? ok : null;
+  }
+
   // Gør tekst sikker at sætte ind i HTML (så fx "<" ikke tolkes som et tag).
   function esc(t) { return String(t == null ? "" : t).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
 
-  // Bygger knapperne i menuen "Vælg kortsæt". Sæt med menu: false vises ikke.
+  // Bygger knapperne i menuen "Vælg kortsæt". Sæt med menu: false eller kunQuiz: true vises ikke.
   function buildMenu(box) {
-    var menu = sets.filter(shown);
+    var menu = sets.filter(inMenu);
     box.innerHTML = menu.map(function (d, i) {
       var accent = d.menuStyle === "home" ? ' class="set-home"' : d.menuColor ? ' class="set-accent" style="--set-accent:' + esc(d.menuColor) + '"' : "";
       return '<label' + accent + '><input type="radio" name="cards" value="' + esc(d.id) + '"' + (i === 0 ? " checked" : "") + '><span><strong>' + esc(d.name) + '</strong><small>' + esc(d.description || "") + '</small></span></label>';
@@ -170,7 +189,7 @@ window.TimelineSets = (function () {
   // Det, resten af spillet kan bruge:
   return {
     register: registerSet, list: function () { return sets.slice(); }, get: get,
-    shown: shown, optionalIds: optionalIds, isOn: isOn, setOn: setOn, firstId: function () { var d = get(); return d ? d.id : "classic"; },
+    shown: shown, inMenu: inMenu, anchors: anchors, optionalIds: optionalIds, isOn: isOn, setOn: setOn, firstId: function () { var d = get(); return d ? d.id : "classic"; },
     allCards: allCards, deckCards: deckCards, startCards: startCards, pickStartCards: pickStartCards, buildMenu: buildMenu, applyLook: applyLook,
     musicFor: musicFor, allMusic: allMusic, pauseAllMusic: pauseAllMusic, emojis: emojis, wikiTitles: wikiTitles
   };

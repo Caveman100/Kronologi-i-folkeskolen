@@ -67,6 +67,7 @@ Går noget galt, så tryk **F12** og se fanen **Console**. Fejl står med rødt.
 | slå årstalsgæt fra | `indstillinger.js` | `gaetAarstal: false` |
 | ændre antal forsøg pr. kort i Quiz | `indstillinger.js` | `quizForsoeg` |
 | samle kortsæt i én Quiz-kategori | `sets/<sæt>.js` | `quizCategory: "Navn"` (og evt. `quizIcon`) |
+| dele en quiz op i mindre dele | ny fil `sets/<sæt>-delN.js` | se "Quizzer i dele" herunder |
 | skrue op eller ned for musikken | `indstillinger.js` | `musikStyrke` (0 til 1) |
 | bestemme om lyden er slået til, første gang man åbner spillet | `indstillinger.js` | `lydTilSomStandard` (true/false) |
 | skrue op eller ned for forsidemusikken | `indstillinger.js` | `forsideMusikStyrke` (0 til 1) |
@@ -113,7 +114,32 @@ Forsiden har knapperne **Quiz**, **Indstillinger**, **Duel** (2 spillere på sam
 - På quizsiden: **Spil** og **Lær** (alle kort i rækkefølge med hele teksten). **Spil** starter den quiztype, der er valgt under **Indstillinger** på forsiden: **Mestring** (3 forsøg pr. kort, kun første forsøg tæller) eller **Overlevelse** (én fejl og det er slut). Standarden er Overlevelse og står i `indstillinger.js` (`quizTilstand`).
 - **Øv fejl** (kun de kort, man fejlede) tilbydes på slutskærmen lige efter et spil, hvor man har lavet fejl.
 - Scorerne gemmes i browseren under `htl-quiz-<sæt-id>`. Slet dem i konsollen (F12) med `localStorage.clear()`.
+- Procenten i en kategori og i "Din fremgang" er **rigtige ud af alle kortene tilsammen**, i den quiztype der er valgt under Indstillinger. Eksempel: Historiekanon har 10 + 10 + 10 + 30 = 60 kort, så 10 rigtige i Del 1 giver 16 %.
+- Under spillet står et lille **live-tal** øverst til venstre. I Overlevelse stiger det med hvert lagt kort. I Mestring viser det rigtige i første forsøg ud af de kort, man har svaret på, og falder ved fejl.
 - Selve reglerne står i `js/spil.js` under overskriften `QUIZ: SPIL (TILSTAND A) OG ØV FEJL`. Alle valgene og de fravalgte alternativer står i `docs/beslutninger-quiz.md`.
+
+### Quizzer i dele (fx Historiekanon del 1–3)
+
+En stor quiz kan deles op i små dele på ca. 8–12 kort, så eleverne hurtigt kan nå 100 %. Hver del er sin egen fil, fx `sets/kanon-del1.js`:
+
+```js
+registerSet({
+  id: "kanon-del1",
+  name: "Historiekanon – del 1",
+  description: "Fra stenalderen til ca. 1600",
+  quizCategory: "Historiekanon",   // samme kategori som den store quiz
+  quizIcon: "1",
+  kunQuiz: true,                   // vises kun i Quiz, ikke i "Vælg kortsæt"
+  ankre: ["jesus"],                // ankerkort: ligger på bordet fra start
+  reuse: ["ertebolle", "solvognen", ...],   // delens kort (fra det store sæt)
+  cards: []
+});
+```
+
+- **Ankerkortet** er et kort fra et *andet* sæt (her Classic), som ligger på tidslinjen fra start. Det må ikke være et af emnets egne kort, for så ville det aldrig blive spurgt. Vælg et kendt kort, der ligger inde i delens periode.
+- Den store quiz får delenes ankre samlet (`ankre: ["jesus", "napoleon", "maanen"]` i `sets/kanon.js`), så alle 30 kort bliver spurgt.
+- Ankre bruges kun i Quiz. I Duel og online spil bruges de almindelige `startCards`.
+- Delenes `<script>`-linjer står i `index.html` lige *før* det store sæt, så delene kommer først i Quiz.
 
 ## Om `js/spil.js` (den "minificerede" kode)
 
