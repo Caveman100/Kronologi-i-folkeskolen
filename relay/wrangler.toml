@@ -6,6 +6,8 @@ compatibility_date = "2025-09-01"
 # Sider, der må bruge relayen (kommasepareret). localhost og 127.0.0.1 er altid tilladt.
 # "null" er en side åbnet direkte som fil (file://).
 ALLOWED_ORIGINS = "https://caveman100.github.io,null"
+# Den side, der må sende spilstatistik (kun det udgivne spil, så test ikke tæller med).
+STATISTIK_ORIGIN = "https://caveman100.github.io"
 
 [[durable_objects.bindings]]
 name = "ROOMS"
@@ -15,3 +17,11 @@ class_name = "Room"
 [[migrations]]
 tag = "v1"
 new_sqlite_classes = ["Room"]
+
+[[durable_objects.bindings]]
+name = "STATS"
+class_name = "Statistik"
+
+[[migrations]]
+tag = "v2"
+new_sqlite_classes = ["Statistik"]

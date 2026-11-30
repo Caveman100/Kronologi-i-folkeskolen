@@ -114,7 +114,7 @@ window.EPOKE_INDSTILLINGER = {
   // true = til, false = fra. Når en spiller selv trykker på lydknappen, husker
   // browseren valget, og det går forud for denne indstilling.
   // (Browsere spiller først lyd, når man har klikket eller trykket på siden.)
-  lydTilSomStandard: false,
+  lydTilSomStandard: true,
 
   // Musikkens lydstyrke, fra 0 (slukket) til 1 (fuld styrke).
   musikStyrke: 0.3,
@@ -141,15 +141,31 @@ window.EPOKE_INDSTILLINGER = {
   // Adressen på den server (relay), der forbinder spillerne i et online spil.
   // Den kører som en Cloudflare Worker; koden ligger i mappen relay/.
   relayAdresse: "wss://epoke-relay.hebsgaard-per.workers.dev/room",
+
+  /* ----- Spilstatistik ----- */
+
+  // Sender anonym statistik (besøg, skærme, startede og gennemførte spil) til
+  // relayen, som viser den på /statistik. Intet gemmes i elevens browser.
+  // false = send ingenting.
+  statistik: true,
+
+  // Hvor statistikken sendes hen (samme Cloudflare Worker som relayen).
+  statistikAdresse: "https://epoke-relay.hebsgaard-per.workers.dev/haendelse",
+
+  // Der sendes kun statistik, når spillet er åbnet fra denne adresse,
+  // så test på din egen computer ikke tæller med.
+  statistikKunFra: "https://caveman100.github.io",
 };
 
 
-/* Online-forbindelsen kan skiftes via adressen, når man tester:
+/* Online-forbindelsen kan skiftes via adressen, når spillet åbnes på localhost:
      index.html?relay=ws://localhost:8787/room   bruger en lokal relay (wrangler dev)
      index.html?relay=off                        bruger den gamle PeerJS-forbindelse
    Online-spil går normalt via relayen på HTTPS-port 443, så det også virker på skolenet. */
 (function () {
-  var p = new URLSearchParams(location.search).get("relay");
+  var local = ["localhost", "127.0.0.1", "[::1]"].includes(location.hostname);
+  var p = local ? new URLSearchParams(location.search).get("relay") : null;
+  if (p !== "off" && p !== "ws://localhost:8787/room") p = null;
   window.HIST_RELAY = p !== "off";
   window.EPOKE_RELAY_URL = p && p !== "off" ? p : window.EPOKE_INDSTILLINGER.relayAdresse;
 })();

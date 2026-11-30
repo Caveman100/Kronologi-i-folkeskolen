@@ -27,5 +27,44 @@ I Windows PowerShell skal man skrive `npx.cmd` i stedet for `npx` (ellers bloker
 npx wrangler dev --port 8787
 ```
 
-Åbn derefter spillet med `?relay=ws://localhost:8787/room` i adressen.
+Servér også selve spillet på localhost, og åbn det med `?relay=ws://localhost:8787/room` i adressen.
 `?relay=off` bruger den gamle PeerJS-forbindelse.
+
+## Spilstatistik
+
+### 1. Opret adgangskoden i Cloudflare
+
+1. Åbn din adgangskodeadministrator. Opret et login med navnet **Epoke statistik** og brugernavnet `admin`. Lad den generere en tilfældig adgangskode på fx 24 bogstaver (A–Z, a–z) og tal. Gem den, og kopiér adgangskoden.
+2. Log ind på [Cloudflare](https://dash.cloudflare.com/). Vælg **Workers & Pages → epoke-relay → Settings**.
+3. Find **Variables and Secrets**, klik **Add**, og vælg typen **Secret**.
+4. Skriv præcis `STATISTIK_KODE` i **Variable name**. Indsæt din genererede adgangskode i **Value**.
+5. Klik **Deploy** for at gemme koden hos Cloudflare. Hvis du senere glemmer den, kan du redigere samme secret og indsætte en ny kode. [Cloudflares vejledning](https://developers.cloudflare.com/workers/configuration/secrets/#via-the-dashboard)
+
+### 2. Udgiv relayen med statistikken
+
+Åbn PowerShell i mappen `relay` (højreklik på mappen → **Åbn i terminal**). Hvis du ikke er logget ind, kør først `npx.cmd wrangler login` og godkend i browseren. Udgiv derefter:
+
+```powershell
+npx.cmd wrangler deploy
+```
+
+Hvis Wrangler foreslår at oprette et nyt projekt, står du i den forkerte mappe. Afbryd med **Ctrl+C**.
+
+Udgiv relayen **før** de ændrede spilfiler pushes til GitHub Pages.
+
+### 3. Se dashboardet
+
+Åbn `https://<din-relay>.workers.dev/statistik` (samme adresse som `relayAdresse` i `indstillinger.js`, men med `https://` og `/statistik`) i et privat browservindue. Skriv `admin` som brugernavn og koden fra trin 1 som adgangskode. Datoer følger dansk tid.
+
+### Hvad tælles, og hvad gemmes?
+
+Spillet sender kun, når det er åbnet fra `statistikKunFra` i `indstillinger.js` (det udgivne spil), så test på din egen computer tæller ikke med. Det kan slås fra med `statistik: false`.
+
+- **Besøg:** hver gang siden åbnes.
+- **Unikke besøgende:** tælles pr. dag på serveren ud fra en hash af netadresse, browsertype og et tilfældigt salt, der skiftes hver dag. Når døgnet er slut, gemmes kun antallet; hashes og salt slettes. For en periode lægges dagstallene sammen. Flere elever bag samme skolenet med samme slags computer kan tælle som én.
+- **Skærme:** visninger af Quiz, Lær, Online (Opret/Deltag) og Indstillinger samt klik på Duel.
+- **Spil:** spiltilstand, kortsæt og antal spillere, når et spil starter, og om det blev gennemført. Online tæller værten runden én gang. Et spil, der aldrig slutter, tæller som opgivet.
+
+Der gemmes intet i elevens browser (ingen nøgle, cookie eller localStorage), og netadresse og browsertype gemmes aldrig, som de er.
+
+Kør testene med `node --test test/statistik.test.mjs` fra denne mappe (Node med `node:sqlite`).
