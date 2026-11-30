@@ -26,7 +26,7 @@ window.EPOKE_INDSTILLINGER = {
 
   // Må man gå videre med det samme ved at klikke eller trykke på en tast,
   // når man spiller alene? true = ja, false = nej (turen skifter kun af sig selv).
-  klikVidereAlene: false,
+  klikVidereAlene: true,
 
   // Afstand i pixels mellem resultatboksen ("Rigtigt!" / "Forkert plads")
   // og kortene på tidslinjen. Boksen står lige over kortene.
@@ -93,7 +93,7 @@ window.EPOKE_INDSTILLINGER = {
   // "Indstillinger" på forsiden (browseren husker valget):
   //   "mestring"    = 3 forsøg pr. kort, nå 100 % (scoren tæller i "Din fremgang")
   //   "overlevelse" = én fejl, og det er slut
-  quizTilstand: "overlevelse",
+  quizTilstand: "mestring",
 
   /* ----- Kortsæt ----- */
 

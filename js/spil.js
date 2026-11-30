@@ -732,27 +732,37 @@ function quizInfo(){
   }
 }
 const renderQuiz=I;I=function(){renderQuiz();try{quizInfo()}catch(e){console.error(e)}};
-/* Live-procent øverst til venstre i et spil startet fra Quiz (ikke i Øv fejl). CSS: css/quiz.css.
-   Overlevelse: kort lagt ud af alle kortene i quizzen (stiger).
+/* Live-tal i et spil startet fra Quiz (ikke i Øv fejl). CSS: css/quiz.css.
+   Øverst til venstre to mærkede tal: rigtige (farven går fra rød over gul til grøn) og præcise årstal (guld,
+   som i Quiz-menuerne). Bjælken "Hånden til ..." skjules (body.quiz-solo), og tiden står nederst til højre.
+   Overlevelse: kort lagt ud af alle kortene i quizzen (stiger); præcise årstal ud af alle kortene.
    Mestring (som Seterra): rigtige i første forsøg ud af alle forsøg indtil nu, så tallet falder
-   ved hvert forkert forsøg (Q.misses). Vises efter første svar. Det kan derfor ende lavere
-   end procenten på slutskærmen, som er rigtige ud af alle kortene. */
+   ved hvert forkert forsøg (Q.misses); præcise årstal ud af de samme forsøg. Før første svar står der "–". */
 function quizLive(){
-  let el=u("#quiz-live");
-  const st=k&&k.settings,on=st&&st.fromQuiz&&!st.practice&&(st.mode==="quiz"||st.mode==="infinite");
-  let p=null;
-  if(on&&st.mode==="infinite"){const total=survivalTotal(k);if(total)p=k.players[0].right/total}
-  if(on&&st.mode==="quiz"){const tries=k.players[0].right+(k.quiz.misses||0);if(tries)p=k.players[0].right/tries}
-  if(p===null){if(el)el.hidden=true;return}
+  let el=u("#quiz-live"),tm=u("#quiz-time");
+  const st=k&&k.settings,on=!!(st&&st.fromQuiz&&!st.practice&&(st.mode==="quiz"||st.mode==="infinite"));
+  document.body.classList.toggle("quiz-solo",on);
+  if(!on){if(el)el.hidden=true;if(tm)tm.hidden=true;return}
+  const P=k.players[0];let n=0;
+  if(st.mode==="infinite")n=survivalTotal(k);
+  if(st.mode==="quiz")n=P.right+(k.quiz.misses||0);
+  const pct=x=>n?Math.floor(x/n*100+1e-9):null,right=pct(P.right),exact=pct(P.exact);
   if(!el){el=document.createElement("div");el.id="quiz-live";el.setAttribute("aria-live","polite");u("#scr-game").appendChild(el)}
   el.hidden=false;
-  const pct=Math.floor(p*100+1e-9);
-  el.textContent=pct+" %";
-  /* --p styrer farven (rød 0 %, gul 50 %, grøn 100 %) i css/quiz.css */
-  el.style.setProperty("--p",pct);el.classList.toggle("high",pct>=50);
-  el.title=st.mode==="quiz"?"Rigtige ud af alle forsøg indtil nu":"Kort lagt uden fejl ud af alle kortene";
+  const stat=(cls,icon,val,label,title)=>'<div class="ql-stat '+cls+'" title="'+title+'"><b><span aria-hidden="true">'+icon+'</span> '+(val==null?"–":val+" %")+'</b><small>'+label+'</small></div>';
+  el.innerHTML=stat("ql-right","✓",right,st.mode==="quiz"?"rigtige":"kort lagt",st.mode==="quiz"?"Rigtige ud af alle forsøg indtil nu":"Kort lagt uden fejl ud af alle kortene")+
+    stat("ql-exact","★",exact,"præcise årstal",st.mode==="quiz"?"Præcise årstal ud af alle forsøg indtil nu":"Præcise årstal ud af alle kortene");
+  /* --p styrer farven på "rigtige" (rød 0 %, gul 50 %, grøn 100 %) i css/quiz.css */
+  const r=el.querySelector(".ql-right");r.style.setProperty("--p",right||0);r.classList.toggle("high",(right||0)>=50);r.classList.toggle("none",right==null);
+  /* tiden nederst til højre (kun Mestring måler tid) */
+  if(st.mode==="quiz"){
+    /* ligger i rækken over hånden: på pc fast nederst til højre, på mobil i selve rækken (css/quiz.css) */
+    if(!tm){tm=document.createElement("div");tm.id="quiz-time";(u(".hand-bar")||u("#scr-game")).appendChild(tm)}
+    tm.hidden=false;tm.innerHTML='<span aria-hidden="true">⏱</span> '+quizTime((k.quiz.end||Date.now())-k.quiz.start);tm.title="Tid";
+  }else if(tm)tm.hidden=true;
 }
 const renderLive=I;I=function(){renderLive();try{quizLive()}catch(e){console.error(e)}};
+setInterval(()=>{const tm=document.querySelector("#quiz-time");if(tm&&!tm.hidden&&k&&k.quiz&&k.settings.mode==="quiz"&&k.phase!=="end")tm.innerHTML='<span aria-hidden="true">⏱</span> '+quizTime(Date.now()-k.quiz.start)},1000);
 setInterval(()=>{if(k&&k.settings&&k.settings.mode==="quiz"&&k.phase!=="end"){const t=document.querySelector(".quiz-hud .qh-time");if(t)t.textContent="⏱ "+quizTime(Date.now()-k.quiz.start)}},1000);
 /* slutskærmen efter en quiz */
 const endQuizBase=Hr;

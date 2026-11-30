@@ -154,6 +154,15 @@ Det har du bestemt (fravalg i parentes):
     - Farven glider fra mørkerød (0 %) over gul (50 %) til mørkegrøn (100 %). Farverne står i `css/indstillinger.css` (`--live-0`, `--live-50`, `--live-100`).
 54. **Kun Historiekanon først.** Klasse 7–9 og Classic deles op bagefter, når mekanikken er afprøvet.
 
+53b. **Bjælken "Hånden til … · Kort · ✓ · ★ · tid · forsøg" er fjernet i quizspil.** I stedet står to mærkede tal øverst til venstre (✓ rigtige og ★ præcise årstal, med forklaring under hvert tal, så man ikke skal gætte), og tiden står nederst til højre. På mobil står tiden i rækken over hånden. Antal forsøg vises stadig i beskeden efter en fejl og som ✕ på tidslinjen.
+
+## E. Danmarks perioder (29. november 2026)
+
+55. **Kun Danmarks perioder** (A), med Nationalmuseets periodeinddeling som hovedkilde. (Fravalgt: B, Danmark og verden blandet.)
+56. **Underperioder fra Lex.dk**, så sættet får 19 kort i 3 dele: Oldtiden (7), middelalderen til guldalderen (5) og fra Grundloven til i dag (7). (Fravalgt: kun Nationalmuseets 12 perioder i 2 dele.)
+57. **Hvert kort er det tidspunkt, en periode begynder.** Ankre: Solvognen, Columbus og Månelandingen.
+58. **Nye billeder fra Wikimedia Commons** med åben licens. De gamle billeder fra en tidligere version af spillet bruges ikke.
+
 ## Åbne punkter, du måske vil se på
 
 - Teksterne i knapper og beskeder (fx "Spil alene – nå 100 % i hver quiz", "Kortet hører til i det grønne felt").
