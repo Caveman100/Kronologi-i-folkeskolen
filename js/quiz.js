@@ -172,7 +172,7 @@
       // Kategoriens segl og farve: den store quiz (sættet uden kunQuiz), ellers det første sæt
       var main = cat.sets.filter(function (d) { return !d.kunQuiz; })[0] || cat.sets[0];
       return row('data-cat="' + i + '"', seal(main), cat.name, sub, catProgress(cat), main);
-    }).join("");
+    }).join("") || '<p class="muted">Der er ingen aktive kortsæt.</p>';
   }
   var curCat = null, curSet = null;
   function renderCat(i) {

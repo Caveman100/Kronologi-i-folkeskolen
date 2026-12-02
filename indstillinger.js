@@ -97,11 +97,31 @@ window.EPOKE_INDSTILLINGER = {
 
   /* ----- Kortsæt ----- */
 
+  // true = sættet kan vælges, false = sættet er skjult i spillets menuer.
+  // Dette går forud for spillerens gemte valg under "Indstillinger".
+  aktiveKortsaet: {
+    "kanon-del1": true,      // Historiekanon, del 1 (kun Quiz)
+    "kanon-del2": true,      // Historiekanon, del 2 (kun Quiz)
+    "kanon-del3": true,      // Historiekanon, del 3 (kun Quiz)
+    kanon: true,             // Hele Historiekanon
+    classic: false,           // Historie
+    klasse7: false,           // Alinea 7. klasse
+    klasse8: false,           // Alinea 8. klasse
+    klasse9: false,           // Alinea 9. klasse
+    "tidsaldre-del1": true,  // Danmarks perioder, del 1 (kun Quiz)
+    "tidsaldre-del2": true,  // Danmarks perioder, del 2 (kun Quiz)
+    "tidsaldre-del3": true,  // Danmarks perioder, del 3 (kun Quiz)
+    tidsaldre: true,        // Hele Danmarks perioder
+    jul: false,              // Jul
+    total: false,           // Total
+    art: false,             // Art
+  },
+
   // Kortsæt, der kan slås til og fra under "Indstillinger" på forsiden.
   // true = vist fra start, false = skjult fra start. Når en spiller slår et
   // sæt til eller fra, husker browseren valget, og det går forud for tallet her.
   // Sættets fil skal også stå i index.html (jul.js gør).
-  valgfrieKortsaet: { jul: true },
+  valgfrieKortsaet: { jul: false },
 
   // Kortene på tidslinjen fra start trækkes tilfældigt for hvert spil (lige så
   // mange som startCards i sætfilen, spredt over hele perioden). Sæt i denne

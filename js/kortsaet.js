@@ -64,11 +64,16 @@ window.TimelineSets = (function () {
   // Valgfrie kortsæt (fx Jul) kan slås til og fra under "Indstillinger" på forsiden.
   // Standarden står i indstillinger.js (valgfrieKortsaet); spillerens eget valg
   // gemmes i browseren som "htl-saet-<id>" og går forud for standarden.
+  function isEnabled(id) {
+    var aktive = (window.EPOKE_INDSTILLINGER || {}).aktiveKortsaet || {};
+    return aktive[id] !== false;
+  }
   function optionalIds() {
     var o = (window.EPOKE_INDSTILLINGER || {}).valgfrieKortsaet || {};
-    return Object.keys(o).filter(function (id) { return byId[id]; });
+    return Object.keys(o).filter(function (id) { return byId[id] && isEnabled(id); });
   }
   function isOn(id) {
+    if (!isEnabled(id)) return false;
     var o = (window.EPOKE_INDSTILLINGER || {}).valgfrieKortsaet || {};
     if (!(id in o)) return true;
     try { var v = localStorage.getItem("htl-saet-" + id); if (v !== null) return v === "true"; } catch (e) {}
@@ -143,13 +148,29 @@ window.TimelineSets = (function () {
   // Gør tekst sikker at sætte ind i HTML (så fx "<" ikke tolkes som et tag).
   function esc(t) { return String(t == null ? "" : t).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
 
-  // Bygger knapperne i menuen "Vælg kortsæt". Sæt med menu: false eller kunQuiz: true vises ikke.
-  function buildMenu(box) {
+  function menuLook(d) {
+    if (d.menuStyle === "home") return ' class="set-home"';
+    return d.menuColor ? ' class="set-accent" style="--set-accent:' + esc(d.menuColor) + '"' : "";
+  }
+
+  // Duel bruger samme Alinea-kategori som Quiz. Online viser sættene enkeltvis.
+  function buildMenu(box, view) {
     var menu = sets.filter(inMenu);
-    box.innerHTML = menu.map(function (d, i) {
-      var accent = d.menuStyle === "home" ? ' class="set-home"' : d.menuColor ? ' class="set-accent" style="--set-accent:' + esc(d.menuColor) + '"' : "";
-      return '<label' + accent + '><input type="radio" name="cards" value="' + esc(d.id) + '"' + (i === 0 ? " checked" : "") + '><span><strong>' + esc(d.name) + '</strong><small>' + esc(d.description || "") + '</small></span></label>';
+    if (view === "alinea") menu = menu.filter(function (d) { return d.quizCategory === "Alinea"; });
+    var groupShown = false, first = true;
+    box.innerHTML = menu.map(function (d) {
+      var look = menuLook(d);
+      if (view === "duel" && d.quizCategory === "Alinea") {
+        if (groupShown) return "";
+        groupShown = true;
+        return '<button type="button" data-deck-alinea' + look + '><strong>Alinea</strong><span aria-hidden="true">›</span></button>';
+      }
+      var checked = first && view !== "alinea" ? " checked" : "";
+      first = false;
+      var name = view === "alinea" ? d.name.replace(/^Alinea /, "") : d.name;
+      return '<label' + look + '><input type="radio" name="cards" value="' + esc(d.id) + '"' + checked + '><span><strong>' + esc(name) + '</strong><small>' + esc(d.description || "") + '</small></span></label>';
     }).join("");
+    if (!menu.length) box.innerHTML = '<p>Der er ingen aktive kortsæt.</p>';
   }
 
   // Skifter udseende efter sættet: klasserne set-<id>, set-bg og set-snow på <body>

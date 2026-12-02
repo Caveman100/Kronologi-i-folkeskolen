@@ -76,7 +76,7 @@ Går noget galt, så tryk **F12** og se fanen **Console**. Fejl står med rødt.
 | gøre kortene større eller mindre | `indstillinger.js` | `kortStoerrelse` (procent; de præcise grænser står i `css/indstillinger.css`: `--hw`, `--tw`, `--ow`) |
 | skifte baggrund eller kortbagside | `css/indstillinger.css` | `--img-baggrund`, `--img-kortbagside` |
 | rette et kort | `sets/<sæt>.js` | kortets linje |
-| skjule eller vise et kortsæt | `index.html` | `<script src="sets/...">`-linjerne |
+| skjule eller vise et kortsæt | `indstillinger.js` | `aktiveKortsaet` |
 
 ## Kortsættene (`sets/*.js`)
 
@@ -109,7 +109,9 @@ Alle felter og reglerne for kilder står i `CLAUDE.md`.
 
 Forsiden har knapperne **Quiz**, **Indstillinger**, **Duel** (2 spillere på samme skærm), **Opret online spil** og **Deltag med kode**. Øverst i Quiz står spillerens samlede fremgang.
 
-**Jul og andre ekstra kortsæt:** under **Indstillinger** på forsiden kan Jul slås til og fra. Standarden står i `indstillinger.js` under `valgfrieKortsaet: { jul: false }`. Skriv `true` for at vise Jul fra start. Browseren husker spillerens eget valg.
+Under `aktiveKortsaet` i `indstillinger.js` kan hvert sæt slås til med `true` eller skjules med `false`. Det gælder både Quiz og **Vælg kortsæt**. Når Jul er aktivt, kan spilleren også slå det til og fra under **Indstillinger** på forsiden. Browseren husker spillerens valg, og standarden står under `valgfrieKortsaet`.
+
+I **Duel** vælger du først **Alinea** og derefter **7. klasse**, **8. klasse** eller **9. klasse**.
 
 - En quiz er ét kortsæt. Kortsæt med samme `quizCategory` (fx `"Alinea"`) samles i én kategori; ellers er sættet sin egen kategori. `quizIcon` er tegnet i det runde segl.
 - På quizsiden: **Spil** og **Lær** (alle kort i rækkefølge med hele teksten). **Spil** starter den quiztype, der er valgt under **Indstillinger** på forsiden: **Mestring** (3 forsøg pr. kort, kun første forsøg tæller) eller **Overlevelse** (én fejl og det er slut). Standarden er Overlevelse og står i `indstillinger.js` (`quizTilstand`).

@@ -2900,7 +2900,8 @@ dialog::backdrop {
   margin: 0 0 .65rem;
 }
 
-#deck-menu label {
+#deck-menu label,
+#deck-menu [data-deck-alinea] {
   display: flex;
   align-items: center;
   gap: 12px;
@@ -2908,6 +2909,16 @@ dialog::backdrop {
   padding: 10px 14px;
   cursor: pointer;
   margin: 7px 0;
+}
+
+#deck-menu [data-deck-alinea] {
+  width: 100%;
+  justify-content: space-between;
+}
+
+#deck-menu button:disabled {
+  opacity: .55;
+  cursor: default;
 }
 
 #deck-menu label:has(:checked) {
@@ -2920,7 +2931,7 @@ dialog::backdrop {
   accent-color: #783729;
 }
 
-#deck-menu label.set-accent {
+#deck-menu .set-accent {
   border-color: color-mix(in srgb,rgb(var(--set-accent)) 80%,#000);
   background: rgba(var(--set-accent),.72);
   color: #fff6ea;
