@@ -10,6 +10,7 @@ const kilde = readFileSync(new URL("../src/statistik.js", import.meta.url), "utf
 const {Statistik, statsRoute} = await import("data:text/javascript;base64," + Buffer.from(kilde).toString("base64"));
 
 const ORIGIN = "https://caveman100.github.io";
+const ORIGIN2 = "https://kronologi.hebsgaard-per.workers.dev";
 const iDag = new Intl.DateTimeFormat("sv-SE", {timeZone: "Europe/Copenhagen"}).format(Date.now());
 
 function nytMiljoe() {
@@ -21,7 +22,7 @@ function nytMiljoe() {
     return rows;
   }};
   const stats = new Statistik({storage: {sql}}, {});
-  const env = {STATISTIK_KODE: "test", STATISTIK_ORIGIN: ORIGIN,
+  const env = {STATISTIK_KODE: "test", STATISTIK_ORIGIN: ORIGIN2 + ", " + ORIGIN,
     STATS: {idFromName: s => s, get: () => ({fetch: (r, init) => stats.fetch(new Request(r, init))})}};
   const send = (e, {ip = "1.2.3.4", ua = "Edge", origin = ORIGIN} = {}) => statsRoute(new Request("https://test/haendelse",
     {method: "POST", headers: {Origin: origin, "CF-Connecting-IP": ip, "User-Agent": ua}, body: JSON.stringify(e)}), env);
@@ -66,6 +67,14 @@ test("Hændelser tælles: besøg, unikke pr. dag, skærme, spil og gennemførte"
 test("Forkerte hændelser, forkert afsender og manglende login afvises", async () => {
   const m = nytMiljoe();
   assert.equal((await m.send({type: "besoeg"}, {origin: "https://evil.example"})).status, 403);
+  assert.equal((await m.send({type: "besoeg"}, {origin: "https://kronologi.hebsgaard-per.workers.dev.evil.example"})).status, 403);
+  assert.equal((await m.send({type: "besoeg"}, {origin: ""})).status, 403);
+  // Begge udgivne adresser må sende, og svaret nævner afsenderens egen adresse.
+  for (const o of [ORIGIN, ORIGIN2]) {
+    const svar = await m.send({type: "besoeg"}, {origin: o});
+    assert.equal(svar.status, 204, o);
+    assert.equal(svar.headers.get("Access-Control-Allow-Origin"), o);
+  }
   for (const e of [{type: "ukendt"}, {type: "skaerm", skaerm: "hjem"},
     {type: "start", runde: Date.now(), tilstand: "x", saet: "kanon", pladser: 1},
     {type: "start", runde: Date.now(), tilstand: "lokal", saet: "<script>", pladser: 1},

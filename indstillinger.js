@@ -172,9 +172,13 @@ window.EPOKE_INDSTILLINGER = {
   // Hvor statistikken sendes hen (samme Cloudflare Worker som relayen).
   statistikAdresse: "https://epoke-relay.hebsgaard-per.workers.dev/haendelse",
 
-  // Der sendes kun statistik, når spillet er åbnet fra denne adresse,
-  // så test på din egen computer ikke tæller med.
-  statistikKunFra: "https://caveman100.github.io",
+  // Der sendes kun statistik, når spillet er åbnet fra en af disse adresser,
+  // så test på din egen computer ikke tæller med. Adresserne skal også stå i
+  // STATISTIK_ORIGIN i relay/wrangler.toml.
+  statistikKunFra: [
+    "https://kronologi.hebsgaard-per.workers.dev",  // Cloudflare (linket, der deles)
+    "https://caveman100.github.io",                // GitHub Pages
+  ],
 };
 
 

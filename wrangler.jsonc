@@ -1,0 +1,13 @@
+// Spillet som Cloudflare Worker: https://kronologi.hebsgaard-per.workers.dev
+// Workeren viser blot filerne i denne mappe (ingen kode kører på serveren).
+// Filer, der IKKE skal på nettet, står i .assetsignore.
+// Udgives automatisk, når der pushes til GitHub (Cloudflare "Builds"),
+// eller i hånden med:  npx wrangler deploy   (kørt i denne mappe).
+// Relayen (online-spil og statistik) er en anden Worker; se relay/.
+{
+  "name": "kronologi",
+  "compatibility_date": "2025-09-01",
+  "assets": {
+    "directory": "."
+  }
+}

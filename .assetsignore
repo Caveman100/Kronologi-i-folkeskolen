@@ -1,0 +1,13 @@
+# Filer og mapper, som Cloudflare IKKE lægger på nettet (se wrangler.jsonc).
+.git
+.github
+.wrangler
+node_modules
+relay
+docs
+CLAUDE.md
+LÆS-MIG.md
+wrangler.jsonc
+.assetsignore
+.nojekyll
+.gitignore

@@ -1,7 +1,9 @@
 # Epoke – før eller efter?
 
 Et kortspil om kronologi til folkeskolen. Spillerne lægger begivenheder i rigtig rækkefølge på en fælles tidslinje.
-Spillet er en almindelig hjemmeside uden server og uden byggetrin: filerne her er præcis dem, der ligger på GitHub Pages.
+Spillet er en almindelig hjemmeside uden server og uden byggetrin: filerne her er præcis dem, der ligger på nettet.
+
+**Linket, der deles:** https://kronologi.hebsgaard-per.workers.dev (Cloudflare). Spillet ligger også stadig på https://caveman100.github.io/Kronologi-i-folkeskolen/ (GitHub Pages). Begge opdateres af sig selv, når du pusher til GitHub. Se afsnittet **Udgivelse** nederst.
 
 Denne fil giver et overblik til dig, der kan programmere (fx Python eller R), men ikke kender HTML, CSS og JavaScript så godt.
 
@@ -40,6 +42,8 @@ images/<sæt>/           Billeder til kortene i hvert sæt
 images/*.jpg            Baggrunde, bord og kortbagside
 music/                  Musik (MP3)
 relay/                  Serveren til online-spil (Cloudflare Worker; deployes for sig)
+wrangler.jsonc          Lægger spillet på Cloudflare (kronologi.hebsgaard-per.workers.dev)
+.assetsignore           Filer, der IKKE kommer på nettet hos Cloudflare (fx relay/, docs/, CLAUDE.md)
 ```
 
 ★ = de filer, man oftest retter i.
@@ -165,3 +169,18 @@ Det meste af spillet er oprindeligt skrevet som flere filer og derefter presset 
 Online-spil går via en lille server (en "relay") hos Cloudflare, som ligger i mappen `relay/` og deployes for sig selv (se `relay/README.md`). Adressen står i `indstillinger.js` (`relayAdresse`). Ændres beskederne mellem spil og relay, skal både `relay/src/index.js` og relay-delen af `js/spil.js` ændres, og relayen skal deployes, før den nye `index.html` lægges op.
 
 **Spilstatistik.** `js/statistik.js` sender anonyme tal (besøg, skærme, startede og gennemførte spil og hvilket kortsæt) til relayen, som viser dem på et dashboard med login på `/statistik`. Intet gemmes i elevernes browser. Statistikken slås til og fra med `statistik` i `indstillinger.js`. Opsætning og hvad der tælles: se `relay/README.md`.
+
+## Udgivelse
+
+Spillet ligger to steder, og begge opdateres af sig selv, når du pusher til GitHub:
+
+| Adresse | Hvem viser den | Styres af |
+|---|---|---|
+| https://kronologi.hebsgaard-per.workers.dev (linket, der deles) | Cloudflare | `wrangler.jsonc` og `.assetsignore` |
+| https://caveman100.github.io/Kronologi-i-folkeskolen/ | GitHub Pages | `.nojekyll` |
+
+Efter et push kan der gå et par minutter, før ændringen ses. Tryk **Ctrl+F5**, hvis browseren viser den gamle udgave.
+
+Kommer der en ny adresse til (fx et eget domæne), skal den skrives tre steder, og relayen skal udgives igen (`npx.cmd wrangler deploy` i mappen `relay`):
+- `statistikKunFra` i `indstillinger.js`
+- `ALLOWED_ORIGINS` og `STATISTIK_ORIGIN` i `relay/wrangler.toml`

@@ -83,9 +83,10 @@ export async function statsRoute(req, env) {
     return lager().fetch(req);
   }
 
-  // /haendelse: kun fra det udgivne spil (STATISTIK_ORIGIN i wrangler.toml).
-  const origin = env.STATISTIK_ORIGIN;
-  if (!origin || req.method !== "POST" || req.headers.get("Origin") !== origin) return new Response(null, {status: 403});
+  // /haendelse: kun fra det udgivne spil (STATISTIK_ORIGIN i wrangler.toml, kommasepareret).
+  const origin = req.headers.get("Origin") || "";
+  const tilladte = (env.STATISTIK_ORIGIN || "").split(",").map((s) => s.trim()).filter(Boolean);
+  if (!tilladte.includes(origin) || req.method !== "POST") return new Response(null, {status: 403});
   const svarHoveder = {"Access-Control-Allow-Origin": origin};
   const e = tjekHaendelse(await laesKrop(req));
   if (!e) return new Response(null, {status: 400, headers: svarHoveder});

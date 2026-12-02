@@ -5,9 +5,10 @@ compatibility_date = "2025-09-01"
 [vars]
 # Sider, der må bruge relayen (kommasepareret). localhost og 127.0.0.1 er altid tilladt.
 # "null" er en side åbnet direkte som fil (file://).
-ALLOWED_ORIGINS = "https://caveman100.github.io,null"
-# Den side, der må sende spilstatistik (kun det udgivne spil, så test ikke tæller med).
-STATISTIK_ORIGIN = "https://caveman100.github.io"
+ALLOWED_ORIGINS = "https://kronologi.hebsgaard-per.workers.dev,https://caveman100.github.io,null"
+# De sider, der må sende spilstatistik (kommasepareret; kun det udgivne spil, så test
+# ikke tæller med). Skal passe med statistikKunFra i indstillinger.js.
+STATISTIK_ORIGIN = "https://kronologi.hebsgaard-per.workers.dev,https://caveman100.github.io"
 
 [[durable_objects.bindings]]
 name = "ROOMS"

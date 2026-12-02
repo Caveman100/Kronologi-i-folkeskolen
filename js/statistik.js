@@ -11,7 +11,9 @@
    Slås til og fra med "statistik" i indstillinger.js. Er man offline, sendes intet. */
 (() => {
   const INDST = window.EPOKE_INDSTILLINGER || {};
-  const til = INDST.statistik !== false && location.origin === INDST.statistikKunFra && INDST.statistikAdresse;
+  // statistikKunFra kan være én adresse eller en liste af adresser.
+  const fra = [].concat(INDST.statistikKunFra || []);
+  const til = INDST.statistik !== false && fra.includes(location.origin) && INDST.statistikAdresse;
 
   function send(haendelse) {
     if (!til || !navigator.onLine) return;

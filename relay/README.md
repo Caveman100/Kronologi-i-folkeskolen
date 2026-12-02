@@ -58,7 +58,7 @@ Udgiv relayen **før** de ændrede spilfiler pushes til GitHub Pages.
 
 ### Hvad tælles, og hvad gemmes?
 
-Spillet sender kun, når det er åbnet fra `statistikKunFra` i `indstillinger.js` (det udgivne spil), så test på din egen computer tæller ikke med. Det kan slås fra med `statistik: false`.
+Spillet sender kun, når det er åbnet fra en af adresserne i `statistikKunFra` i `indstillinger.js` (det udgivne spil; de samme adresser skal stå i `STATISTIK_ORIGIN` i `wrangler.toml`), så test på din egen computer tæller ikke med. Det kan slås fra med `statistik: false`.
 
 - **Besøg:** hver gang siden åbnes.
 - **Unikke besøgende:** tælles pr. dag på serveren ud fra en hash af netadresse, browsertype og et tilfældigt salt, der skiftes hver dag. Når døgnet er slut, gemmes kun antallet; hashes og salt slettes. For en periode lægges dagstallene sammen. Flere elever bag samme skolenet med samme slags computer kan tælle som én.
