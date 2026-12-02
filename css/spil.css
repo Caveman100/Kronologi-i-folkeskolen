@@ -50,6 +50,8 @@
      DEL 24 · INFOBOKS VED KORTENE
      DEL 25 · SÆTTETS NAVN PÅ KORTENE
      DEL 26 · RESULTATBOKSEN OVER TIDSLINJENS KORT
+     DEL 27 · FULDSKÆRM-KNAPPEN
+     DEL 28 · ✓-KNAPPEN VED ÅRSTALSFELTET
    ========================================================================== */
 
 
@@ -2299,15 +2301,17 @@ button.av:hover {
 
 /* ========================================================================
    DEL 2 · KORTBILLEDER OG TRÆK
-   Malerier vises uden beskæring, kortene på hånden, træk-zonen og zoom.
+   Malerier og kort med heleBillede vises uden beskæring.
+   Kortene på hånden, træk-zonen og zoom.
    ======================================================================== */
 
-.pc-img:has(.art-original) {
+.pc-img:has(.art-original, .helt-billede) {
   background: #342c23;
 }
 
-.pc-img img.art-original {
+.pc-img img:is(.art-original, .helt-billede) {
   object-fit: contain;
+  object-position: center;
 }
 
 .myhand .pc {
@@ -4212,4 +4216,91 @@ body.set-snow #scr-game .table>#set-snow {
 
 #controls:has(.verdict) {
   top: var(--res-top, clamp(58px,8vh,76px));
+}
+
+/* ========================================================================
+   DEL 27 · FULDSKÆRM-KNAPPEN
+   På forsiden står den til venstre for lydknappen og ligner den;
+   i spillet står den til venstre for lydknappen i topbjælken.
+   Ikonet: .ud (pile ud) normalt, .ind (pile ind) når skærmen er fuld.
+   Styres af js/fuldskaerm.js.
+   ======================================================================== */
+
+.home-full {
+  right: calc(clamp(16px,2.2vw,26px) + 44px);
+}
+
+.fuldskaerm-knap svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+#btn-full svg {
+  width: 1.05em;
+  height: 1.05em;
+  display: block;
+  margin: auto;
+}
+
+.fuldskaerm-knap .ind,
+.fuldskaerm-knap.on .ud {
+  display: none;
+}
+
+.fuldskaerm-knap.on .ind {
+  display: inline;
+}
+
+.fuldskaerm-knap[hidden] {
+  display: none !important;
+}
+
+/* ========================================================================
+   DEL 28 · ✓-KNAPPEN VED ÅRSTALSFELTET
+   Telefonens taltastatur har ingen Enter-tast. Når der står et årstal i
+   feltet, dukker en grøn ✓-knap op; et tryk lægger kortet efter årstallet,
+   præcis som Enter. Knappen laves i js/spil.js (syncCards).
+   ======================================================================== */
+
+.pc-guess .ok {
+  flex: 0 0 auto;
+  min-width: 1.9em;
+  padding: 0 .35em;
+  border: 1px solid #1f4a2b;
+  border-radius: .3em;
+  background: linear-gradient(#3f8a52,#2a6338);
+  color: #fff8e6;
+  font: 700 .95em/1 var(--serif);
+  text-shadow: 0 1px 1px #0006;
+  box-shadow: inset 0 1px 0 #ffffff40,0 1px 2px #0005;
+  cursor: pointer;
+  animation: ok-ind .18s ease-out;
+}
+
+.pc-guess .ok:hover,
+.pc-guess .ok:focus-visible {
+  background: linear-gradient(#4b9c5f,#2f6e3e);
+}
+
+.pc-guess .ok:active {
+  transform: translateY(1px);
+  box-shadow: inset 0 1px 2px #0006;
+}
+
+/* Kun synlig, når der står noget i feltet */
+.pc-guess input:placeholder-shown ~ .ok {
+  display: none;
+}
+
+@keyframes ok-ind {
+  from { transform: scale(.6); opacity: 0; }
+  to   { transform: scale(1);  opacity: 1; }
+}
+
+/* Den gamle lille ✓ efter feltet er overflødig, når knappen er der */
+.pc-guess.saved:has(.ok)::after {
+  display: none;
 }
