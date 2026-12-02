@@ -12,12 +12,13 @@ så spillet også virker på skolenet og bag firewalls, der blokerer WebRTC.
 
 1. Opret en gratis konto på https://dash.cloudflare.com/sign-up
 2. Åbn en terminal i denne mappe (`relay/`) og log ind: `npx wrangler login`
-3. Læg den op: `npx wrangler deploy`
+3. Læg den op: `npx wrangler deploy --config wrangler.toml`
+   Husk `--config wrangler.toml`: uden den finder Wrangler spillets `wrangler.jsonc` i mappen ovenover og udgiver spillet (`kronologi`) i stedet for relayen.
    Første gang beder Cloudflare dig vælge et navn til dit `workers.dev`-underdomæne.
 4. Wrangler skriver adressen, fx `https://epoke-relay.ditnavn.workers.dev`.
    Sæt `window.EPOKE_RELAY_URL` i `index.html` til `wss://epoke-relay.ditnavn.workers.dev/room` (nu: `epoke-relay.hebsgaard-per.workers.dev`).
 
-Ændringer i `src/index.js` lægges op med `npx wrangler deploy` igen.
+Ændringer i `src/index.js` lægges op med `npx wrangler deploy --config wrangler.toml` igen. Der skal stå `Deployed epoke-relay` til sidst; står der `kronologi`, er det spillet, der blev udgivet.
 
 I Windows PowerShell skal man skrive `npx.cmd` i stedet for `npx` (ellers blokerer PowerShell kommandoen).
 
@@ -45,7 +46,7 @@ Servér også selve spillet på localhost, og åbn det med `?relay=ws://localhos
 Åbn PowerShell i mappen `relay` (højreklik på mappen → **Åbn i terminal**). Hvis du ikke er logget ind, kør først `npx.cmd wrangler login` og godkend i browseren. Udgiv derefter:
 
 ```powershell
-npx.cmd wrangler deploy
+npx.cmd wrangler deploy --config wrangler.toml
 ```
 
 Hvis Wrangler foreslår at oprette et nyt projekt, står du i den forkerte mappe. Afbryd med **Ctrl+C**.

@@ -181,6 +181,6 @@ Spillet ligger to steder, og begge opdateres af sig selv, når du pusher til Git
 
 Efter et push kan der gå et par minutter, før ændringen ses. Tryk **Ctrl+F5**, hvis browseren viser den gamle udgave.
 
-Kommer der en ny adresse til (fx et eget domæne), skal den skrives tre steder, og relayen skal udgives igen (`npx.cmd wrangler deploy` i mappen `relay`):
+Kommer der en ny adresse til (fx et eget domæne), skal den skrives tre steder, og relayen skal udgives igen (`npx.cmd wrangler deploy --config wrangler.toml` i mappen `relay`):
 - `statistikKunFra` i `indstillinger.js`
 - `ALLOWED_ORIGINS` og `STATISTIK_ORIGIN` i `relay/wrangler.toml`
