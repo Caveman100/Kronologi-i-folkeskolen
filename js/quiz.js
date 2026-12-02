@@ -25,7 +25,9 @@
 
    Scorerne gemmes i browseren (localStorage) under "htl-quiz-<sæt-id>":
      { a: {right, exact, total, ms},   bedste resultat i Spil (tilstand A)
-       b: {placed, total} }            bedste resultat i Overlevelse (B)
+       b: {placed, total},             bedste resultat i Overlevelse (B)
+       topA: [...], topB: [...] }      de 5 bedste resultater i hver tilstand, med dato (d)
+   a og b bruges til procenterne; topA/topB vises som "Dine 5 bedste" på quizsiden.
    Alle nøgler laves af scoreKey(), så profiler (flere elever på samme
    computer) senere kun kræver en ændring dét ene sted.
    ========================================================================== */
@@ -51,19 +53,47 @@
     if (ne !== oe) return ne > oe;
     return n.ms < o.ms;
   }
-  // Gemmer et resultat fra Spil (A), hvis det er en ny rekord. Svarer true ved ny rekord.
-  function saveA(setId, result) {
-    var s = getScore(setId);
-    if (!betterA(result, s.a)) return false;
-    s.a = { right: result.right, exact: result.exact, total: result.total, ms: result.ms };
-    putScore(setId, s); return true;
+  // Overlevelse: først flest kort lagt, så flest præcise årstal.
+  function betterB(n, o) {
+    if (!o) return true;
+    var np = n.placed / n.total, op = o.placed / o.total;
+    if (np !== op) return np > op;
+    return (n.exact || 0) > (o.exact || 0);
   }
-  // Gemmer et resultat fra Overlevelse (B), hvis det er en ny rekord.
+
+  /* ---- Top 5 pr. quiz og tilstand ---- */
+  var TOP = 5, lastRank = 0;
+  // Lægger et resultat ind i listen, hvis det er godt nok. Svarer pladsen (1-5) eller 0.
+  // En gammel rekord fra før top 5 kom til, bliver første række i listen.
+  function addTop(s, key, old, entry, better) {
+    var list = (s[key] || (old ? [old] : [])).slice();
+    list.push(entry);
+    list.sort(function (x, y) { return better(x, y) ? -1 : better(y, x) ? 1 : 0; });
+    s[key] = list.slice(0, TOP);
+    return s[key].indexOf(entry) + 1;
+  }
+  function topList(setId, mode) {
+    var s = getScore(setId), m = mode || quizMode();
+    var list = m === "mestring" ? (s.topA || (s.a ? [s.a] : [])) : (s.topB || (s.b ? [s.b] : []));
+    return list.slice(0, TOP);
+  }
+
+  // Gemmer et resultat fra Spil (A). Svarer true ved ny rekord. Pladsen i top 5 kan hentes med lastRank().
+  function saveA(setId, result) {
+    var s = getScore(setId), entry = { right: result.right, exact: result.exact, total: result.total, ms: result.ms, d: Date.now() };
+    lastRank = addTop(s, "topA", s.a, entry, betterA);
+    var rec = betterA(result, s.a);
+    if (rec) s.a = { right: result.right, exact: result.exact, total: result.total, ms: result.ms };
+    putScore(setId, s); return rec;
+  }
+  // Gemmer et resultat fra Overlevelse (B). Svarer true ved ny rekord.
   function saveB(setId, result) {
-    var s = getScore(setId);
-    if (!result.total || (s.b && s.b.placed / s.b.total >= result.placed / result.total)) return false;
-    s.b = { placed: result.placed, total: result.total };
-    putScore(setId, s); return true;
+    if (!result.total) { lastRank = 0; return false; }
+    var s = getScore(setId), entry = { placed: result.placed, exact: result.exact || 0, total: result.total, d: Date.now() };
+    lastRank = result.placed > 0 ? addTop(s, "topB", s.b, entry, betterB) : 0;
+    var rec = !(s.b && s.b.placed / s.b.total >= result.placed / result.total);
+    if (rec) s.b = { placed: result.placed, total: result.total };
+    putScore(setId, s); return rec;
   }
   // Husker de kort, man fejlede i sidste spil, så "Øv fejl" kan bruges senere.
   // Efter en øvelse er listen de kort, man stadig fejlede.
@@ -186,16 +216,20 @@
     var d = Sets.get(setId), s = getScore(setId), total = cardCount(setId); curSet = setId;
     $("#quizset-title").textContent = d.name;
     $("#quizset-meta").innerHTML = '<span class="quiz-count">' + total + ' kort</span>' + (d.description ? esc(d.description) : "");
-    // Kun højeste score i den valgte quiztilstand
-    var a = s.a, b = s.b, mode = quizMode();
-    $("#quizset-best").innerHTML = mode === "mestring"
-      ? '<div class="qb-row"><span class="qb-mode">Mestring</span>' +
-        (a ? '<span class="qb-main">' + bar({ right: a.right / a.total, exact: a.exact / a.total }) +
-             '<span class="qb-nums"><b>' + pct(a.right / a.total) + ' %</b> · ' + a.right + ' af ' + a.total + ' rigtige · ★ ' + a.exact + ' præcise · ' + time(a.ms) + '</span></span>'
-           : '<span class="qb-none">Ikke spillet endnu</span>') + '</div>'
-      : '<div class="qb-row"><span class="qb-mode">∞ Overlevelse</span>' +
-        (b ? '<span class="qb-main"><span class="qb-frac"><b>' + b.placed + '</b>/' + b.total + '</span><span class="qb-nums">kort i træk uden fejl</span></span>'
-           : '<span class="qb-none">Ikke spillet endnu</span>') + '</div>';
+    // Dine 5 bedste i den valgte quiztilstand. Det nyeste resultat på listen fremhæves.
+    var mode = quizMode(), list = topList(setId, mode), newest = 0;
+    list.forEach(function (r) { if (r.d && r.d > newest) newest = r.d; });
+    $("#quizset-best-label").textContent = "Dine 5 bedste i " + (mode === "mestring" ? "Mestring" : "Overlevelse");
+    $("#quizset-best").innerHTML = list.length ? '<ol class="top5">' + list.map(function (r, i) {
+      var main = mode === "mestring"
+        ? '<b class="t5-score">' + pct(r.right / r.total) + ' %</b><span class="t5-det">' + r.right + ' af ' + r.total + ' rigtige · ★ ' + r.exact + ' · ⏱ ' + time(r.ms) + '</span>'
+        : '<b class="t5-score">' + r.placed + '<small>/' + r.total + '</small></b><span class="t5-det">kort uden fejl' + (r.exact ? ' · ★ ' + r.exact : '') + '</span>';
+      var nyest = r.d && r.d === newest;
+      var dato = r.d ? new Date(r.d).toLocaleDateString("da-DK", { day: "numeric", month: "short" }) : "";
+      return '<li class="t5-row' + (nyest ? ' t5-new' : '') + '"><span class="t5-rank" aria-label="Nr. ' + (i + 1) + '">' + (i + 1) + '</span>' + main +
+        '<span class="t5-date">' + (nyest ? 'Seneste' : esc(dato)) + '</span></li>';
+    }).join("") + '</ol>'
+      : '<div class="qb-row qb-empty"><span class="qb-none">Ikke spillet endnu. Tryk Spil for at sætte din første score.</span></div>';
     $("#quiz-play-mode").textContent = MODES[mode].name;
     var single = categories()[curCat] && categories()[curCat].sets.length === 1;
     $("#quizset-back").dataset.screen = single || curCat == null ? "quiz" : "quizcat";
@@ -309,5 +343,5 @@
   });
 
   // Det, spillet (js/spil.js) og test kan bruge:
-  window.EpokeQuiz = { quizMode: quizMode, setQuizMode: setQuizMode, handSize: handSize, setHandSize: setHandSize, scoreKey: scoreKey, getScore: getScore, saveA: saveA, saveB: saveB, setMisses: setMisses, misses: misses, bar: bar, cardCount: cardCount, categories: categories, show: show, openSet: openSet, get current() { return curSet; } };
+  window.EpokeQuiz = { quizMode: quizMode, setQuizMode: setQuizMode, handSize: handSize, setHandSize: setHandSize, scoreKey: scoreKey, getScore: getScore, saveA: saveA, saveB: saveB, topList: topList, lastRank: function () { return lastRank; }, setMisses: setMisses, misses: misses, bar: bar, cardCount: cardCount, categories: categories, show: show, openSet: openSet, get current() { return curSet; } };
 })();

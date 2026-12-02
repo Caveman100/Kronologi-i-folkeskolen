@@ -657,7 +657,9 @@ const applyBase=Ne;
 Ne=function(t,e,n,r){
   if(!t||!t.settings||t.settings.mode!=="infinite")return applyBase(t,e,n,r);
   if(e.a==="swap")return t;
-  if(e.a==="discard"){if(t.phase!=="discard")return t;const s=applyBase(t,e,n,r);if(s!==t&&e.id!=null&&s.draw.length){const got=s.draw.pop();s.players[0].hand.push(got);s.last.traded={gave:e.id,got}}return s}
+  /* Et kort, man fjerner fra hånden efter et præcist årstal, tæller som korrekt (right),
+     men hverken som præcist eller upræcist årstal (se quizLive) */
+  if(e.a==="discard"){if(t.phase!=="discard")return t;const s=applyBase(t,e,n,r);if(s!==t&&e.id!=null)s.players[0].right++;if(s!==t&&e.id!=null&&s.draw.length){const got=s.draw.pop();s.players[0].hand.push(got);s.last.traded={gave:e.id,got}}return s}
   if(e.a==="next"&&t.phase==="reveal"&&t.over){const s=structuredClone(t);s.phase="end";return s}
   const s=applyBase(t,e,n,r);
   if(e.a==="place"&&s!==t&&s.last){
@@ -686,10 +688,10 @@ Hr=function(t){
   if(ov.classList.contains("show")&&ov._v===t.v)return;ov._v=t.v;
   const n=t.players[0].right,ex=t.players[0].exact,best=survivalBest(t),total=survivalTotal(t);
   let rec;
-  if(t.settings.fromQuiz)rec=window.EpokeQuiz.saveB(t.settings.set,{placed:n,total})&&n>0;
+  if(t.settings.fromQuiz)rec=window.EpokeQuiz.saveB(t.settings.set,{placed:n,total,exact:ex})&&n>0;
   else{rec=n>best;if(rec)E.set("infiniteBest",n)}
   const frac=t.settings.fromQuiz?'<div class="quiz-end-frac"><b>'+n+'</b>/'+total+'</div>':'';
-  u("#end-box").innerHTML='<div style="font-size:2.4rem">'+(t.cleared?"🏆":"∞")+'</div><h2>'+(t.cleared?"Du lagde alle kortene!":"Du lagde "+n+" kort i træk")+'</h2>'+frac+'<div class="muted">'+(rec?"Ny rekord!":"Rekord: "+Math.max(best,n)+(t.settings.fromQuiz?"/"+total:"")+" kort")+(ex?" · "+ex+" præcise årstal":"")+'</div><div class="end-actions"><button class="btn gold" id="inf-again">Prøv igen ↻</button><button class="btn" id="inf-home">'+(t.settings.fromQuiz?"Til quizsiden":"Til forsiden")+'</button></div>';
+  u("#end-box").innerHTML='<div style="font-size:2.4rem">'+(t.cleared?"🏆":"∞")+'</div><h2>'+(t.cleared?"Du lagde alle kortene!":"Du lagde "+n+" kort i træk")+'</h2>'+frac+'<div class="muted">'+(rec?"Ny rekord!":(t.settings.fromQuiz&&window.EpokeQuiz.lastRank()?"Nr. "+window.EpokeQuiz.lastRank()+" på din top 5 · ":"")+"Rekord: "+Math.max(best,n)+(t.settings.fromQuiz?"/"+total:"")+" kort")+(ex?" · "+ex+" præcise årstal":"")+'</div><div class="end-actions"><button class="btn gold" id="inf-again">Prøv igen ↻</button><button class="btn" id="inf-home">'+(t.settings.fromQuiz?"Til quizsiden":"Til forsiden")+'</button></div>';
   u("#inf-again").onclick=()=>{ov.classList.remove("show");t.settings.fromQuiz?startSurvival(t.settings.set):startInfinite()};
   u("#inf-home").onclick=()=>me("home");
   ov.classList.add("show");
@@ -814,7 +816,8 @@ const renderQuiz=I;I=function(){renderQuiz();try{quizInfo()}catch(e){console.err
 /* Live-tal i et spil startet fra Quiz (ikke i Øv fejl). CSS: css/quiz.css.
    Øverst til venstre to mærkede tal: rigtige (farven går fra rød over gul til grøn) og præcise årstal (guld,
    som i Quiz-menuerne). Bjælken "Hånden til ..." skjules (body.quiz-solo), og tiden står nederst til højre.
-   Overlevelse: kort lagt ud af alle kortene i quizzen (stiger); præcise årstal ud af alle kortene.
+   Overlevelse: kort lagt ud af alle kortene i quizzen (stiger; fjernede kort tæller med); præcise årstal ud af
+   de kort, man selv har lagt (fjernede kort tæller hverken med over eller under brøkstregen).
    Mestring (som Seterra): rigtige i første forsøg ud af alle forsøg indtil nu, så tallet falder
    ved hvert forkert forsøg (Q.misses); præcise årstal ud af de samme forsøg. Før første svar står der "–". */
 function quizLive(){
@@ -825,12 +828,16 @@ function quizLive(){
   const P=k.players[0];let n=0;
   if(st.mode==="infinite")n=survivalTotal(k);
   if(st.mode==="quiz")n=P.right+(k.quiz.misses||0);
-  const pct=x=>n?Math.floor(x/n*100+1e-9):null,right=pct(P.right),exact=pct(P.exact);
+  const pct=(x,m=n)=>m?Math.floor(x/m*100+1e-9):null,right=pct(P.right);
+  const lagtSelv=P.right-((k.discards||[]).length),exact=st.mode==="infinite"?pct(P.exact,lagtSelv):pct(P.exact);
   if(!el){el=document.createElement("div");el.id="quiz-live";el.setAttribute("aria-live","polite");u("#scr-game").appendChild(el)}
   el.hidden=false;
   const stat=(cls,icon,val,label,title)=>'<div class="ql-stat '+cls+'" title="'+title+'"><b><span aria-hidden="true">'+icon+'</span> '+(val==null?"–":val+" %")+'</b><small>'+label+'</small></div>';
-  el.innerHTML=stat("ql-right","✓",right,st.mode==="quiz"?"rigtige":"kort lagt",st.mode==="quiz"?"Rigtige ud af alle forsøg indtil nu":"Kort lagt uden fejl ud af alle kortene")+
-    stat("ql-exact","★",exact,"præcise årstal",st.mode==="quiz"?"Præcise årstal ud af alle forsøg indtil nu":"Præcise årstal ud af alle kortene");
+  el.innerHTML=stat("ql-right","✓",right,st.mode==="quiz"?"rigtige":"kort lagt",st.mode==="quiz"?"Rigtige ud af alle forsøg indtil nu":"Kort lagt uden fejl (og kort fjernet efter et præcist årstal) ud af alle kortene")+
+    stat("ql-exact","★",exact,"præcise årstal",st.mode==="quiz"?"Præcise årstal ud af alle forsøg indtil nu":"Præcise årstal ud af de kort, du selv har lagt")+
+    /* lille kort ved siden af: kort lagt (øverst) ud af alle kortene i quizzen (nederst) */
+    (()=>{const ialt=survivalTotal(k),lagt=Math.max(0,Math.min(ialt,ialt-k.draw.length-P.hand.length));
+      return '<div class="ql-count" title="Kort lagt ud af alle kortene i quizzen" aria-label="'+lagt+' af '+ialt+' kort lagt"><b>'+lagt+'</b><i aria-hidden="true"></i><span>'+ialt+'</span></div>'})();
   /* --p styrer farven på "rigtige" (rød 0 %, gul 50 %, grøn 100 %) i css/quiz.css */
   const r=el.querySelector(".ql-right");r.style.setProperty("--p",right||0);r.classList.toggle("high",(right||0)>=50);r.classList.toggle("none",right==null);
   /* tiden nederst til højre (kun Mestring måler tid) */
@@ -857,7 +864,7 @@ Hr=function(t){
   const bar=EQ?EQ.bar({right:P.right/total,exact:P.exact/total}):"";
   u("#end-box").innerHTML='<div style="font-size:2.4rem">'+(pct===100?"🏆":practice?"✎":"✦")+'</div><h2>'+(practice?"Øvelsen er færdig":pct===100?"100 % – alle rigtige!":"Du fik "+pct+" %")+'</h2>'+
     '<div class="quiz-end">'+bar+'<p>'+P.right+' af '+total+' rigtige i første forsøg · ★ '+P.exact+' præcise årstal · ⏱ '+quizTime(ms)+'</p></div>'+
-    '<div class="muted">'+(practice?"Øvelse tæller ikke med i din procent.":rec?"Ny rekord!":best?"Rekord: "+Math.floor(best.right/best.total*100+1e-9)+" %":"")+'</div>'+
+    '<div class="muted">'+(practice?"Øvelse tæller ikke med i din procent.":rec?"Ny rekord!":(EQ&&EQ.lastRank()?"Nr. "+EQ.lastRank()+" på din top 5 · ":"")+(best?"Rekord: "+Math.floor(best.right/best.total*100+1e-9)+" %":""))+'</div>'+
     '<div class="end-actions">'+(misses.length?'<button class="btn gold" id="quiz-practice">Øv fejl ('+misses.length+')</button>':'')+'<button class="btn'+(misses.length?'':' gold')+'" id="quiz-again">'+(practice?"Spil hele quizzen":"Spil igen ↻")+'</button><button class="btn" id="quiz-home">Til quizsiden</button></div>';
   const go=f=>()=>{ov.classList.remove("show");f()};
   const pr=u("#quiz-practice");if(pr)pr.onclick=go(()=>startQuiz(set,{only:misses}));

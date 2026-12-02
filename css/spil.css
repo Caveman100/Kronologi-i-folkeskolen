@@ -4305,6 +4305,21 @@ body.set-snow #scr-game .table>#set-snow {
   display: none;
 }
 
+/* Kun på telefoner og tablets (ingen mus): på en computer er der Enter,
+   og så får årstallet hele feltet */
+@media (hover: hover) and (pointer: fine) {
+  .pc-guess .ok {
+    display: none !important;
+  }
+}
+
+/* Telefon: mindre luft i feltet, når knappen står ved siden af, så fire cifre kan ses */
+@media (hover: none), (pointer: coarse) {
+  .pc-guess input:not(:placeholder-shown) {
+    padding-inline: .1em;
+  }
+}
+
 @keyframes ok-ind {
   from { transform: scale(.6); opacity: 0; }
   to   { transform: scale(1);  opacity: 1; }
