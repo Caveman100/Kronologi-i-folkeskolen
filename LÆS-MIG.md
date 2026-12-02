@@ -104,7 +104,7 @@ registerSet({
 - `desc` er beskrivelsen. Den vises i boksen ved siden af kortet, når man holder musen over det (eller holder fingeren på det på en touchskærm). Den kan læses, før kortet er lagt, så **skriv aldrig årstallet i `desc`**.
 - `tip` indeholder kun kilderne: `Kilder:` efterfulgt af én APA-reference pr. linje (`\n` = ny linje). (?) viser kun kilderne. Står der noget før `Kilder:` (fx "I historiekanonen: ..."), vises det i stedet i boksen ved siden af kortet.
 - `image` er et filnavn i `images/<sæt-id>/`. Husk at tilføje billedets kreditering i dialogen "Kilder" nederst i `index.html`.
-- `heleBillede: true` viser hele billedet centreret i kortets ramme. Brug `heleBilleder: true` i sætfilen for at gøre det til standard for sættets egne kort.
+- `billedPosition` styrer, hvor billedet beskæres, når det fylder rammen. Standard er midten. Brug fx `"center 15%"` til et portræt, hvor ansigtet sidder højt i billedet.
 - `era` bestemmer kortets farver: Forhistorisk tid, Oldtidens Egypten, Antikken, Middelalderen, Renæssancen, Opdagelsernes tid, Videnskabernes tid, Oplysningstiden, 1800-tallet, 1900-tallet eller 2000-tallet.
 - `sources`: 1–2 links, der vises som "Læs mere" under (?).
 
