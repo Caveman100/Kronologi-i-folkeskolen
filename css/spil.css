@@ -2313,6 +2313,17 @@ button.av:hover {
   object-fit: contain;
 }
 
+/* Solvognen fylder hele fotoets bredde. Lad den stå på soklen nederst,
+   og brug den mest almindelige hvide farve fra fotografiets baggrund. */
+.pc[data-zoom="solvognen"] .pc-img {
+  background: #fafafa;
+}
+
+.pc[data-zoom="solvognen"] .pc-img img {
+  object-fit: contain;
+  object-position: center bottom;
+}
+
 .myhand .pc {
   touch-action: none;
   user-select: none;
