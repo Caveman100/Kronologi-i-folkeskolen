@@ -6,7 +6,7 @@
    touchskærm), dukker en boks op til højre for kortet med kortets
    beskrivelse. Boksen har samme ramme og pergament som kortene.
 
-   (?)-knappen på kortet viser derimod kun kilderne (se openInfo i js/spil.js).
+   (?)-knappen åbner kildedialogen (se openInfo i js/spil.js).
 
    Tiderne står i indstillinger.js: kortInfoHoverMs og kortInfoLangtTrykMs.
    Udseendet står i css/spil.css under "DEL 24 · INFOBOKS VED KORTENE".

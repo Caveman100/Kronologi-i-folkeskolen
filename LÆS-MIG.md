@@ -102,11 +102,11 @@ registerSet({
 
 - **Påkrævet** på hvert kort: `id` (unikt på tværs af *alle* sæt), `year` (negativt tal = før Kristus) og `title`.
 - `desc` er beskrivelsen. Den vises i boksen ved siden af kortet, når man holder musen over det (eller holder fingeren på det på en touchskærm). Den kan læses, før kortet er lagt, så **skriv aldrig årstallet i `desc`**.
-- `tip` indeholder kun kilderne: `Kilder:` efterfulgt af én APA-reference pr. linje (`\n` = ny linje). (?) viser kun kilderne. Står der noget før `Kilder:` (fx "I historiekanonen: ..."), vises det i stedet i boksen ved siden af kortet.
+- `tip` indeholder `Kilder:` efterfulgt af én APA-reference pr. linje (`\n` = ny linje). Står der noget før `Kilder:` (fx "I historiekanonen: ..."), vises det i boksen ved siden af kortet. På Historiekanon- og periodekort vises det også sammen med beskrivelsen i (?).
 - `image` er et filnavn i `images/<sæt-id>/`. Husk at tilføje billedets kreditering i dialogen "Kilder" nederst i `index.html`.
 - `billedPosition` styrer, hvor billedet beskæres, når det fylder rammen. Standard er midten. Brug fx `"center 15%"` til et portræt, hvor ansigtet sidder højt i billedet.
 - `era` bestemmer kortets farver: Forhistorisk tid, Oldtidens Egypten, Antikken, Middelalderen, Renæssancen, Opdagelsernes tid, Videnskabernes tid, Oplysningstiden, 1800-tallet, 1900-tallet eller 2000-tallet.
-- `sources`: 1–2 links, der vises som "Læs mere" under (?).
+- `sources` er links til kortets informationskilder. På Historiekanon- og periodekort står de under "Information" i (?), og billedlinket hentes fra det link i `#wiki-credits`, der har kortets id i `data-billedkilde`. På de øvrige kort vises de første to links under "Læs mere".
 
 Nyt sæt: lav `sets/<id>.js` og mappen `images/<id>/`, og tilføj `<script src="sets/<id>.js"></script>` i `index.html` sammen med de andre. Rækkefølgen dér er rækkefølgen i menuen, og det første sæt er standard.
 

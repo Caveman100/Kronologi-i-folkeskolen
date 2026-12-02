@@ -544,14 +544,21 @@ function openInfo(id){
   const box=infoDlg.querySelector(".info-card");box.innerHTML=Ie(c,{face:rev?"year":"front",style:"--w:190px"});
   box.querySelectorAll(".pc-q").forEach(b=>b.remove());
   infoDlg.querySelector("h2").textContent=c.title;
-  // (?) viser kun kilderne: delen af tip fra "Kilder:". Beskrivelsen og fx "I historiekanonen: ..."
-  // vises i infoboksen ved siden af kortet (js/kort-info.js). Jul-kortene viser deres "more"-tekst.
+  const billede=u('#wiki-credits a[data-billedkilde="'+CSS.escape(id)+'"]');
   const tip=c.tip||"",ki=tip.indexOf("Kilder:");
-  infoDlg.querySelector(".info-tip").textContent=(rev&&c.more)?c.more:(ki<0?tip:tip.slice(ki));
+  const note=infoDlg.querySelector(".info-tip");
+  infoDlg.querySelector(".info-desc").textContent=billede?c.desc:"";
+  note.textContent=billede?(ki<0?"":tip.slice(0,ki).trim()):(rev&&c.more)?c.more:(ki<0?tip:tip.slice(ki));
+  note.hidden=!!billede&&!note.textContent;
   const wl=infoDlg.querySelector(".info-wiki");
-  const esc=t=>String(t).replace(/[&<>"]/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"})[ch]);
-  const src=Array.isArray(c.sources)?c.sources.filter(s=>s&&/^https?:\/\//.test(s.url)).slice(0,2):[];
-  wl.innerHTML=src.length?"Læs mere: "+src.map(s=>'<a href="'+esc(s.url)+'" target="_blank" rel="noopener">'+esc(s.title||s.url)+' ↗</a>').join(" · "):'<a href="'+wikiUrl(id)+'" target="_blank" rel="noopener">Læs mere på Wikipedia ↗</a>';
+  const kildeLink=(url,titel)=>'<a href="'+v(url)+'" target="_blank" rel="noopener">'+v(titel)+' ↗</a>';
+  const src=Array.isArray(c.sources)?c.sources.filter(s=>s&&/^https?:\/\//.test(s.url)):[];
+  const links=(billede?src:src.slice(0,2)).map(s=>kildeLink(s.url,s.title||s.url)).join(" · ");
+  if(billede){
+    wl.innerHTML='<strong>Kilder:</strong><br>Billede: '+kildeLink(billede.href,"Wikimedia Commons")+'<br>Information: '+links;
+  }else{
+    wl.innerHTML=links?"Læs mere: "+links:kildeLink(wikiUrl(id),"Læs mere på Wikipedia");
+  }
   if(!infoDlg.open)infoDlg.showModal();
   requestAnimationFrame(()=>ne(box));
 }

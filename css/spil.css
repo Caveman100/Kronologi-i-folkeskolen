@@ -4198,8 +4198,7 @@ body.set-snow #scr-game .table>#set-snow {
   -webkit-touch-callout: none;
 }
 
-/* (?)-vinduet viser nu kun kilderne: de tomme felter til årstal og
-   beskrivelse fylder ikke noget */
+/* Tomme felter til årstal og beskrivelse fylder ikke noget i (?)-vinduet. */
 #info-dialog .info-meta:empty,
 #info-dialog .info-desc:empty {
   display: none;
