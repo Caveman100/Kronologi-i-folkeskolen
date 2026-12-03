@@ -37,7 +37,7 @@ js/
   video.js              YouTube-videoen i (?)-boksen (kort med feltet "video"; titlen vises først, når kortet er lagt)
   resultat-boks.js      Sætter boksen "Rigtigt!"/"Forkert plads" lige over tidslinjens kort
   quiz.js               Quiz-menuerne, quizsiden, Lær og de gemte scorer
-  fuldskaerm.js         Fuldskærm-knappen på forsiden og i spillet
+  fuldskaerm.js         Fuldskærm-knappen i menuerne og i spillet
   escape-tilbage.js     Esc går ét trin tilbage i menuerne
   orddeling.js          Deler lange ord i korttitlerne med bindestreg (fx Ertebøllekul-turen)
   statistik.js          Sender anonym spilstatistik til relayen (se relay/README.md)

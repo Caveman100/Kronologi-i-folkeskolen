@@ -1,4 +1,4 @@
-/* Fuldskærm-knapperne (forsiden og spillet).
+/* Fuldskærm-knapperne (øverst til højre i menuerne og i spillet).
    Et tryk skifter mellem fuld skærm og almindeligt vindue.
    Browsere uden fuldskærm (fx Safari på iPhone) får ikke knapperne at se.
    CSS: css/spil.css DEL 27. */

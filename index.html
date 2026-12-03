@@ -41,8 +41,6 @@
       </div>
       <button class="link-btn" onclick="document.getElementById('wiki-credits').showModal()">Kilder</button> <button class="link-btn" data-open="rules">Sådan spiller man</button>
     </div>
-    <button type="button" class="home-sound home-full fuldskaerm-knap" id="home-full" aria-pressed="false" aria-label="Fuld skærm" title="Fuld skærm"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="ud" d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/><path class="ind" d="M9 4v5H4M15 4v5h5M20 15h-5v5M4 15h5v5"/></svg></button>
-    <button type="button" class="home-sound" id="home-sound" aria-pressed="false" aria-label="Lyd til/fra" title="Slå lyden til"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="spk" d="M3.5 9.2h3.6L12 5v14l-4.9-4.2H3.5z"/><g class="waves"><path d="M15 9.2a4 4 0 0 1 0 5.6"/><path d="M17.6 6.6a7.6 7.6 0 0 1 0 10.8"/></g><g class="mute"><path d="M15.2 9.4l5 5.2M20.2 9.4l-5 5.2"/></g></svg></button>
   </div>
 </section>
 
@@ -196,6 +194,14 @@
     </div>
   </div>
 </section>
+
+<!-- ═════════ FULDSKÆRM OG LYD I MENUERNE ═════════
+     Står i øverste højre hjørne på forsiden og alle menuskærme (skjules i spillet,
+     som har sine egne knapper). Ser ud som spillets knapper. CSS: css/spil.css DEL 30. -->
+<div class="menu-knapper" id="menu-knapper">
+  <button type="button" class="icon-btn fuldskaerm-knap" id="home-full" aria-pressed="false" aria-label="Fuld skærm" title="Fuld skærm"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="ud" d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/><path class="ind" d="M9 4v5H4M15 4v5h5M20 15h-5v5M4 15h5v5"/></svg></button>
+  <button type="button" class="icon-btn" id="home-sound" aria-pressed="false" aria-label="Lyd til/fra" title="Slå lyden til">🔇</button>
+</div>
 
 <!-- ═════════ OVERLAYS ═════════ -->
 <div class="overlay" id="ov-turn"><div class="turn-box" id="turn-box"></div></div>

@@ -967,7 +967,8 @@ function musicTick(){
 const unblockMusic=()=>{if(musicBlocked){musicBlocked=false;musicTick()}};
 ["pointerdown","keydown"].forEach(ev=>document.addEventListener(ev,unblockMusic,true));
 const homeSoundBtn=document.getElementById("home-sound");
-function syncHomeSound(){if(!homeSoundBtn)return;homeSoundBtn.classList.toggle("on",ee);homeSoundBtn.setAttribute("aria-pressed",String(ee));homeSoundBtn.title=ee?"Slå lyden fra":"Slå lyden til"}
+// Lydknappen i menuerne (øverst til højre) viser samme ikon som spillets lydknap.
+function syncHomeSound(){if(!homeSoundBtn)return;homeSoundBtn.textContent=ee?"\u{1F50A}":"\u{1F507}";homeSoundBtn.classList.toggle("on",ee);homeSoundBtn.setAttribute("aria-pressed",String(ee));homeSoundBtn.title=ee?"Slå lyden fra":"Slå lyden til"}
 if(homeSoundBtn)homeSoundBtn.onclick=()=>{ee=!ee;E.set("sound",ee);u("#btn-sound").textContent=ee?"\u{1F50A}":"\u{1F507}";if(ee){homeDone=false;musicBlocked=false;A("tick")}syncHomeSound();musicTick()};
 setInterval(()=>{syncHomeSound();musicTick()},400);syncHomeSound();musicTick();
 
