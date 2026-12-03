@@ -429,8 +429,12 @@ document.addEventListener('pointerover',e=>{
   const card=e.target.closest('#scr-game .pc[data-zoom]');
   if(card&&card!==lifted?.card)raiseCard(card);
 });
+// Et løftet kort kan være skubbet lidt op for at blive på skærmen. Står musen så
+// på kortets gamle plads (pladsholderen), skal kortet blive løftet; ellers hopper
+// det op og ned i ét væk, når man peger helt nede ved kanten.
+function inLifted(el){return !!el&&!!lifted&&(lifted.card.contains(el)||lifted.space.contains(el));}
 document.addEventListener('pointerout',e=>{
-  if(!drag&&lifted&&lifted.card.contains(e.target)&&!lifted.card.contains(e.relatedTarget))lowerCard();
+  if(!drag&&lifted&&inLifted(e.target)&&!inLifted(e.relatedTarget))lowerCard();
 });
 document.addEventListener('dragstart',e=>{if(e.target.closest('#scr-game .pc'))e.preventDefault();});
 function dropSlot(px,py) {
