@@ -9,7 +9,7 @@
 // Billederne er fra Wikimedia Commons og krediteret i "Kilder" i index.html.
 registerSet({
   id: "tidsaldre",
-  name: "Danmarks perioder",
+  name: "Danmarks perioder samlet",
   description: "Fra jægerstenalderen til informationssamfundet",
   quizCategory: "Danmarks perioder",
   quizIcon: "P",

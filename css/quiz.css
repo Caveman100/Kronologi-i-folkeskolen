@@ -5,7 +5,7 @@
 
 :root {
   --quiz-right: #6a2119;       /* bjælken: rigtige kort (mørk vinrød) */
-  --quiz-exact: #d6a23a;       /* bjælken: præcise årstal (lyst guld, tydeligt lysere end vinrød) */
+  --quiz-guld: #b8892a;        /* præcise årstal: samme guld som mærket "præcise årstal" i spillet */
   --quiz-track: #b896663d;     /* bjælken: resten */
   --quiz-done: #275238;        /* procenttallet ved 100 % */
 }
@@ -81,7 +81,7 @@
 
 .qr-pct { display: flex; flex-direction: column; align-items: flex-end; min-width: 3.6em; }
 .qr-pct b { font: 700 1.2rem/1.1 var(--display); color: var(--quiz-right); }
-.qr-pct small { font: 600 .78rem/1.3 var(--serif); color: #8a5a17; white-space: nowrap; }
+.qr-pct small { font: 600 .78rem/1.3 var(--serif); color: #65503b; white-space: nowrap; }
 .quiz-row.done .qr-pct b { color: var(--quiz-done); }
 .qr-chev { font-size: 1.7rem; line-height: 1; color: #8f6a40; }
 
@@ -96,14 +96,16 @@
 .quiz-row.set-accent .qr-name { color: #fff6ea; }
 .quiz-row.set-accent .qr-sub { color: #fff1dd; }
 .quiz-row.set-accent .qr-pct b { color: #fff3dc; }
-.quiz-row.set-accent .qr-pct small { color: #f3d58e; }
+.quiz-row.set-accent .qr-pct small { color: #fff1dd; }
 .quiz-row.set-accent .qr-chev { color: #f1dcae; }
 .quiz-row.set-accent .qbar { background: rgba(255,240,215,.28); box-shadow: inset 0 1px 2px rgba(0,0,0,.35); }
 .quiz-row.set-accent .qbar-right { background: #f6e7c8; }
+.quiz-row.set-accent .stj { color: #ffd77a; }
 .quiz-row.set-accent.done .qr-pct b { color: #b9f0b0; }
 .quiz-row.set-accent.done .qbar-right { background: #9fdf95; }
 
-/* Den stablede bjælke: vinrød = rigtige, guld inden i = præcise årstal */
+/* Bjælken: vinrød = rigtige (grøn ved 100 %). Præcise årstal vises ikke i bjælken, kun som
+   ★ og tal ved siden af. ★ står i guld (klassen .stj). Farven: --quiz-guld øverst i filen. */
 .qbar {
   position: relative;
   display: block;
@@ -113,11 +115,10 @@
   box-shadow: inset 0 1px 2px #5a3a1a44;
   overflow: hidden;
 }
-.qbar-right,
-.qbar-exact { position: absolute; inset: 0 auto 0 0; border-radius: 5px; }
+.qbar-right { position: absolute; inset: 0 auto 0 0; border-radius: 5px; }
 .qbar-right { background: var(--quiz-right); }
-.qbar-exact { background: linear-gradient(180deg,#e9bd5c,var(--quiz-exact)); box-shadow: inset 0 0 0 1px #6a211955; }
 .quiz-row.done .qbar-right { background: var(--quiz-done); }
+.stj { color: var(--quiz-guld); }   /* ★ ved præcise årstal i menuerne og på slutskærmen */
 
 /* ── Quizsiden ── */
 .quiz-meta { margin: -6px 0 6px; color: #5a4532; font-size: 1.02rem; }
@@ -252,7 +253,7 @@ body.quiz-mode #hand-label > small { display: none; }
    Øverst til venstre: to mærkede tal side om side.
      ✓ rigtige         farven glider fra --live-0 (rød) over --live-50 (gul) til --live-100 (grøn)
                        ud fra --p (0–100), som js/spil.js sætter; farverne står i css/indstillinger.css.
-     ★ præcise årstal  altid guld, ligesom de præcise årstal i Quiz-menuernes bjælker.
+     ★ præcise årstal  altid guld.
    Hvert tal har sin forklaring skrevet under sig, så man ikke skal gætte, hvad det betyder.
    Nederst til højre: tiden (kun Mestring). Bjælken med "Hånden til ..." skjules i quizspil. */
 body.quiz-solo #hand-label { display: none; }
@@ -284,7 +285,7 @@ body.quiz-solo #hand-label { display: none; }
 .ql-right.high { background: color-mix(in srgb, var(--live-100) calc((var(--p) - 50) * 2%), var(--live-50)); }
 /* før første svar: neutral */
 .ql-right.none { background: rgba(20,16,12,.55); }
-.ql-exact { background: linear-gradient(180deg, #b8892a, #8a6418); border-color: #ffe0a0; }
+.ql-exact { background: linear-gradient(180deg, var(--quiz-guld), #8a6418); border-color: #ffe0a0; }
 #quiz-time {
   position: fixed;
   right: 12px;
@@ -309,25 +310,23 @@ body.quiz-solo #hand-label { display: none; }
   .ql-stat small { font-size: .58rem; letter-spacing: .02em; }
   #quiz-time { position: static; margin-left: auto; padding: 2px 10px; font-size: .9rem; }
 }
-/* Lille kort ved siden af "præcise årstal": kort lagt ud af alle kortene.
-   Formet som et spillekort med et kort bagved (en lille bunke); brøken står lodret.
-   Dæmpet med vilje, så det ikke tager opmærksomhed fra de farvede tal. Laves af quizLive i js/spil.js. */
+/* Brøken ved siden af "præcise årstal": kort lagt ud af alle kortene.
+   Står lodret uden boks om. Dæmpet med vilje, så den ikke tager opmærksomhed
+   fra de farvede tal. Laves af quizLive i js/spil.js. */
 .ql-count {
   align-self: stretch;
   flex: 0 0 auto;
-  width: 38px;                     /* omtrent et spillekorts form ved siden af mærkernes højde */
-  margin-right: 4px;               /* plads til kortet bagved */
+  width: 38px;
+  margin-right: 4px;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   gap: 2px;
-  border: 1.5px solid rgba(243,210,126,.55);
-  border-radius: 7px;
-  background: rgba(20,16,12,.62);
-  /* kortet bagved: en forskudt kant og en tynd indre ramme som på kortene */
-  box-shadow: inset 0 0 0 2px rgba(20,16,12,.7), inset 0 0 0 3px rgba(243,210,126,.18),
-              3px 3px 0 -1px rgba(20,16,12,.75), 3px 3px 0 0 rgba(243,210,126,.35);
+  /* ingen boks om brøken: kun tallene og stregen */
+  border: 0;
+  background: none;
+  box-shadow: none;
   color: #f7e6c2;
   font-family: var(--serif);
   font-variant-numeric: tabular-nums lining-nums;
@@ -338,8 +337,8 @@ body.quiz-solo #hand-label { display: none; }
 .ql-count i { width: 60%; height: 1px; background: rgba(243,210,126,.7); }
 .ql-count span { font-size: .78rem; font-weight: 600; opacity: .75; }
 @media (max-width: 820px) {
-  .ql-count { width: 26px; border-width: 1px; border-radius: 5px; gap: 1px; margin-right: 3px; }
-  /* lidt mindre luft i mærkerne, så kortet kan stå før knapperne øverst til højre */
+  .ql-count { width: 26px; gap: 1px; margin-right: 3px; }
+  /* lidt mindre luft i mærkerne, så brøken kan stå før knapperne øverst til højre */
   #quiz-live { gap: 4px; left: 6px; }
   .ql-stat { padding-inline: 6px; }
   .ql-count b { font-size: .82rem; }
@@ -402,4 +401,71 @@ body.quiz-solo #hand-label { display: none; }
   .t5-score { grid-area: score; }
   .t5-det { grid-area: det; font-size: .85rem; }
   .t5-date { grid-area: date; justify-self: end; }
+}
+
+/* Navnet i top 5 */
+.t5-who { font-weight: 700; color: #4a2419; }
+.t5-who::after { content: " · "; font-weight: 500; color: #6b4e38; }
+
+/* Feltet "Dit navn på top 5" på slutskærmen (kun når resultatet kom i top 5) */
+.t5-name-field {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+  margin: 12px auto 14px;
+  font: 600 .95rem/1.2 var(--serif);
+}
+.t5-name-field input {
+  width: 12em;
+  padding: 6px 10px;
+  border: 1px solid #937145;
+  border-radius: 4px;
+  background: #fff8e6;
+  color: #2c1d12;
+  font: 600 1rem/1.2 var(--serif);
+  box-shadow: inset 0 1px 3px #805d3640;
+}
+.t5-name-field input::placeholder { color: #8a7356; font-weight: 500; font-style: italic; }
+.t5-name-field input:focus-visible { outline: 2px solid #b8892a; outline-offset: 1px; }
+
+/* Duel: antal spillere i "Vælg kortsæt" */
+.deck-players {
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 10px;
+  margin: 10px 0 0;
+  font: 500 .95rem/1.3 var(--serif);
+  color: #4a3424;
+}
+.deck-players[hidden] { display: none; }
+#deck-menu .deck-players .link-btn { color: #77362a; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
+#deck-menu .deck-players .link-btn:hover { color: #522419; }
+
+/* Telefon: "← Tilbage" på sin egen linje over titlen, så de ikke ligger oven i hinanden */
+@media (max-width: 520px) {
+  .panel > .back {
+    position: static;
+    display: inline-block;
+    margin: -4px 0 2px -10px;
+  }
+}
+
+/* Forklaringslinjen over quizlisterne ("% = rigtige i første forsøg  ★ = årstallet ramt præcist").
+   Lille og højrestillet lige over tallene i rækkerne. Laves af renderForklaring i js/quiz.js. */
+.quiz-forklaring {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 2px 16px;
+  margin: -4px 2px 8px;
+  font: 500 .86rem/1.25 var(--serif);
+  color: #65503b;
+}
+.quiz-forklaring b { font-weight: 700; color: #4a2419; }
+.quiz-forklaring > span { white-space: nowrap; }
+@media (max-width: 520px) {
+  .quiz-forklaring { gap: 2px 12px; font-size: .8rem; }
 }

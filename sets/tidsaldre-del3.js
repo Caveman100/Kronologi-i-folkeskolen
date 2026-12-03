@@ -4,7 +4,7 @@
 // Delene og den store quiz ligger i Quiz-kategorien "Danmarks perioder". Se LÆS-MIG.md.
 registerSet({
   id: "tidsaldre-del3",
-  name: "Danmarks perioder – del 3",
+  name: "Danmarks perioder del 3:",
   description: "Fra Grundloven til i dag",
   quizCategory: "Danmarks perioder",
   quizIcon: "3",

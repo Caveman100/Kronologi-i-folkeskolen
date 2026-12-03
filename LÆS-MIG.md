@@ -38,6 +38,7 @@ js/
   quiz.js               Quiz-menuerne, quizsiden, Lær og de gemte scorer
   fuldskaerm.js         Fuldskærm-knappen på forsiden og i spillet
   escape-tilbage.js     Esc går ét trin tilbage i menuerne
+  orddeling.js          Deler lange ord i korttitlerne med bindestreg (fx Ertebøllekul-turen)
   statistik.js          Sender anonym spilstatistik til relayen (se relay/README.md)
 sets/*.js               ★ Kortsættene: ét sæt pr. fil
 images/<sæt>/           Billeder til kortene i hvert sæt
@@ -121,7 +122,7 @@ Under `aktiveKortsaet` i `indstillinger.js` kan hvert sæt slås til med `true` 
 I **Duel** vælger du først **Alinea** og derefter **7. klasse**, **8. klasse** eller **9. klasse**.
 
 - En quiz er ét kortsæt. Kortsæt med samme `quizCategory` (fx `"Alinea"`) samles i én kategori; ellers er sættet sin egen kategori. `quizIcon` er tegnet i det runde segl.
-- På quizsiden: **Spil** og **Lær** (alle kort i rækkefølge med hele teksten). **Spil** starter den quiztype, der er valgt under **Indstillinger** på forsiden: **Mestring** (3 forsøg pr. kort, kun første forsøg tæller) eller **Overlevelse** (én fejl og det er slut). Standarden er Overlevelse og står i `indstillinger.js` (`quizTilstand`).
+- På quizsiden: **Spil** og **Lær** (alle kort i rækkefølge med hele teksten). **Spil** starter den quiztype, der er valgt under **Indstillinger** på forsiden: **Mestring** (3 forsøg pr. kort, kun første forsøg tæller; et skrevet årstal er rigtigt, hvis det hører til på den rigtige plads, og et præcist årstal giver ★) eller **Overlevelse** (én fejl og det er slut). Standarden er Overlevelse og står i `indstillinger.js` (`quizTilstand`).
 - **Øv fejl** (kun de kort, man fejlede) tilbydes på slutskærmen lige efter et spil, hvor man har lavet fejl.
 - Scorerne gemmes i browseren under `htl-quiz-<sæt-id>`. Slet dem i konsollen (F12) med `localStorage.clear()`.
 - Procenten i en kategori og i "Din fremgang" er **rigtige ud af alle kortene tilsammen**, i den quiztype der er valgt under Indstillinger. Eksempel: Historiekanon har 10 + 10 + 10 + 30 = 60 kort, så 10 rigtige i Del 1 giver 16 %.
@@ -135,7 +136,7 @@ En stor quiz kan deles op i små dele på ca. 8–12 kort, så eleverne hurtigt 
 ```js
 registerSet({
   id: "kanon-del1",
-  name: "Historiekanon – del 1",
+  name: "Historiekanon del 1: år 5000 f.Kr.–1600",   // årstallene rundet til hele århundreder/årtusinder
   description: "Fra stenalderen til ca. 1600",
   quizCategory: "Historiekanon",   // samme kategori som den store quiz
   quizIcon: "1",
@@ -171,7 +172,7 @@ Det meste af spillet er oprindeligt skrevet som flere filer og derefter presset 
 
 Online-spil går via en lille server (en "relay") hos Cloudflare, som ligger i mappen `relay/` og deployes for sig selv (se `relay/README.md`). Adressen står i `indstillinger.js` (`relayAdresse`). Ændres beskederne mellem spil og relay, skal både `relay/src/index.js` og relay-delen af `js/spil.js` ændres, og relayen skal deployes, før den nye `index.html` lægges op.
 
-**Spilstatistik.** `js/statistik.js` sender anonyme tal (besøg, skærme, startede og gennemførte spil og hvilket kortsæt) til relayen, som viser dem på et dashboard med login på `/statistik`. Intet gemmes i elevernes browser. Statistikken slås til og fra med `statistik` i `indstillinger.js`. Opsætning og hvad der tælles: se `relay/README.md`.
+**Spilstatistik.** `js/statistik.js` sender anonyme tal (besøg, land og dansk region, hvilken side folk kom fra, `?kilde=` i dine egne links, skærme, startede og gennemførte spil og hvilket kortsæt) til relayen, som viser dem på et dashboard med login på `/statistik`. Intet gemmes i elevernes browser. Statistikken slås til og fra med `statistik` i `indstillinger.js`. Opsætning og hvad der tælles: se `relay/README.md`.
 
 ## Udgivelse
 

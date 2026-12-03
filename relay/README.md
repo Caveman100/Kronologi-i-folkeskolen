@@ -31,6 +31,12 @@ npx wrangler dev --port 8787
 Servér også selve spillet på localhost, og åbn det med `?relay=ws://localhost:8787/room` i adressen.
 `?relay=off` bruger den gamle PeerJS-forbindelse.
 
+## Beskyttelse mod misbrug
+
+- Hver gæst har en hemmelig nøgle i sin browser. Relayen laver spillerens id ud fra nøglen, så ingen kan overtage en andens plads ved at kende id'et.
+- Højst 300 nye forbindelser i minuttet fra samme netadresse (`ROOM_LIMIT` i `wrangler.toml`). Loftet er højt, fordi en hel skole ofte deler én netadresse. Får elever beskeden "For mange forsøg", kan tallet hæves dér.
+- En gæst må højst sende små beskeder (4 KB) og omkring 20 i sekundet; resten droppes. Kun kendte handlinger sendes videre til værten, og værten tjekker selv, at det er gæstens tur.
+
 ## Spilstatistik
 
 ### 1. Opret adgangskoden i Cloudflare
@@ -62,10 +68,11 @@ Udgiv relayen **før** de ændrede spilfiler pushes til GitHub Pages.
 Spillet sender kun, når det er åbnet fra en af adresserne i `statistikKunFra` i `indstillinger.js` (det udgivne spil; de samme adresser skal stå i `STATISTIK_ORIGIN` i `wrangler.toml`), så test på din egen computer tæller ikke med. Det kan slås fra med `statistik: false`.
 
 - **Besøg:** hver gang siden åbnes.
-- **Unikke besøgende:** tælles pr. dag på serveren ud fra en hash af netadresse, browsertype og et tilfældigt salt, der skiftes hver dag. Når døgnet er slut, gemmes kun antallet; hashes og salt slettes. For en periode lægges dagstallene sammen. Flere elever bag samme skolenet med samme slags computer kan tælle som én.
+- **Unikke besøgende:** tælles pr. dag på serveren ud fra en hash af netadresse, browsertype og et tilfældigt salt, der skiftes hver dag. Lige efter midnat (dansk tid) gemmes kun antallet, og hashes og salt slettes, også selv om ingen besøger siden. For en periode lægges dagstallene sammen. Flere elever bag samme skolenet med samme slags computer kan tælle som én.
+- **Hvor fra:** for hvert besøg landet og, i Danmark, regionen (Cloudflare slår dem op ud fra netadressen; byen gemmes ikke), hoveddomænet på den side, man klikkede sig ind fra (fx `google.com`; `minskole.aula.dk` gemmes som `aula.dk`; mange sider, fx Aula, skjuler det), og `?kilde=` fra links, du selv deler (fx `https://kronologi.hebsgaard-per.workers.dev/?kilde=nyhedsbrev`). Kun kilder, der står i `STATISTIK_KILDER` i `wrangler.toml`, tælles med navn; andre tælles som "andet". Vil du bruge en ny kilde, så tilføj den dér og deploy relayen. Kun antal gemmes. Højst 100 forskellige domæner og kilder pr. dag; resten tælles som "Andre".
 - **Skærme:** visninger af Quiz, Lær, Online (Opret/Deltag) og Indstillinger samt klik på Duel.
-- **Spil:** spiltilstand, kortsæt og antal spillere, når et spil starter, og om det blev gennemført. Online tæller værten runden én gang. Et spil, der aldrig slutter, tæller som opgivet.
+- **Spil:** spiltilstand, kortsæt og antal spillere, når et spil starter, og om det blev gennemført. Online tæller værten runden én gang. Et spil, der aldrig slutter, tæller som opgivet. Start og slut må gerne nå frem i omvendt rækkefølge.
 
 Der gemmes intet i elevens browser (ingen nøgle, cookie eller localStorage), og netadresse og browsertype gemmes aldrig, som de er.
 
-Kør testene med `node --test test/statistik.test.mjs` fra denne mappe (Node med `node:sqlite`).
+Kør testene (statistik og rum) med `node --test test/` fra denne mappe (Node med `node:sqlite`).

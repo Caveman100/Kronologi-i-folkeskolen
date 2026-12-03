@@ -7,7 +7,14 @@
 import { DurableObject } from "cloudflare:workers";
 
 const LETTERS = "ABCDEFGHJKLMNPQRSTUVWXYZ";
-const MAX_MESSAGE = 256 * 1024; // bytes
+const MAX_MESSAGE = 256 * 1024; // bytes (værten sender hele spillets tilstand)
+const MAX_GUEST_MESSAGE = 4 * 1024; // en gæst sender kun små handlinger
+// Hvor mange beskeder en gæst må sende: en "spand" med plads til GUEST_BURST, der fyldes op
+// med GUEST_RATE pr. sekund. Musen over tidslinjen sender mange "hover", så der er god plads.
+const GUEST_BURST = 60;
+const GUEST_RATE = 20;
+// Gæsters handlinger: kun disse typer sendes videre til værten (se guestActionOk i js/spil.js).
+const GUEST_ACTIONS = new Set(["show", "select", "tip", "hover", "swap", "place", "discard"]);
 const MAX_GUESTS = 20; // spillet selv tillader færre; dette er kun et loft mod misbrug
 
 function randomCode() {
@@ -42,6 +49,12 @@ export default {
     }
     if (request.headers.get("Upgrade") !== "websocket") return new Response("Forventede WebSocket", { status: 426 });
     if (!originAllowed(request, env)) return new Response("Forbudt", { status: 403 });
+    // Loft over nye forbindelser (opret og deltag) pr. netadresse; se ROOM_LIMIT i wrangler.toml.
+    // Loftet er højt, fordi en hel skole kan dele én netadresse.
+    if (env.ROOM_LIMIT) {
+      const { success } = await env.ROOM_LIMIT.limit({ key: request.headers.get("CF-Connecting-IP") || "?" });
+      if (!success) return new Response("For mange forsøg. Vent et øjeblik.", { status: 429 });
+    }
 
     if (url.searchParams.get("role") === "host") {
       for (let i = 0; i < 12; i++) {
@@ -103,8 +116,24 @@ export class Room extends DurableObject {
     return this.ctx.getWebSockets("guest").find((ws) => ws.deserializeAttachment()?.id === id) || null;
   }
 
+  // Må gæsten sende en besked mere nu? (Tælleren ligger kun i hukommelsen; den nulstilles,
+  // hvis rummet går i dvale, og det gør ikke noget.)
+  guestMaySend(ws) {
+    this.buckets ??= new WeakMap();
+    const now = Date.now();
+    const b = this.buckets.get(ws) || { tokens: GUEST_BURST, at: now };
+    b.tokens = Math.min(GUEST_BURST, b.tokens + ((now - b.at) / 1000) * GUEST_RATE);
+    b.at = now;
+    this.buckets.set(ws, b);
+    if (b.tokens < 1) return false;
+    b.tokens -= 1;
+    return true;
+  }
+
   async webSocketMessage(ws, data) {
     if (typeof data !== "string" || data.length > MAX_MESSAGE) return;
+    const att = ws.deserializeAttachment() || {};
+    if (att.role !== "host" && (data.length > MAX_GUEST_MESSAGE || !this.guestMaySend(ws))) return;
     let msg;
     try {
       msg = JSON.parse(data);
@@ -112,7 +141,6 @@ export class Room extends DurableObject {
       return;
     }
     if (!msg || typeof msg !== "object") return;
-    const att = ws.deserializeAttachment() || {};
 
     if (att.role === "host") {
       if (msg.role === "host") {
@@ -139,7 +167,10 @@ export class Room extends DurableObject {
         ws.close(1000, "unavailable");
         return;
       }
-      const id = cleanId(msg.pid) || cleanId(msg.key) || crypto.randomUUID();
+      // Spillerens id laves her ud fra gæstens hemmelige nøgle (key) og rumkoden. id'et står i
+      // spillerlisten, som alle i rummet ser, men nøglen kender kun gæsten selv. Derfor kan kun den
+      // samme browser få sin plads igen. Et id fra gæsten (pid) bruges ikke: det er offentligt.
+      const id = await spillerId(att.code, cleanId(msg.key) || crypto.randomUUID());
       // Samme spiller på ny forbindelse (genindlæst side): luk den gamle stille.
       const old = this.guestById(id);
       if (old && old !== ws) {
@@ -156,7 +187,7 @@ export class Room extends DurableObject {
       }));
       return;
     }
-    if (att.id && host && "act" in msg) {
+    if (att.id && host && actionOk(msg.act)) {
       host.send(JSON.stringify({ type: "action", id: att.id, act: msg.act }));
     }
   }
@@ -186,6 +217,17 @@ export class Room extends DurableObject {
       if (host) host.send(JSON.stringify({ type: "leave", id: att.id }));
     }
   }
+}
+
+// En gæsts handling skal være et objekt med en kendt type. Værten tjekker resten (js/spil.js).
+function actionOk(act) {
+  return !!act && typeof act === "object" && !Array.isArray(act) && GUEST_ACTIONS.has(act.a);
+}
+
+// Offentligt spiller-id: de første 16 tegn af SHA-256(rumkode + nøgle), som base64url.
+async function spillerId(code, key) {
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(code + ":" + key));
+  return "g" + btoa(String.fromCharCode(...new Uint8Array(digest))).replace(/\+/g, "-").replace(/\//g, "_").slice(0, 16);
 }
 
 function cleanId(v) {

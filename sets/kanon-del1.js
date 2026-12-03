@@ -4,8 +4,8 @@
 // Delene og den store quiz ligger i Quiz-kategorien "Historiekanon". Se LÆS-MIG.md og docs/beslutninger-quiz.md.
 registerSet({
   id: "kanon-del1",
-  name: "Historiekanon – del 1",
-  description: "Fra stenalderen til ca. 1600",
+  name: "Historiekanon del 1",
+  description: "Fra stenalderen til 1600-tallet",
   quizCategory: "Historiekanon",
   quizIcon: "1",
   kunQuiz: true,          // vises kun i Quiz, ikke i "Vælg kortsæt"

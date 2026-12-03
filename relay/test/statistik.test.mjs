@@ -21,14 +21,20 @@ function nytMiljoe() {
     rows.toArray = () => rows;
     return rows;
   }};
-  const stats = new Statistik({storage: {sql}}, {});
+  const alarmer = [];
+  const stats = new Statistik({storage: {sql, setAlarm: t => alarmer.push(t)}}, {});
   const env = {STATISTIK_KODE: "test", STATISTIK_ORIGIN: ORIGIN2 + ", " + ORIGIN,
     STATS: {idFromName: s => s, get: () => ({fetch: (r, init) => stats.fetch(new Request(r, init))})}};
-  const send = (e, {ip = "1.2.3.4", ua = "Edge", origin = ORIGIN} = {}) => statsRoute(new Request("https://test/haendelse",
-    {method: "POST", headers: {Origin: origin, "CF-Connecting-IP": ip, "User-Agent": ua}, body: JSON.stringify(e)}), env);
+  // cf: det, Cloudflare selv slår op ud fra netadressen (land, region).
+  const send = (e, {ip = "1.2.3.4", ua = "Edge", origin = ORIGIN, cf} = {}) => {
+    const req = new Request("https://test/haendelse",
+      {method: "POST", headers: {Origin: origin, "CF-Connecting-IP": ip, "User-Agent": ua}, body: JSON.stringify(e)});
+    if (cf) Object.defineProperty(req, "cf", {value: cf});
+    return statsRoute(req, env);
+  };
   const side = async (sti = "") => (await statsRoute(new Request("https://test/statistik" + sti,
     {headers: {Authorization: "Basic " + btoa("admin:test")}}), env)).text();
-  return {db, sql, env, send, side};
+  return {db, sql, env, send, side, stats, alarmer};
 }
 
 test("Hændelser tælles: besøg, unikke pr. dag, skærme, spil og gennemførte", async () => {
@@ -108,4 +114,117 @@ test("Ingen IP-adresse eller browsertype gemmes i databasen", async () => {
   await m.send({type: "besoeg"}, {ip: "203.0.113.77", ua: "MinHemmeligeBrowser"});
   const alt = JSON.stringify(["taelling", "salt", "besoegende", "spil"].map(t => m.db.prepare("SELECT * FROM " + t).all()));
   assert.doesNotMatch(alt, /203\.0\.113\.77|MinHemmeligeBrowser/);
+});
+
+test("Land, dansk region, henvisning og kilde tælles pr. besøg", async () => {
+  const m = nytMiljoe();
+  for (const [e, cf] of [
+    [{type: "besoeg", henvisning: "google.com"}, {country: "DK", regionCode: "82", city: "Aarhus"}],
+    [{type: "besoeg", henvisning: "google.com", kilde: "nyhedsbrev"}, {country: "DK", regionCode: "82"}],
+    [{type: "besoeg", kilde: "nyhedsbrev"}, {country: "DK", region: "Capital Region"}],   // kun engelsk navn
+    [{type: "besoeg"}, {country: "DK"}],                                                // region ukendt
+    [{type: "besoeg", henvisning: "<script>", kilde: "Ugyldig Kilde"}, {country: "SE", regionCode: "AB"}],
+    [{type: "besoeg"}, undefined],                                                      // intet cf
+  ]) assert.equal((await m.send(e, {cf})).status, 204, JSON.stringify(e));
+
+  const t = Object.fromEntries(m.db.prepare("SELECT hvad, antal FROM taelling").all().map(r => [r.hvad, r.antal]));
+  assert.equal(t["land:DK"], 4);
+  assert.equal(t["land:SE"], 1);
+  assert.equal(t["land:XX"], 1);
+  assert.equal(t["region:82"], 2);
+  assert.equal(t["region:84"], 1);
+  assert.equal(t["region:?"], 1);
+  assert.equal(t["region:AB"], undefined, "kun danske regioner");
+  assert.equal(t["henv:google.com"], 2);
+  assert.equal(t["henv:-"], 4, "ugyldig henvisning tælles som direkte");
+  assert.equal(t["kilde:nyhedsbrev"], 2);
+  assert.ok(!Object.keys(t).some(k => /script|Ugyldig|Aarhus/.test(k)), "ugyldige værdier og by gemmes ikke");
+
+  const html = await m.side();
+  assert.match(html, /<th scope="row">Danmark<\/th><td>4<\/td>/);
+  assert.match(html, /<th scope="row">Sverige<\/th><td>1<\/td>/);
+  assert.match(html, /<th scope="row">Ukendt<\/th><td>1<\/td>/);
+  assert.match(html, /<th scope="row">Region Midtjylland<\/th><td>2<\/td>/);
+  assert.match(html, /<th scope="row">Region Nordjylland<\/th><td>0<\/td>/);
+  assert.match(html, /<th scope="row">Ukendt region<\/th><td>1<\/td>/);
+  assert.match(html, /<th scope="row">google\.com<\/th><td>2<\/td>/);
+  assert.match(html, /<th scope="row">Direkte eller ukendt<\/th><td>4<\/td>/);
+  assert.match(html, /<th scope="row">nyhedsbrev<\/th><td>2<\/td>/);
+});
+
+test("Højst 100 forskellige henvisninger pr. dag; resten bliver til Andre", async () => {
+  const m = nytMiljoe();
+  for (let i = 0; i < 103; i++) await m.send({type: "besoeg", henvisning: "side" + i + ".dk"});
+  await m.send({type: "besoeg", henvisning: "side5.dk"}); // en kendt tælles stadig for sig selv
+  const n = m.db.prepare("SELECT count(*) AS n FROM taelling WHERE hvad LIKE 'henv:%'").get().n;
+  assert.equal(n, 101, "100 domæner + Andre");
+  assert.equal(m.db.prepare("SELECT antal FROM taelling WHERE hvad = 'henv:*'").get().antal, 3);
+  assert.equal(m.db.prepare("SELECT antal FROM taelling WHERE hvad = 'henv:side5.dk'").get().antal, 2);
+  assert.match(await m.side(), /<th scope="row">Andre<\/th><td>3<\/td>/);
+});
+
+test("Slut før start: spillet tæller stadig som gennemført", async () => {
+  const m = nytMiljoe();
+  const runde = Date.now();
+  assert.equal((await m.send({type: "slut", runde})).status, 204);
+  // En slut uden start tæller ikke som et spil.
+  assert.match(await m.side(), /<strong>0<\/strong>Startede spil/);
+  assert.equal((await m.send({type: "start", runde, tilstand: "mestring", saet: "kanon", saetNavn: "Historiekanon", pladser: 1})).status, 204);
+  await m.send({type: "start", runde, tilstand: "lokal", saet: "classic", saetNavn: "X", pladser: 2}); // dublet ændrer intet
+  const r = m.db.prepare("SELECT * FROM spil").all();
+  assert.equal(r.length, 1);
+  assert.equal(r[0].slut, 1);
+  assert.equal(r[0].tilstand, "mestring");
+  const html = await m.side();
+  assert.match(html, /<strong>1<\/strong>Startede spil/);
+  assert.match(html, /<strong>100 %<\/strong>Gennemført/);
+  // Slut-rækker, hvis start aldrig kom, slettes efter to døgn.
+  await m.send({type: "slut", runde: runde - 1});
+  m.db.exec("UPDATE spil SET dag = '2020-01-02' WHERE tilstand IS NULL");
+  await m.send({type: "besoeg"});
+  assert.equal(m.db.prepare("SELECT count(*) AS n FROM spil").get().n, 1);
+});
+
+test("Oprydningen sættes som alarm efter midnat og kører uden besøg", async () => {
+  const m = nytMiljoe();
+  await m.send({type: "besoeg"});
+  await m.send({type: "besoeg"});
+  assert.equal(m.alarmer.length, 1, "én alarm pr. døgn");
+  const t = m.alarmer[0];
+  const dag = d => new Intl.DateTimeFormat("sv-SE", {timeZone: "Europe/Copenhagen"}).format(d);
+  assert.notEqual(dag(t), iDag, "alarmen ligger i morgen");
+  assert.equal(dag(t - 3600000), iDag, "og lige efter midnat");
+  // Lad som om, dagens data er fra i går, og kør alarmen uden nogen ny hændelse.
+  m.db.exec("UPDATE besoegende SET dag = '2020-01-02'; UPDATE salt SET dag = '2020-01-02'");
+  await m.stats.alarm();
+  assert.equal(m.db.prepare("SELECT count(*) AS n FROM besoegende").get().n, 0);
+  assert.equal(m.db.prepare("SELECT count(*) AS n FROM salt").get().n, 0);
+  assert.equal(m.db.prepare("SELECT antal FROM taelling WHERE dag = '2020-01-02' AND hvad = 'unikke'").get().antal, 1);
+});
+
+test("Henvisning gemmes kun som hoveddomæne, og ukendte kilder bliver til andet", async () => {
+  const m = nytMiljoe();
+  await m.send({type: "besoeg", henvisning: "minskole.aula.dk", kilde: "skolenavn-7b"});
+  await m.send({type: "besoeg", henvisning: "www.bbc.co.uk", kilde: "facebook"});
+  const t = Object.fromEntries(m.db.prepare("SELECT hvad, antal FROM taelling").all().map(r => [r.hvad, r.antal]));
+  assert.equal(t["henv:aula.dk"], 1);
+  assert.equal(t["henv:bbc.co.uk"], 1);
+  assert.equal(t["kilde:andet"], 1);
+  assert.equal(t["kilde:facebook"], 1);
+  assert.ok(!Object.keys(t).some(k => /minskole|skolenavn/.test(k)));
+  // Listen kan ændres i wrangler.toml.
+  m.env.STATISTIK_KILDER = "skolenavn-7b";
+  await m.send({type: "besoeg", kilde: "skolenavn-7b"});
+  assert.equal(m.db.prepare("SELECT antal FROM taelling WHERE hvad = 'kilde:skolenavn-7b'").get().antal, 1);
+});
+
+test("Hele perioden over 400 dage viser stadig de nyeste dage", async () => {
+  const m = nytMiljoe();
+  await m.send({type: "besoeg"});
+  m.db.exec("INSERT INTO taelling VALUES ('2020-01-05', 'besoeg', 7)");
+  const html = await m.side("?periode=all");
+  assert.ok(html.includes("<th scope=\"row\">" + iDag + "</th>"), "dagens besøg står i tabellen");
+  assert.ok(html.includes("<th scope=\"row\">2020-01-05</th>"), "den gamle dag står også i tabellen");
+  assert.match(html, /Grafen viser de seneste 400 dage/);
+  assert.doesNotMatch(await m.side("?periode=30"), /Grafen viser de seneste/);
 });

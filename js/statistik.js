@@ -3,7 +3,9 @@
    Unikke besøgende tælles på serveren pr. dag; se relay/src/statistik.js.
 
    Hændelser:
-     besoeg   siden er åbnet
+     besoeg   siden er åbnet; med hoveddomænet på siden, man kom fra (fx "google.com"; "minskole.aula.dk" sendes
+              som "aula.dk"), og ?kilde= fra linket (serveren tæller kun kilder fra sin liste; andre bliver "andet")
+              (land og region slår serveren selv op, så de sendes ikke herfra)
      skaerm   en af skærmene Quiz, Lær, Online eller Indstillinger er vist, eller der er klikket på Duel
      start    et spil er startet (spiltilstand, kortsæt og antal spillere)
      slut     et spil er gennemført (et spil, der startes men ikke slutter, tæller som opgivet)
@@ -67,7 +69,24 @@
     }
   };
 
-  send({type: "besoeg"});
+  // Hvor kom man fra? Kun hoveddomænet sendes (de sidste to led, fx "aula.dk"; tre ved fx "bbc.co.uk"),
+  // aldrig hele adressen eller underdomæner, der kan pege på en bestemt skole.
+  function besoeg() {
+    const b = {type: "besoeg"};
+    try {
+      const h = new URL(document.referrer).hostname.toLowerCase();
+      const led = h.split(".").filter(Boolean);
+      const hoved = led.slice(/\.(co|com|org|net|ac|gov|edu)\.[a-z]{2}$/.test("." + h) ? -3 : -2).join(".");
+      if (h && h !== location.hostname && hoved) b.henvisning = hoved.slice(0, 80);
+    } catch { /* ingen henvisning */ }
+    // ?kilde=nyhedsbrev i et link, du selv deler.
+    const k = (new URLSearchParams(location.search).get("kilde") || "").toLowerCase()
+      .replace(/[^a-z0-9æøå-]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 30);
+    if (k) b.kilde = k;
+    return b;
+  }
+
+  send(besoeg());
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", foelgSkaerme);
   else foelgSkaerme();
 })();

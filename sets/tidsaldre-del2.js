@@ -4,7 +4,7 @@
 // Delene og den store quiz ligger i Quiz-kategorien "Danmarks perioder". Se LÆS-MIG.md.
 registerSet({
   id: "tidsaldre-del2",
-  name: "Danmarks perioder – del 2",
+  name: "Danmarks perioder del 2:",
   description: "Fra middelalderen til guldalderen",
   quizCategory: "Danmarks perioder",
   quizIcon: "2",

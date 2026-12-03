@@ -23,7 +23,7 @@ Dokumentet har to dele:
 | 10 | Skal tiden måles? | **Ja**; højeste score viser %, tid og antal præcise årstal | Ingen tid |
 | 11 | Hvad bygges først? | **F1**: først menuer, A og B; derefter Lær og Øv fejl | F2: alt på én gang |
 | 12 | Årstalsgæt i quizzen? | **E1**: altid slået til. Rangering: % rigtige, så præcise årstal, så tid | E2: følger indstillingen og tæller ikke |
-| 13 | Hvordan vises rigtige og præcise? | **Stablet bjælke**: vinrød = rigtige, guld inden i = præcise årstal | – |
+| 13 | Hvordan vises rigtige og præcise? | **Bjælken viser kun rigtige**; præcise årstal står som ★ og % til højre (ændret 2. december 2026, se punkt 60) | Stablet bjælke med guld inden i; skraverede striber |
 | 14 | Hvordan vises den rigtige plads? | **Grønt felt** mellem de to kort, samme slags markering som den gule ved træk | – |
 | 15 | Er forsiden for tom? | **H1**: "Din fremgang" med bjælke under Quiz-knappen | H2: dagens kort |
 
@@ -162,6 +162,13 @@ Det har du bestemt (fravalg i parentes):
 56. **Underperioder fra Lex.dk**, så sættet får 19 kort i 3 dele: Oldtiden (7), middelalderen til guldalderen (5) og fra Grundloven til i dag (7). (Fravalgt: kun Nationalmuseets 12 perioder i 2 dele.)
 57. **Hvert kort er det tidspunkt, en periode begynder.** Ankre: Solvognen, Columbus og Månelandingen.
 58. **Nye billeder fra Wikimedia Commons** med åben licens. De gamle billeder fra en tidligere version af spillet bruges ikke.
+
+## F. Årstalsgæt i Mestring (2. december 2026)
+
+59. **Et skrevet årstal tæller som rigtigt i Mestring, hvis årstallet hører til på den rigtige plads** (punkt 5 gælder igen). Det skrevne årstal bestemmer pladsen, også hvis kortet trækkes. Et præcist årstal giver desuden en ★. I Duel og Overlevelse skal årstallet stadig være præcist.
+   - *Fravalgt:* kun et præcist årstal er rigtigt (som i Duel). Så var der ingen grund til at prøve et årstal i Mestring, og eleverne skal netop opfordres til at gætte.
+60. **Bjælken viser kun rigtige.** Præcise årstal vises ikke i bjælken, men som en guld ★ med procenten ude til højre (samme guld som mærket "præcise årstal" i spillet, `--quiz-guld` i `css/quiz.css`). Én bjælke med én betydning er lettest at aflæse, og præcise årstal er en bonus.
+   - *Fravalgt:* guld inden i bjælken; guld- eller lyse striber over de præcise; striber for rigtige og fuld farve for præcise (så ligner det, man har klaret, noget ufærdigt).
 
 ## Åbne punkter, du måske vil se på
 

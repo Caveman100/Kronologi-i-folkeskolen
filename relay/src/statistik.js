@@ -2,12 +2,15 @@
 //
 // Privatliv: spillet gemmer INTET i elevens browser. Unikke besøgende tælles her på serveren
 // med en hash af netadresse + browsertype + et tilfældigt "salt", der skiftes hver dag.
-// Når et døgn er slut, bliver dagens hashes lagt sammen til ét tal og slettet sammen med saltet,
-// så ingen besøgende kan genkendes bagefter eller følges fra dag til dag.
+// Når et døgn er slut, bliver dagens hashes lagt sammen til ét tal og slettet sammen med saltet
+// (af en alarm lige efter midnat, også hvis ingen besøger siden), så ingen besøgende kan genkendes bagefter eller følges fra dag til dag.
 // Derfor er "unikke besøgende" for en periode summen af de daglige tal.
 //
 // Hændelser (POST /haendelse, JSON):
-//   {type:"besoeg"}                                     siden er åbnet
+//   {type:"besoeg", henvisning?, kilde?}                siden er åbnet
+//       henvisning: hoveddomænet på siden, man kom fra (fx "google.com"; underdomæner fjernes);
+//       kilde: ?kilde= fra linket, kun hvis den står i STATISTIK_KILDER (ellers "andet").
+//       Land og dansk region slår Cloudflare selv op ud fra netadressen (req.cf); kun antal gemmes.
 //   {type:"skaerm", skaerm:"laer"}                      en skærm er vist (se SKAERME)
 //   {type:"start", runde, tilstand, saet, saetNavn, pladser}   et spil er startet
 //   {type:"slut", runde}                                spillet er gennemført
@@ -19,6 +22,24 @@ const TILSTANDE = {online: "Online Duel", lokal: "Duel på samme skærm", mestri
 const SKAERME = {quiz: "Quiz", laer: "Lær", duel: "Duel", online: "Online", indstillinger: "Indstillinger"};
 const PERIODER = {"7": "7 dage", "30": "30 dage", "90": "90 dage", all: "Hele perioden"};
 const MAKS_BYTES = 512; // en hændelse er altid lille
+// Danske regioner (ISO 3166-2-koder, som Cloudflare giver i cf.regionCode).
+const REGIONER = {"84": "Region Hovedstaden", "85": "Region Sjælland", "83": "Region Syddanmark", "82": "Region Midtjylland", "81": "Region Nordjylland"};
+// Hvis Cloudflare kun giver regionens engelske navn.
+const REGION_NAVNE = {"Capital Region": "84", "Zealand": "85", "South Denmark": "83", "Central Jutland": "82", "North Denmark": "81"};
+// Højst så mange forskellige henvisninger/kilder pr. dag; resten tælles som "Andre".
+const MAKS_FORSKELLIGE = 100;
+
+// Kilder (?kilde= i links), der må tælles. Andre værdier tælles som "andet", så et link ikke kan
+// gemme fx et skolenavn eller et elevnavn. Listen kan ændres med STATISTIK_KILDER i wrangler.toml.
+const STANDARD_KILDER = "nyhedsbrev,facebook,linkedin,instagram,emu,aula,mail,qr,foredrag";
+// Domæner, hvor hoveddomænet har tre led (fx "bbc.co.uk").
+const TO_LEDS_ENDELSER = /\.(co|com|org|net|ac|gov|edu)\.[a-z]{2}$/;
+
+// Kun hoveddomænet: "minskole.aula.dk" bliver "aula.dk", så underdomæner (fx en skoles) ikke gemmes.
+export function hovedDomaene(h) {
+  const led = String(h).toLowerCase().replace(/\.$/, "").split(".").filter(Boolean);
+  return led.slice(TO_LEDS_ENDELSER.test("." + led.join(".")) ? -3 : -2).join(".");
+}
 
 // Dato som "2026-11-30" i dansk tid.
 const datoFormat = new Intl.DateTimeFormat("sv-SE", {timeZone: "Europe/Copenhagen"});
@@ -29,9 +50,15 @@ const ingenCache = {"Cache-Control": "no-store"};
 const html = s => String(s).replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"})[c]);
 
 // Tjek at en hændelse har præcis den form, vi forventer. Returnerer null ved fejl.
-function tjekHaendelse(e) {
+function tjekHaendelse(e, kilder) {
   if (!e || typeof e !== "object") return null;
-  if (e.type === "besoeg") return {type: "besoeg"};
+  if (e.type === "besoeg") {
+    // Henvisning og kilde er frivillige; en forkert værdi droppes bare.
+    const b = {type: "besoeg"};
+    if (typeof e.henvisning === "string" && /^[a-z0-9.-]{1,80}$/.test(e.henvisning)) b.henvisning = hovedDomaene(e.henvisning) || undefined;
+    if (typeof e.kilde === "string" && /^[a-z0-9æøå-]{1,30}$/.test(e.kilde)) b.kilde = kilder.includes(e.kilde) ? e.kilde : "andet";
+    return b;
+  }
   if (e.type === "skaerm") return Object.hasOwn(SKAERME, e.skaerm) ? {type: "skaerm", skaerm: e.skaerm} : null;
   // Rundens id er det tidspunkt (ms), hvor kortene blev givet.
   const runde = Number.isFinite(e.runde) && e.runde > Date.UTC(2020, 0, 1) && e.runde < Date.now() + 86400000;
@@ -88,11 +115,18 @@ export async function statsRoute(req, env) {
   const tilladte = (env.STATISTIK_ORIGIN || "").split(",").map((s) => s.trim()).filter(Boolean);
   if (!tilladte.includes(origin) || req.method !== "POST") return new Response(null, {status: 403});
   const svarHoveder = {"Access-Control-Allow-Origin": origin};
-  const e = tjekHaendelse(await laesKrop(req));
+  const kilder = (env.STATISTIK_KILDER ?? STANDARD_KILDER).split(",").map((s) => s.trim().toLowerCase()).filter(Boolean);
+  const e = tjekHaendelse(await laesKrop(req), kilder);
   if (!e) return new Response(null, {status: 400, headers: svarHoveder});
   // Netadresse og browsertype bruges kun til dagens hash og gemmes aldrig som de er.
   e.ip = req.headers.get("CF-Connecting-IP") || "";
   e.ua = (req.headers.get("User-Agent") || "").slice(0, 300);
+  // Land og region (kun ved besøg). Cloudflare giver "XX" for ukendt og "T1" for Tor.
+  if (e.type === "besoeg") {
+    const cf = req.cf || {};
+    e.land = /^[A-Z][A-Z0-9]$/.test(cf.country || "") ? cf.country : "";
+    e.region = e.land === "DK" ? (REGIONER[cf.regionCode] ? cf.regionCode : REGION_NAVNE[cf.region] || "") : "";
+  }
   const svar = await lager().fetch("https://internal/haendelse", {method: "POST", body: JSON.stringify(e)});
   return new Response(null, {status: svar.status, headers: svarHoveder});
 }
@@ -102,6 +136,7 @@ export class Statistik extends DurableObject {
   constructor(ctx, env) {
     super(ctx, env);
     this.sql = ctx.storage.sql;
+    this.lager = ctx.storage;
     // Første udgave gemte en nøgle pr. browser. Den tabel bruges ikke mere.
     this.sql.exec("DROP TABLE IF EXISTS deltagelse");
     // Tællere pr. dag: "besoeg", "unikke", "skaerm:laer" osv.
@@ -120,10 +155,37 @@ export class Statistik extends DurableObject {
       "ON CONFLICT(dag, hvad) DO UPDATE SET antal = antal + excluded.antal", idag);
     this.sql.exec("DELETE FROM besoegende WHERE dag < ?", idag);
     this.sql.exec("DELETE FROM salt WHERE dag < ?", idag);
+    // Slut-hændelser, hvis start aldrig kom frem, slettes efter to døgn.
+    this.sql.exec("DELETE FROM spil WHERE tilstand IS NULL AND dag < ?", new Date(Date.parse(idag) - 86400000).toISOString().slice(0, 10));
+  }
+
+  // Alarm lige efter midnat (dansk tid), så gårsdagens hashes og salt slettes, også selv om ingen
+  // besøger siden. Dansk tid skifter altid på et helt klokkeslæt, så vi finder den første hele time,
+  // hvor datoen er en anden end i dag.
+  saetOprydning(idag) {
+    if (!this.lager?.setAlarm) return; // fx i testene
+    let t = Math.ceil(Date.now() / 3600000) * 3600000;
+    while (dag(t) === idag) t += 3600000;
+    return this.lager.setAlarm(t + 60000);
+  }
+
+  async alarm() {
+    const idag = dag(Date.now());
+    this.rydOp(idag);
+    // Er der allerede besøgende i dag, skal deres hashes også ryddes op i nat.
+    if (this.sql.exec("SELECT 1 FROM salt WHERE dag = ?", idag).toArray().length) await this.saetOprydning(idag);
   }
 
   taelOp(d, hvad) {
     this.sql.exec("INSERT INTO taelling VALUES (?, ?, 1) ON CONFLICT(dag, hvad) DO UPDATE SET antal = antal + 1", d, hvad);
+  }
+
+  // Som taelOp, men en ny værdi tælles som "Andre" (*), når der allerede er MAKS_FORSKELLIGE i dag.
+  // Så kan ingen fylde databasen med opdigtede domæner.
+  taelOpBegraenset(d, praefiks, vaerdi) {
+    const findes = this.sql.exec("SELECT 1 FROM taelling WHERE dag = ? AND hvad = ?", d, praefiks + vaerdi).toArray().length;
+    const antal = findes ? 0 : this.sql.exec("SELECT count(*) AS n FROM taelling WHERE dag = ? AND hvad LIKE ?", d, praefiks + "%").toArray()[0].n;
+    this.taelOp(d, praefiks + (antal >= MAKS_FORSKELLIGE ? "*" : vaerdi));
   }
 
   async fetch(req) {
@@ -139,17 +201,29 @@ export class Statistik extends DurableObject {
     if (!salt) {
       salt = crypto.randomUUID();
       this.sql.exec("INSERT INTO salt VALUES (?, ?)", idag, salt);
+      await this.saetOprydning(idag);
     }
     const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(salt + "|" + e.ip + "|" + e.ua));
     const hash = btoa(String.fromCharCode(...new Uint8Array(digest)));
     this.sql.exec("INSERT OR IGNORE INTO besoegende VALUES (?, ?)", idag, hash);
 
-    if (e.type === "besoeg") this.taelOp(idag, "besoeg");
+    if (e.type === "besoeg") {
+      this.taelOp(idag, "besoeg");
+      this.taelOp(idag, "land:" + (e.land || "XX"));
+      if (e.land === "DK") this.taelOp(idag, "region:" + (e.region || "?"));
+      this.taelOpBegraenset(idag, "henv:", e.henvisning || "-"); // "-" = direkte eller ukendt
+      if (e.kilde) this.taelOpBegraenset(idag, "kilde:", e.kilde);
+    }
     if (e.type === "skaerm") this.taelOp(idag, "skaerm:" + e.skaerm);
+    // Start og slut kan nå frem i vilkårlig rækkefølge. Kommer slut først, laves rækken uden
+    // tilstand; den udfyldes, når start kommer. Rækker uden tilstand tælles ikke på dashboardet.
     if (e.type === "start")
-      this.sql.exec("INSERT OR IGNORE INTO spil (runde, dag, tilstand, saet, saet_navn, pladser) VALUES (?, ?, ?, ?, ?, ?)",
-        e.runde, dag(Number(e.runde)), e.tilstand, e.saet, e.saetNavn, e.pladser);
-    if (e.type === "slut") this.sql.exec("UPDATE spil SET slut = 1 WHERE runde = ?", e.runde);
+      this.sql.exec("INSERT INTO spil (runde, dag, tilstand, saet, saet_navn, pladser) VALUES (?, ?, ?, ?, ?, ?) " +
+        "ON CONFLICT(runde) DO UPDATE SET tilstand = excluded.tilstand, saet = excluded.saet, saet_navn = excluded.saet_navn, pladser = excluded.pladser " +
+        "WHERE spil.tilstand IS NULL", e.runde, dag(Number(e.runde)), e.tilstand, e.saet, e.saetNavn, e.pladser);
+    if (e.type === "slut")
+      this.sql.exec("INSERT INTO spil (runde, dag, slut) VALUES (?, ?, 1) ON CONFLICT(runde) DO UPDATE SET slut = 1",
+        e.runde, dag(Number(e.runde)));
     return new Response(null, {status: 204});
   }
 
@@ -163,16 +237,16 @@ export class Statistik extends DurableObject {
     const taellinger = Object.fromEntries(q("SELECT hvad, sum(antal) AS n FROM taelling WHERE dag BETWEEN ? AND ? GROUP BY hvad", fra, idag).map(r => [r.hvad, r.n]));
     const unikkeIdag = q("SELECT count(*) AS n FROM besoegende WHERE dag = ?", idag)[0].n;
     const unikke = (taellinger.unikke || 0) + unikkeIdag;
-    const [total] = q("SELECT " + spilTal + " FROM spil WHERE dag BETWEEN ? AND ?", fra, idag);
-    const tilstande = q("SELECT tilstand, " + spilTal + " FROM spil WHERE dag BETWEEN ? AND ? GROUP BY tilstand", fra, idag);
-    const saet = q("SELECT saet, max(saet_navn) AS navn, " + spilTal + " FROM spil WHERE dag BETWEEN ? AND ? GROUP BY saet ORDER BY startet DESC, saet LIMIT 20", fra, idag);
+    const [total] = q("SELECT " + spilTal + " FROM spil WHERE tilstand IS NOT NULL AND dag BETWEEN ? AND ?", fra, idag);
+    const tilstande = q("SELECT tilstand, " + spilTal + " FROM spil WHERE tilstand IS NOT NULL AND dag BETWEEN ? AND ? GROUP BY tilstand", fra, idag);
+    const saet = q("SELECT saet, max(saet_navn) AS navn, " + spilTal + " FROM spil WHERE tilstand IS NOT NULL AND dag BETWEEN ? AND ? GROUP BY saet ORDER BY startet DESC, saet LIMIT 20", fra, idag);
 
     // Én række pr. dag med aktivitet.
     const dage = {};
     const dagRaekke = d => dage[d] ??= {dag: d, besoeg: 0, unikke: 0, startet: 0, slut: 0};
     for (const r of q("SELECT dag, hvad, antal FROM taelling WHERE dag BETWEEN ? AND ? AND hvad IN ('besoeg', 'unikke')", fra, idag)) dagRaekke(r.dag)[r.hvad] = r.antal;
     if (unikkeIdag) dagRaekke(idag).unikke = unikkeIdag;
-    for (const r of q("SELECT dag, count(*) AS startet, sum(slut) AS slut FROM spil WHERE dag BETWEEN ? AND ? GROUP BY dag", fra, idag))
+    for (const r of q("SELECT dag, count(*) AS startet, sum(slut) AS slut FROM spil WHERE tilstand IS NOT NULL AND dag BETWEEN ? AND ? GROUP BY dag", fra, idag))
       Object.assign(dagRaekke(r.dag), {startet: r.startet, slut: r.slut});
     const dagListe = Object.values(dage).sort((a, b) => b.dag.localeCompare(a.dag));
 
@@ -187,10 +261,15 @@ export class Statistik extends DurableObject {
     const spilCeller = r => [tal(r.startet), tal(r.slut), tal(opgivet(r)), tal(r.pladser)];
     const tom = {startet: 0, slut: 0, pladser: 0};
 
-    // Alle dage i perioden (også dage uden aktivitet), ældste først.
-    const start = fra === "0000" ? (dagListe.at(-1)?.dag || idag) : fra;
+    // Alle dage i perioden (også dage uden aktivitet), ældste først. Graferne viser højst de seneste
+    // MAKS_GRAFDAGE dage (så "Hele perioden" altid har de nyeste dage med); tabellerne viser alle dage.
+    const MAKS_GRAFDAGE = 400;
+    const tidligst = new Date(Date.parse(idag) - (MAKS_GRAFDAGE - 1) * 86400000).toISOString().slice(0, 10);
+    const foerste = fra === "0000" ? (dagListe.at(-1)?.dag || idag) : fra;
+    const start = foerste < tidligst ? tidligst : foerste;
+    const grafNote = foerste < tidligst ? '<p class="note">Grafen viser de seneste ' + MAKS_GRAFDAGE + " dage. Alle dage står under &quot;Vis tal&quot;.</p>" : "";
     const alleDage = [];
-    for (let t = Date.parse(start); t <= Date.parse(idag) && alleDage.length < 400; t += 86400000) {
+    for (let t = Date.parse(start); t <= Date.parse(idag); t += 86400000) {
       const d = new Date(t).toISOString().slice(0, 10);
       alleDage.push(dage[d] || {dag: d, besoeg: 0, unikke: 0, startet: 0, slut: 0});
     }
@@ -204,6 +283,23 @@ export class Statistik extends DurableObject {
     const tilstandRaekker = Object.entries(TILSTANDE).map(([k, navn]) => ({navn, ...(tilstande.find(r => r.tilstand === k) || tom)}));
     const saetRaekker = saet.map(r => ({...r, navn: html(r.navn || r.saet)}));
     const skaermRaekker = Object.entries(SKAERME).map(([k, navn]) => ({navn, n: taellinger["skaerm:" + k] || 0}));
+    // Hvor besøgene kommer fra: alle tællere med et bestemt præfiks, størst først.
+    const gruppe = (praefiks, navn) => Object.entries(taellinger).filter(([k]) => k.startsWith(praefiks))
+      .map(([k, n]) => ({noegle: k.slice(praefiks.length), n})).sort((a, b) => b.n - a.n || a.noegle.localeCompare(b.noegle))
+      .map(r => ({...r, navn: r.noegle === "*" ? "Andre" : navn(r.noegle)}));
+    const landeNavne = new Intl.DisplayNames(["da"], {type: "region"});
+    const landNavn = k => k === "XX" ? "Ukendt" : k === "T1" ? "Tor-netværket" : (() => { try { return landeNavne.of(k); } catch { return k; } })();
+    const landRaekker = gruppe("land:", landNavn);
+    const regionTal = Object.fromEntries(gruppe("region:", k => k).map(r => [r.noegle, r.n]));
+    const regionRaekker = [...Object.entries(REGIONER).map(([k, navn]) => ({navn, n: regionTal[k] || 0})),
+      ...(regionTal["?"] ? [{navn: "Ukendt region", n: regionTal["?"]}] : [])];
+    const henvRaekker = gruppe("henv:", k => k === "-" ? "Direkte eller ukendt" : html(k));
+    const kildeRaekker = gruppe("kilde:", html);
+    // Lange navne forkortes i graferne (hele navnet står i tabellen).
+    const kort22 = rr => rr.slice(0, 10).map(r => ({...r, navn: r.navn.length > 24 ? r.navn.slice(0, 22) + "…" : r.navn}));
+    const lilleGraf = rr => rr.length ? vandret(kort22(rr), [{navn: "Besøg", noegle: "n", farve: GROEN}], 170, 380) : "";
+    const fraGraf = (hoved, rr) => lilleGraf(rr) + visTal([hoved, "Besøg"], rr.slice(0, 30).map(r => [r.navn, tal(r.n)]));
+
     const spilSerier = [{navn: "Gennemført", noegle: "slut", farve: GROEN}, {navn: "Opgivet", noegle: "opgivet", farve: ORANGE}];
     const medOpgivet = r => ({...r, opgivet: opgivet(r)});
 
@@ -215,15 +311,15 @@ export class Statistik extends DurableObject {
     const side = `<!doctype html><html lang="da"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Spilstatistik · Epoke</title>
 <style>*{box-sizing:border-box}body{max-width:62rem;margin:auto;padding:clamp(1rem,5vw,4rem);background:#faf8f2;color:#23372e;font:1rem/1.5 system-ui}h1{font:bold clamp(2.4rem,7vw,4.2rem) Georgia;margin:.4em 0}h2{margin:2.8rem 0 .4rem}nav,.kort{display:flex;flex-wrap:wrap;gap:.6rem}a{padding:.35rem .7rem;color:#294a38}a[aria-current]{background:#284e3d;color:white;border-radius:.3rem}.kort{margin:2rem 0}.kort div{flex:1;background:#e8eee6;padding:1rem;min-width:9rem}.kort strong{display:block;font:bold 2.4rem Georgia}table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}th,td{text-align:right;border-bottom:1px solid #c7d1c5;padding:.5rem}th:first-child{text-align:left}section{overflow-x:auto}p{max-width:60ch}.note{color:#4d5f55;font-size:.9rem}svg{display:block;width:100%;height:auto;overflow:visible}svg text{font:12px system-ui;fill:#4d5f55}svg .vaerdi{fill:#23372e}.maerke:hover{opacity:.8}.hover:hover{fill:#23372e;fill-opacity:.06}details{margin:.6rem 0}summary{cursor:pointer;color:#294a38;font-size:.9rem}.forklaring{display:flex;gap:1.2rem;font-size:.9rem;margin:.2rem 0 .6rem}.forklaring i{display:inline-block;width:.8rem;height:.8rem;border-radius:2px;margin-right:.35rem;vertical-align:-.05rem}.forklaring i.linje{height:3px;width:1rem;vertical-align:.2rem}.to{display:grid;grid-template-columns:repeat(auto-fit,minmax(24rem,1fr));gap:0 3rem}</style>
 <main><h1>Spilstatistik</h1><nav aria-label="Periode">${nav}</nav><div class="kort">${kort}</div>
-<p class="note">* Unikke besøgende tælles pr. dag og lægges sammen, så samme person tæller én gang for hver dag, de besøger siden. Flere elever bag samme skolenet med samme slags computer kan tælle som én. Opgivet omfatter også spil, der stadig er i gang. Hold musen over graferne for at se tallene.</p>
+<p class="note">* Unikke besøgende tælles pr. dag og lægges sammen, så samme person tæller én gang for hver dag, de besøger siden. Flere elever bag samme skolenet med samme slags computer kan tælle som én. Opgivet omfatter også spil, der stadig er i gang. Land, region og henvisning tælles fra december 2026. Hold musen over graferne for at se tallene.</p>
 
 <h2>Besøg pr. dag</h2>${forklaring([{navn: "Besøg", farve: GROEN}, {navn: "Unikke besøgende", farve: ORANGE}], true)}
-${linjer(alleDage, [{navn: "Besøg", noegle: "besoeg", farve: GROEN}, {navn: "Unikke besøgende", noegle: "unikke", farve: ORANGE}], kortDato)}
-${visTal(["Dato", "Besøg", "Unikke besøgende"], [...alleDage].reverse().filter(r => r.besoeg || r.unikke).map(r => [r.dag, tal(r.besoeg), tal(r.unikke)]))}
+${linjer(alleDage, [{navn: "Besøg", noegle: "besoeg", farve: GROEN}, {navn: "Unikke besøgende", noegle: "unikke", farve: ORANGE}], kortDato)}${grafNote}
+${visTal(["Dato", "Besøg", "Unikke besøgende"], dagListe.filter(r => r.besoeg || r.unikke).map(r => [r.dag, tal(r.besoeg), tal(r.unikke)]))}
 
 <h2>Spil pr. dag</h2>${forklaring(spilSerier)}
-${soejler(alleDage.map(r => ({...medOpgivet(r), etiket: kortDato(r.dag), tip: r.dag})), spilSerier, "spil")}
-${visTal(["Dato", "Startede spil", "Gennemført", "Opgivet"], [...alleDage].reverse().filter(r => r.startet).map(r => [r.dag, tal(r.startet), tal(r.slut), tal(opgivet(r))]))}
+${soejler(alleDage.map(r => ({...medOpgivet(r), etiket: kortDato(r.dag), tip: r.dag})), spilSerier, "spil")}${grafNote}
+${visTal(["Dato", "Startede spil", "Gennemført", "Opgivet"], dagListe.filter(r => r.startet).map(r => [r.dag, tal(r.startet), tal(r.slut), tal(opgivet(r))]))}
 
 <h2>Spiltilstande</h2>${forklaring(spilSerier)}
 ${vandret(tilstandRaekker.map(medOpgivet), spilSerier)}
@@ -238,6 +334,13 @@ ${visTal(["Skærm", "Visninger"], skaermRaekker.map(r => [r.navn, tal(r.n)]))}</
 <div><h2>Spil pr. ugedag</h2>
 ${soejler(ugedag.map(r => ({...r, etiket: r.navn.slice(0, 3), tip: r.navn})), [{navn: "Startede spil", noegle: "startet", farve: GROEN}], "spil", true, 380)}
 ${visTal(["Ugedag", "Startede spil"], ugedag.map(r => [r.navn, tal(r.startet)]))}</div></div>
+
+<h2>Hvor kommer besøgene fra?</h2>
+<p class="note">Land og region slås op ud fra netadressen og er ret sikre; skolers net kan dog gå gennem en udbyder i en anden region. Henvisning er den side, man klikkede sig ind fra (mange sider, fx Aula, skjuler den). Kilde er <code>?kilde=</code> i de links, du selv deler, fx <code>?kilde=nyhedsbrev</code>.</p>
+<div class="to"><div><h3>Lande</h3>${fraGraf("Land", landRaekker)}</div>
+<div><h3>Regioner i Danmark</h3>${fraGraf("Region", regionRaekker)}</div>
+<div><h3>Henvisninger</h3>${fraGraf("Kom fra", henvRaekker)}</div>
+<div><h3>Kilder fra dine links</h3>${kildeRaekker.length ? fraGraf("Kilde", kildeRaekker) : "<p>Ingen besøg med <code>?kilde=</code> i perioden.</p>"}</div></div>
 </main></html>`;
     return new Response(side, {headers: {...ingenCache, "Content-Type": "text/html; charset=utf-8",
       "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'; frame-ancestors 'none'"}});

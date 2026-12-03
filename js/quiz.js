@@ -61,8 +61,14 @@
     return (n.exact || 0) > (o.exact || 0);
   }
 
+  /* ---- Navn (valgfrit) ----
+     Spørges kun på slutskærmen, når et resultat kommer i top 5. Huskes i browseren
+     som "htl-navn" og bliver der: det sendes aldrig nogen steder hen. */
+  function getName() { try { return localStorage.getItem("htl-navn") || ""; } catch (e) { return ""; } }
+  function setName(n) { try { if (n) localStorage.setItem("htl-navn", n); else localStorage.removeItem("htl-navn"); } catch (e) {} }
+
   /* ---- Top 5 pr. quiz og tilstand ---- */
-  var TOP = 5, lastRank = 0;
+  var TOP = 5, lastRank = 0, lastEntry = null;
   // Lægger et resultat ind i listen, hvis det er godt nok. Svarer pladsen (1-5) eller 0.
   // En gammel rekord fra før top 5 kom til, bliver første række i listen.
   function addTop(s, key, old, entry, better) {
@@ -81,7 +87,9 @@
   // Gemmer et resultat fra Spil (A). Svarer true ved ny rekord. Pladsen i top 5 kan hentes med lastRank().
   function saveA(setId, result) {
     var s = getScore(setId), entry = { right: result.right, exact: result.exact, total: result.total, ms: result.ms, d: Date.now() };
+    if (getName()) entry.n = getName();
     lastRank = addTop(s, "topA", s.a, entry, betterA);
+    lastEntry = lastRank ? { setId: setId, key: "topA", d: entry.d } : null;
     var rec = betterA(result, s.a);
     if (rec) s.a = { right: result.right, exact: result.exact, total: result.total, ms: result.ms };
     putScore(setId, s); return rec;
@@ -90,7 +98,9 @@
   function saveB(setId, result) {
     if (!result.total) { lastRank = 0; return false; }
     var s = getScore(setId), entry = { placed: result.placed, exact: result.exact || 0, total: result.total, d: Date.now() };
+    if (getName()) entry.n = getName();
     lastRank = result.placed > 0 ? addTop(s, "topB", s.b, entry, betterB) : 0;
+    lastEntry = lastRank ? { setId: setId, key: "topB", d: entry.d } : null;
     var rec = !(s.b && s.b.placed / s.b.total >= result.placed / result.total);
     if (rec) s.b = { placed: result.placed, total: result.total };
     putScore(setId, s); return rec;
@@ -177,9 +187,9 @@
   function pct(x) { return Math.floor(x * 100 + 1e-9); }   // 99,6 % vises som 99 %: kun alt rigtigt er 100 %
   function time(ms) { var s = Math.round(ms / 1000); return String(Math.floor(s / 60)).padStart(2, "0") + ":" + String(s % 60).padStart(2, "0"); }
   function seal(d) { return '<span class="qr-seal" aria-hidden="true">' + esc(d.quizIcon || (d.name || "?").charAt(0)) + '</span>'; }
-  // Den stablede bjælke: hele den farvede del = rigtige, den lyse del inden i = præcise årstal.
+  // Bjælken viser kun rigtige. Præcise årstal vises ikke i bjælken, kun som ★ og tal ved siden af.
   function bar(p) {
-    return '<span class="qbar" aria-hidden="true"><span class="qbar-right" style="width:' + (p.right * 100) + '%"></span><span class="qbar-exact" style="width:' + (p.exact * 100) + '%"></span></span>';
+    return '<span class="qbar" aria-hidden="true"><span class="qbar-right" style="width:' + (p.right * 100) + '%"></span></span>';
   }
   // Sæt med menuColor (fx Alineas orange) får samme farve som i "Vælg kortsæt".
   // Andre sæt får det lyse pergament.
@@ -191,12 +201,21 @@
   function row(attrs, icon, name, sub, p, d) {
     var done = p.right >= 1, l = look(d) || { cls: "", style: "" };
     return '<button class="quiz-row' + (done ? ' done' : '') + l.cls + '"' + l.style + ' ' + attrs + '>' + icon +
-      '<span class="qr-main"><span class="qr-name">' + esc(name) + '</span>' + bar(p) +
+      '<span class="qr-main"><span class="qr-name">' + esc(glue(name)) + '</span>' + bar(p) +
       '<span class="qr-sub">' + sub + '</span></span>' +
-      '<span class="qr-pct"><b>' + pct(p.right) + ' %</b>' + (p.exact > 0 ? '<small>★ ' + pct(p.exact) + ' %</small>' : '') + '</span>' +
+      '<span class="qr-pct"><b>' + pct(p.right) + ' %</b>' + (p.exact > 0 ? '<small><span class="stj">★</span> ' + pct(p.exact) + ' %</small>' : '') + '</span>' +
       '<span class="qr-chev" aria-hidden="true">›</span></button>';
   }
+  // Forklaringslinjen over listerne: hvad procenten og ★ betyder. Står én gang pr. skærm.
+  // Overlevelse har ingen præcise årstal i listerne, så der står kun procenten.
+  function renderForklaring() {
+    var txt = quizMode() === "mestring"
+      ? '<span><b>%</b> = rigtige i første forsøg</span><span><span class="stj">★</span> = årstallet ramt præcist</span>'
+      : '<span><b>%</b> = kort lagt uden fejl</span>';
+    document.querySelectorAll("[data-forklaring]").forEach(function (el) { el.innerHTML = txt; });
+  }
   function renderCats() {
+    renderForklaring();
     $("#quiz-cats").innerHTML = categories().map(function (cat, i) {
       var n = cat.sets.length, sub = n === 1 ? cardCount(cat.sets[0].id) + " kort" : n + " quizzer";
       // Kategoriens segl og farve: den store quiz (sættet uden kunQuiz), ellers det første sæt
@@ -206,7 +225,7 @@
   }
   var curCat = null, curSet = null;
   function renderCat(i) {
-    var cat = categories()[i]; curCat = i;
+    var cat = categories()[i]; curCat = i; renderForklaring();
     $("#quizcat-title").textContent = cat.name;
     $("#quiz-sets").innerHTML = cat.sets.map(function (d) {
       return row('data-set="' + esc(d.id) + '"', seal(d), d.name, cardCount(d.id) + " kort" + (d.description ? " · " + esc(d.description) : ""), progress(d.id), d);
@@ -214,16 +233,17 @@
   }
   function renderSet(setId) {
     var d = Sets.get(setId), s = getScore(setId), total = cardCount(setId); curSet = setId;
-    $("#quizset-title").textContent = d.name;
+    $("#quizset-title").textContent = glue(d.name);
     $("#quizset-meta").innerHTML = '<span class="quiz-count">' + total + ' kort</span>' + (d.description ? esc(d.description) : "");
     // Dine 5 bedste i den valgte quiztilstand. Det nyeste resultat på listen fremhæves.
     var mode = quizMode(), list = topList(setId, mode), newest = 0;
     list.forEach(function (r) { if (r.d && r.d > newest) newest = r.d; });
     $("#quizset-best-label").textContent = "Dine 5 bedste i " + (mode === "mestring" ? "Mestring" : "Overlevelse");
     $("#quizset-best").innerHTML = list.length ? '<ol class="top5">' + list.map(function (r, i) {
+      var who = r.n ? '<span class="t5-who">' + esc(r.n) + '</span>' : '';
       var main = mode === "mestring"
-        ? '<b class="t5-score">' + pct(r.right / r.total) + ' %</b><span class="t5-det">' + r.right + ' af ' + r.total + ' rigtige · ★ ' + r.exact + ' · ⏱ ' + time(r.ms) + '</span>'
-        : '<b class="t5-score">' + r.placed + '<small>/' + r.total + '</small></b><span class="t5-det">kort uden fejl' + (r.exact ? ' · ★ ' + r.exact : '') + '</span>';
+        ? '<b class="t5-score">' + pct(r.right / r.total) + ' %</b><span class="t5-det">' + who + r.right + ' af ' + r.total + ' rigtige · <span class="stj">★</span> ' + r.exact + ' · ⏱ ' + time(r.ms) + '</span>'
+        : '<b class="t5-score">' + r.placed + '<small>/' + r.total + '</small></b><span class="t5-det">' + who + 'kort uden fejl' + (r.exact ? ' · <span class="stj">★</span> ' + r.exact : '') + '</span>';
       var nyest = r.d && r.d === newest;
       var dato = r.d ? new Date(r.d).toLocaleDateString("da-DK", { day: "numeric", month: "short" }) : "";
       return '<li class="t5-row' + (nyest ? ' t5-new' : '') + '"><span class="t5-rank" aria-label="Nr. ' + (i + 1) + '">' + (i + 1) + '</span>' + main +
@@ -235,10 +255,37 @@
     $("#quizset-back").dataset.screen = single || curCat == null ? "quiz" : "quizcat";
   }
 
+  /* Feltet "Dit navn" på slutskærmen. Kaldes fra js/spil.js lige efter, at resultatet er gemt.
+     Vises kun, når resultatet kom i top 5. Navnet gemmes, mens man skriver. */
+  function nameField(box) {
+    if (!box || !lastRank || !lastEntry) return;
+    var e = lastEntry, f = document.createElement("label");
+    f.className = "t5-name-field";
+    f.innerHTML = '<span>Dit navn på top 5</span><input type="text" maxlength="20" autocomplete="off" spellcheck="false" placeholder="Kan springes over">';
+    var inp = f.querySelector("input");
+    inp.value = getName();
+    inp.addEventListener("input", function () {
+      var n = inp.value.trim(); setName(n);
+      var s = getScore(e.setId), list = s[e.key] || [];
+      list.forEach(function (r) { if (r.d === e.d) { if (n) r.n = n; else delete r.n; } });
+      putScore(e.setId, s);
+    });
+    inp.addEventListener("keydown", function (ev) { ev.stopPropagation(); if (ev.key === "Enter") inp.blur(); });
+    var actions = box.querySelector(".end-actions");
+    box.insertBefore(f, actions || null);
+  }
+
+  // Hold korte slutord sammen med ordet før ("del 1"), så de ikke står alene på en linje.
+  // Årstallene i et navn ("år 5000 f.Kr.–1600") holdes også samlet på én linje.
+  function glue(t) {
+    return String(t || "").replace(/ - /g, "\u00a0- ").replace(/ (\S{1,3})$/, "\u00a0$1")
+      .replace(/ år /g, " år\u00a0").replace(/ f\.Kr\./g, "\u00a0f.Kr.").replace(/–/g, "\u2060–\u2060");
+  }
+
   /* ---- Lær: hele tidslinjen i rigtig rækkefølge ---- */
   function renderLearn(setId) {
     var G = window.EpokeGame, d = Sets.get(setId);
-    $("#learn-title").textContent = "Lær: " + d.name;
+    $("#learn-title").textContent = "Lær: " + glue(d.name);
     var cards = Sets.deckCards(setId).slice().sort(function (a, b) { return a.year - b.year; });
     $("#learn-list").innerHTML = cards.map(function (c) {
       var yr = String(G ? G.year(c.year) : c.year);
@@ -281,7 +328,9 @@
       var d = Sets.get(id);
       return '<label class="settings-set"><input type="checkbox" data-set-toggle="' + esc(id) + '"' + (Sets.isOn(id) ? " checked" : "") + '>' +
         '<span><strong>' + esc(d.name) + '</strong><small>' + esc(d.description || "") + '</small></span></label>';
-    }).join("") : '<p class="muted">Der er ingen ekstra kortsæt.</p>';
+    }).join("") : "";
+    // Ingen valgfrie kortsæt: skjul hele afsnittet
+    $("#settings-sets-label").hidden = !ids.length; $("#settings-sets").hidden = !ids.length;
   }
   document.addEventListener("change", function (e) {
     var t = e.target.closest && e.target.closest("[data-set-toggle]");
@@ -296,7 +345,7 @@
     var sets = quizSets(), played = sets.some(function (d) { return scoreFor(d.id); });
     var p = catProgress({ sets: sets });
     el.innerHTML = played
-      ? '<span class="hp-label">Din fremgang</span>' + bar(p) + '<span class="hp-nums"><b>' + pct(p.right) + ' %</b>' + (p.exact > 0 ? ' · ★ ' + pct(p.exact) + ' %' : '') + '</span>'
+      ? '<span class="hp-label">Din fremgang</span>' + bar(p) + '<span class="hp-nums"><b>' + pct(p.right) + ' %</b>' + (p.exact > 0 ? ' · <span class="stj">★</span> ' + pct(p.exact) + ' %' : '') + '</span>'
       : '<span class="hp-label">Din fremgang</span>' + bar(p) + '<span class="hp-nums">Prøv din første quiz</span>';
     el.setAttribute("aria-label", played ? "Din fremgang: " + pct(p.right) + " procent rigtige" : "Prøv din første quiz");
   }
@@ -342,6 +391,24 @@
     if (s) openSet(s.dataset.set);
   });
 
+  /* ---- Duel: vis antal spillere i "Vælg kortsæt" med en Skift-knap ----
+     Spillerne vælges på skærmen scr-local; her kan man se og skifte dem lige før start. */
+  var duelPick = false;
+  document.addEventListener("click", function (e) { if (e.target.closest) duelPick = !!e.target.closest("#home-play, #local-start") || (duelPick && !!e.target.closest("#deck-menu")); }, true);
+  (function () {
+    var dlg = $("#deck-menu"), p = $("#deck-players"); if (!dlg || !p) return;
+    new MutationObserver(function () {
+      if (!dlg.open) return;
+      p.hidden = !duelPick;
+      if (duelPick) p.innerHTML = '<span>' + esc(($("#home-count") || {}).textContent || "") + '</span><button type="button" class="link-btn" id="deck-players-change">Skift</button>';
+    }).observe(dlg, { attributes: true, attributeFilter: ["open"] });
+    p.addEventListener("click", function (e) {
+      if (!e.target.closest("#deck-players-change")) return;
+      dlg.close("back");
+      var b = document.querySelector('#scr-settings [data-go="local"]'); if (b) b.click();
+    });
+  })();
+
   // Det, spillet (js/spil.js) og test kan bruge:
-  window.EpokeQuiz = { quizMode: quizMode, setQuizMode: setQuizMode, handSize: handSize, setHandSize: setHandSize, scoreKey: scoreKey, getScore: getScore, saveA: saveA, saveB: saveB, topList: topList, lastRank: function () { return lastRank; }, setMisses: setMisses, misses: misses, bar: bar, cardCount: cardCount, categories: categories, show: show, openSet: openSet, get current() { return curSet; } };
+  window.EpokeQuiz = { quizMode: quizMode, setQuizMode: setQuizMode, handSize: handSize, setHandSize: setHandSize, scoreKey: scoreKey, getScore: getScore, saveA: saveA, saveB: saveB, topList: topList, lastRank: function () { return lastRank; }, nameField: nameField, setMisses: setMisses, misses: misses, bar: bar, cardCount: cardCount, categories: categories, show: show, openSet: openSet, get current() { return curSet; } };
 })();
