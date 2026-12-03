@@ -928,7 +928,7 @@ window.EpokeGame={startQuiz,startSurvival,card:Ie,info:openInfo,fit:ne,year:Be,s
    ======================================================================== */
 const MUSIC_HOME="music/fiddle-de-dee.mp3",MUSIC_GAME="music/the-old-tower-inn.mp3";
 const homeAudio=new Audio(MUSIC_HOME),gameAudio=new Audio(MUSIC_GAME);homeAudio.loop=false;homeAudio.volume=0;gameAudio.loop=true;gameAudio.volume=0;
-let musicBlocked=false,musicFade=null,musicStarted=false,homeDone=false,homeFade=null,fadingOut=false;
+let musicBlocked=false,musicFade=null,musicStarted=false,homeDone=false,homeFade=null,fadingOut=false,homeResume=false;
 const GAME_VOL=INDST.musikStyrke??.3,FADE_IN_MS=INDST.musikIndfadningMs??4000,FADE_IN_FROM=INDST.musikStartStyrke??.3;
 const HOME_VOL=INDST.forsideMusikStyrke??.23,HOME_FADE_IN_MS=INDST.forsideMusikIndfadningMs??8000,HOME_FADE_FROM=INDST.forsideMusikStartStyrke??.4,
   HOME_FADE_OUT_MS=INDST.forsideMusikUdfadningMs??2500,HOME_START=INDST.forsideMusikStartSek??34.2;
@@ -947,8 +947,13 @@ function playCur(cur){
   if(cur.paused){const first=cur===gameAudio&&!musicStarted;if(cur!==gameAudio)cur.volume=GAME_VOL;else if(!first&&!musicFade)cur.volume=GAME_VOL;
     cur.play().then(()=>{if(first){musicStarted=true;fadeInGame()}}).catch(()=>{musicBlocked=true})}}
 function musicTick(){
-  if(!ee||musicBlocked){clearInterval(musicFade);clearInterval(homeFade);fadingOut=false;homeAudio.pause();gameAudio.pause();TimelineSets.pauseAllMusic();return}
+  // Musikken holder pause, mens en video i (?)-boksen spiller (js/video.js sætter window.epokeVideoSpiller).
+  // Spillede forsidemusikken, da videoen startede, husker vi det, så den kan fortsætte bagefter.
+  if(window.epokeVideoSpiller&&!homeAudio.paused&&!homeAudio.ended)homeResume=true;
+  if(!ee||musicBlocked||window.epokeVideoSpiller){clearInterval(musicFade);clearInterval(homeFade);fadingOut=false;homeAudio.pause();gameAudio.pause();TimelineSets.pauseAllMusic();return}
   const inGame=!!document.querySelector("#scr-game.show"),onHome=!!document.querySelector("#scr-home.show");
+  // Efter en video i menuerne: forsidemusikken fortsætter, hvor den slap.
+  if(homeResume){homeResume=false;if(!inGame&&!homeAudio.ended){homeAudio.volume=HOME_VOL;homeAudio.play().catch(()=>{musicBlocked=true});return}}
   if(inGame){
     homeDone=false;
     // Forsidemusikken fader ud, før spillets musik starter.

@@ -3,6 +3,7 @@
 // Så viser (?)-boksen øverst en mørk flade (før kortet er lagt uden videoens titel) med en afspil-knap. Der hentes
 // intet fra YouTube, før eleven trykker. Først da indsættes YouTube-afspilleren
 // (fra youtube-nocookie.com). Når boksen lukkes, fjernes afspilleren, så lyden stopper.
+// Mens videoen spiller, holder baggrundsmusikken pause (flaget window.epokeVideoSpiller).
 // js/spil.js kalder window.epokeVideo(dialog, kort), hver gang (?)-boksen åbnes.
 // Indstillinger: visVideoer og videoAdresse i indstillinger.js. Udseende: css/spil.css, DEL 29.
 (function () {
@@ -18,6 +19,8 @@
   function nulstil(felt) {
     felt.innerHTML = "";
     felt.hidden = true;
+    // Videoen er væk: baggrundsmusikken må spille igen (js/spil.js kigger efter flaget).
+    window.epokeVideoSpiller = false;
   }
 
   // Byg fladen med afspil-knappen (der hentes intet fra YouTube her).
@@ -55,6 +58,9 @@
   // siden (fejl 153, fordi siden ikke har nogen adresse). Så åbnes videoen på
   // YouTube i en ny fane i stedet. På den udgivne side (https://) afspilles den i boksen.
   function afspil(felt, video) {
+    // Stop baggrundsmusikken, så den ikke spiller oven i videoen. Den starter igen,
+    // når (?)-boksen lukkes (se nulstil).
+    window.epokeVideoSpiller = true;
     if (location.protocol === "file:") {
       window.open("https://www.youtube.com/watch?v=" + video.id, "_blank", "noopener");
       return;
