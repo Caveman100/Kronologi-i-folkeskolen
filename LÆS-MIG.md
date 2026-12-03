@@ -34,6 +34,7 @@ js/
   sne.js                Sne til kortsæt med snow: true
   tur-boks.js           Boksen "Det er turen til ..."
   kort-info.js          Boksen med kortets beskrivelse ved hover / langt tryk
+  video.js              YouTube-videoen i (?)-boksen (kort med feltet "video"; titlen vises først, når kortet er lagt)
   resultat-boks.js      Sætter boksen "Rigtigt!"/"Forkert plads" lige over tidslinjens kort
   quiz.js               Quiz-menuerne, quizsiden, Lær og de gemte scorer
   fuldskaerm.js         Fuldskærm-knappen på forsiden og i spillet

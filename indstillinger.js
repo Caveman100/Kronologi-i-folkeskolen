@@ -156,6 +156,16 @@ window.EPOKE_INDSTILLINGER = {
   // Lydeffekternes styrke (bruges kun, hvis der ligger lydfiler i mappen lyde/).
   lydeffektStyrke: 0.7,
 
+  /* ----- Video i (?)-boksen ----- */
+
+  // Kort med feltet "video" viser en YouTube-video i (?)-boksen (js/video.js).
+  // Videoen hentes først, når eleven trykker på den. false = vis ingen videoer.
+  visVideoer: true,
+
+  // Hvor videoen hentes fra. youtube-nocookie.com er YouTubes udgave uden
+  // sporings-cookies, før videoen startes.
+  videoAdresse: "https://www.youtube-nocookie.com/embed/",
+
   /* ----- Online-spil ----- */
 
   // Adressen på den server (relay), der forbinder spillerne i et online spil.
