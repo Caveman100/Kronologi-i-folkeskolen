@@ -202,8 +202,10 @@ window.TimelineSets = (function () {
   // Sætter sættenes credits (credits i sætfilen) ind i dialogen "Kilder", når siden er indlæst.
   function addCredits() {
     var ul = document.getElementById("credits-music"), box = document.getElementById("credits-sets");
-    sets.slice().reverse().forEach(function (d) { if (d.credits && d.credits.music && ul) ul.insertAdjacentHTML("afterbegin", d.credits.music); });
-    sets.forEach(function (d) { if (d.credits && d.credits.html && box) box.insertAdjacentHTML("beforeend", d.credits.html); });
+    // Kun sæt, der er slået til i aktiveKortsaet (indstillinger.js), får deres kilder vist i "Kilder".
+    var aktive = sets.filter(function (d) { return isEnabled(d.id); });
+    aktive.slice().reverse().forEach(function (d) { if (d.credits && d.credits.music && ul) ul.insertAdjacentHTML("afterbegin", d.credits.music); });
+    aktive.forEach(function (d) { if (d.credits && d.credits.html && box) box.insertAdjacentHTML("beforeend", d.credits.html); });
   }
   document.addEventListener("DOMContentLoaded", addCredits);
 
