@@ -4,7 +4,7 @@
 // Delene og den store quiz ligger i Quiz-kategorien "Danmarks perioder". Se LÆS-MIG.md.
 registerSet({
   id: "tidsaldre-del1",
-  name: "Danmarks perioder del 1:",
+  name: "Danmarks perioder del 1",
   description: "Oldtiden: fra jægerstenalderen til vikingetiden",
   quizCategory: "Danmarks perioder",
   quizIcon: "1",
