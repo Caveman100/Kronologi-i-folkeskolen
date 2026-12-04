@@ -1,6 +1,10 @@
 /* Spilstatistik: sender små, anonyme hændelser til relayen, som viser dem på /statistik.
-   Der gemmes INTET i browseren (ingen nøgle, ingen cookies, intet i localStorage).
+   Der gemmes INTET i elevernes browser (ingen nøgle, ingen cookies, intet i localStorage).
    Unikke besøgende tælles på serveren pr. dag; se relay/src/statistik.js.
+
+   Undtagelse, kun for den, der laver spillet: åbn spillet én gang med ?statistik=fra, så
+   tælles denne browser ikke med (gemmes som "htl-statistik-fra"). ?statistik=til slår det til igen.
+   Det skal gøres i hver browser og på hver enhed, man tester på.
 
    Hændelser:
      besoeg   siden er åbnet; med hoveddomænet på siden, man kom fra (fx "google.com"; "minskole.aula.dk" sendes
@@ -15,7 +19,26 @@
   const INDST = window.EPOKE_INDSTILLINGER || {};
   // statistikKunFra kan være én adresse eller en liste af adresser.
   const fra = [].concat(INDST.statistikKunFra || []);
-  const til = INDST.statistik !== false && fra.includes(location.origin) && INDST.statistikAdresse;
+
+  // ?statistik=fra / ?statistik=til: tæl ikke (eller igen) denne browser med. Se øverst.
+  const NOEGLE = "htl-statistik-fra";
+  const valg = new URLSearchParams(location.search).get("statistik");
+  let selvFra = false;
+  try {
+    if (valg === "fra") localStorage.setItem(NOEGLE, "1");
+    if (valg === "til") localStorage.removeItem(NOEGLE);
+    selvFra = localStorage.getItem(NOEGLE) === "1";
+  } catch { /* uden localStorage tælles man med som alle andre */ }
+  if (valg === "fra" || valg === "til") {
+    // Fjern ?statistik= fra adressen, så linket ikke deles videre ved en fejl.
+    const u = new URL(location.href);
+    u.searchParams.delete("statistik");
+    history.replaceState(history.state, "", u.pathname + u.search + u.hash);
+    alert(selvFra ? "Statistik er slået fra i denne browser. Dine besøg og spil tælles ikke med."
+      : "Statistik er slået til igen i denne browser.");
+  }
+
+  const til = INDST.statistik !== false && !selvFra && fra.includes(location.origin) && INDST.statistikAdresse;
 
   function send(haendelse) {
     if (!til || !navigator.onLine) return;

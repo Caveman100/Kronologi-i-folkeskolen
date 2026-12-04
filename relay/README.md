@@ -67,12 +67,12 @@ Udgiv relayen **før** de ændrede spilfiler pushes til GitHub Pages.
 
 Spillet sender kun, når det er åbnet fra en af adresserne i `statistikKunFra` i `indstillinger.js` (det udgivne spil; de samme adresser skal stå i `STATISTIK_ORIGIN` i `wrangler.toml`), så test på din egen computer tæller ikke med. Det kan slås fra med `statistik: false`.
 
-- **Besøg:** hver gang siden åbnes.
+- **Besøg:** hver gang siden åbnes, og i hvilken time på døgnet (dansk tid; tælles fra december 2026).
 - **Unikke besøgende:** tælles pr. dag på serveren ud fra en hash af netadresse, browsertype og et tilfældigt salt, der skiftes hver dag. Lige efter midnat (dansk tid) gemmes kun antallet, og hashes og salt slettes, også selv om ingen besøger siden. For en periode lægges dagstallene sammen. Flere elever bag samme skolenet med samme slags computer kan tælle som én.
 - **Hvor fra:** for hvert besøg landet og, i Danmark, regionen (Cloudflare slår dem op ud fra netadressen; byen gemmes ikke), hoveddomænet på den side, man klikkede sig ind fra (fx `google.com`; `minskole.aula.dk` gemmes som `aula.dk`; mange sider, fx Aula, skjuler det), og `?kilde=` fra links, du selv deler (fx `https://kronologi.hebsgaard-per.workers.dev/?kilde=nyhedsbrev`). Kun kilder, der står i `STATISTIK_KILDER` i `wrangler.toml`, tælles med navn; andre tælles som "andet". Vil du bruge en ny kilde, så tilføj den dér og deploy relayen. Kun antal gemmes. Højst 100 forskellige domæner og kilder pr. dag; resten tælles som "Andre".
 - **Skærme:** visninger af Quiz, Lær, Online (Opret/Deltag) og Indstillinger samt klik på Duel.
-- **Spil:** spiltilstand, kortsæt og antal spillere, når et spil starter, og om det blev gennemført. Online tæller værten runden én gang. Et spil, der aldrig slutter, tæller som opgivet. Start og slut må gerne nå frem i omvendt rækkefølge.
+- **Spil:** spiltilstand, kortsæt og antal spillere, når et spil starter, og om det blev gennemført. Online tæller værten runden én gang. Et spil, der aldrig slutter, tæller som opgivet. Start og slut må gerne nå frem i omvendt rækkefølge. Dashboardet viser også, i hvilken time spillene blev startet. Kortsæt tælles efter id og vises med det navn, sættet havde i det nyeste spil, så et sæt, der skifter navn, kun står én gang.
 
-Der gemmes intet i elevens browser (ingen nøgle, cookie eller localStorage), og netadresse og browsertype gemmes aldrig, som de er.
+Der gemmes intet i elevens browser (ingen nøgle, cookie eller localStorage), og netadresse og browsertype gemmes aldrig, som de er. Eneste undtagelse er til dig selv: åbner du spillet én gang med `?statistik=fra`, husker din browser at sende intet (`htl-statistik-fra`), så dine egne test ikke tælles med. `?statistik=til` slår det til igen.
 
 Kør testene (statistik og rum) med `node --test test/` fra denne mappe (Node med `node:sqlite`).

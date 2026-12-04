@@ -218,6 +218,37 @@ test("Henvisning gemmes kun som hoveddomæne, og ukendte kilder bliver til andet
   assert.equal(m.db.prepare("SELECT antal FROM taelling WHERE hvad = 'kilde:skolenavn-7b'").get().antal, 1);
 });
 
+test("Besøg og spil fordeles på timer i dansk tid", async () => {
+  const m = nytMiljoe();
+  const dkTime = t => Number(new Intl.DateTimeFormat("en-GB", {timeZone: "Europe/Copenhagen", hour: "numeric", hourCycle: "h23"}).format(t)) % 24;
+  const tt = n => String(n).padStart(2, "0");
+  const timeNu = dkTime(Date.now());
+  await m.send({type: "besoeg"});
+  await m.send({type: "besoeg"});
+  assert.equal(m.db.prepare("SELECT antal FROM taelling WHERE hvad = ?").get("time:" + tt(timeNu)).antal, 2);
+  // Et spil, der blev startet for 5 timer siden, tælles i sin egen time (ud fra rundens id).
+  const runde = Date.now() - 5 * 3600000;
+  const timeForRunde = dkTime(runde);
+  assert.equal(timeForRunde, (timeNu + 19) % 24, "5 timer tidligere (uden skift til/fra sommertid)");
+  await m.send({type: "start", runde, tilstand: "mestring", saet: "kanon", saetNavn: "Historiekanon", pladser: 1});
+  const html = await m.side();
+  assert.match(html, /<h2>Besøg pr\. time<\/h2>/);
+  assert.ok(html.includes('<th scope="row">Kl. ' + tt(timeNu) + "-" + tt((timeNu + 1) % 24) + "</th><td>2</td>"), "besøg i denne time");
+  assert.ok(html.includes('<th scope="row">Kl. ' + tt(timeForRunde) + "-" + tt((timeForRunde + 1) % 24) + "</th><td>1</td>"), "spillet i sin time");
+});
+
+test("Et kortsæt, der har skiftet navn, står én gang med det nyeste navn", async () => {
+  const m = nytMiljoe();
+  const nu = Date.now();
+  await m.send({type: "start", runde: nu - 3000, tilstand: "mestring", saet: "kanon-del1", saetNavn: "Historiekanon – del 1", pladser: 1});
+  await m.send({type: "start", runde: nu - 2000, tilstand: "mestring", saet: "kanon-del1", saetNavn: "Historiekanon del 1", pladser: 1});
+  // En gammel hændelse, der kommer frem sent, ændrer ikke navnet.
+  await m.send({type: "start", runde: nu - 9000, tilstand: "mestring", saet: "kanon-del1", saetNavn: "Zzz gammelt navn", pladser: 1});
+  const html = await m.side();
+  assert.match(html, /<th scope="row">Historiekanon del 1<\/th><td>3<\/td>/);
+  assert.doesNotMatch(html, /Historiekanon – del 1|Zzz gammelt navn/);
+});
+
 test("Hele perioden over 400 dage viser stadig de nyeste dage", async () => {
   const m = nytMiljoe();
   await m.send({type: "besoeg"});

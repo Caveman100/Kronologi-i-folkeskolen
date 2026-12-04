@@ -11,6 +11,7 @@
 //       henvisning: hoveddomænet på siden, man kom fra (fx "google.com"; underdomæner fjernes);
 //       kilde: ?kilde= fra linket, kun hvis den står i STATISTIK_KILDER (ellers "andet").
 //       Land og dansk region slår Cloudflare selv op ud fra netadressen (req.cf); kun antal gemmes.
+//       Timen (dansk tid) tælles også, som "time:19" pr. dag, til grafen "Besøg pr. time".
 //   {type:"skaerm", skaerm:"laer"}                      en skærm er vist (se SKAERME)
 //   {type:"start", runde, tilstand, saet, saetNavn, pladser}   et spil er startet
 //   {type:"slut", runde}                                spillet er gennemført
@@ -44,6 +45,10 @@ export function hovedDomaene(h) {
 // Dato som "2026-11-30" i dansk tid.
 const datoFormat = new Intl.DateTimeFormat("sv-SE", {timeZone: "Europe/Copenhagen"});
 const dag = tid => datoFormat.format(tid);
+// Timen (0-23) i dansk tid, til graferne over tidspunkt på døgnet.
+const timeFormat = new Intl.DateTimeFormat("en-GB", {timeZone: "Europe/Copenhagen", hour: "numeric", hourCycle: "h23"});
+const time = tid => Number(timeFormat.format(tid)) % 24;
+const toCifre = n => String(n).padStart(2, "0");
 const ingenCache = {"Cache-Control": "no-store"};
 
 // Undgå at tekst fra hændelser kan blive til HTML på dashboardet.
@@ -209,6 +214,7 @@ export class Statistik extends DurableObject {
 
     if (e.type === "besoeg") {
       this.taelOp(idag, "besoeg");
+      this.taelOp(idag, "time:" + toCifre(time(Date.now()))); // kun timen, fx "time:19"
       this.taelOp(idag, "land:" + (e.land || "XX"));
       if (e.land === "DK") this.taelOp(idag, "region:" + (e.region || "?"));
       this.taelOpBegraenset(idag, "henv:", e.henvisning || "-"); // "-" = direkte eller ukendt
@@ -239,7 +245,10 @@ export class Statistik extends DurableObject {
     const unikke = (taellinger.unikke || 0) + unikkeIdag;
     const [total] = q("SELECT " + spilTal + " FROM spil WHERE tilstand IS NOT NULL AND dag BETWEEN ? AND ?", fra, idag);
     const tilstande = q("SELECT tilstand, " + spilTal + " FROM spil WHERE tilstand IS NOT NULL AND dag BETWEEN ? AND ? GROUP BY tilstand", fra, idag);
-    const saet = q("SELECT saet, max(saet_navn) AS navn, " + spilTal + " FROM spil WHERE tilstand IS NOT NULL AND dag BETWEEN ? AND ? GROUP BY saet ORDER BY startet DESC, saet LIMIT 20", fra, idag);
+    // Kortsæt grupperes efter id og vises med det navn, sættet havde i det nyeste spil
+    // (så et sæt, der har skiftet navn, står én gang med sit nye navn).
+    const nyesteNavn = "(SELECT s2.saet_navn FROM spil s2 WHERE s2.saet = spil.saet AND s2.saet_navn IS NOT NULL ORDER BY CAST(s2.runde AS INTEGER) DESC LIMIT 1)";
+    const saet = q("SELECT saet, " + nyesteNavn + " AS navn, " + spilTal + " FROM spil WHERE tilstand IS NOT NULL AND dag BETWEEN ? AND ? GROUP BY saet ORDER BY startet DESC, saet LIMIT 20", fra, idag);
 
     // Én række pr. dag med aktivitet.
     const dage = {};
@@ -279,6 +288,12 @@ export class Statistik extends DurableObject {
     const UGEDAGE = ["Mandag", "Tirsdag", "Onsdag", "Torsdag", "Fredag", "Lørdag", "Søndag"];
     const ugedag = UGEDAGE.map(navn => ({navn, startet: 0}));
     for (const r of dagListe) ugedag[(new Date(r.dag + "T12:00:00Z").getUTCDay() + 6) % 7].startet += r.startet;
+
+    // Besøg og spil fordelt på timer i døgnet (dansk tid). Spillenes time regnes ud fra rundens id,
+    // som er tidspunktet, hvor kortene blev givet; besøgenes time tælles fra december 2026.
+    const timer = Array.from({length: 24}, (_, t) => ({t, besoeg: taellinger["time:" + toCifre(t)] || 0, startet: 0}));
+    for (const r of q("SELECT runde FROM spil WHERE tilstand IS NOT NULL AND dag BETWEEN ? AND ?", fra, idag)) timer[time(Number(r.runde))].startet++;
+    const timeRaekker = timer.map(r => ({...r, etiket: toCifre(r.t), tip: "Kl. " + toCifre(r.t) + "-" + toCifre((r.t + 1) % 24)}));
 
     const tilstandRaekker = Object.entries(TILSTANDE).map(([k, navn]) => ({navn, ...(tilstande.find(r => r.tilstand === k) || tom)}));
     const saetRaekker = saet.map(r => ({...r, navn: html(r.navn || r.saet)}));
@@ -334,6 +349,14 @@ ${visTal(["Skærm", "Visninger"], skaermRaekker.map(r => [r.navn, tal(r.n)]))}</
 <div><h2>Spil pr. ugedag</h2>
 ${soejler(ugedag.map(r => ({...r, etiket: r.navn.slice(0, 3), tip: r.navn})), [{navn: "Startede spil", noegle: "startet", farve: GROEN}], "spil", true, 380)}
 ${visTal(["Ugedag", "Startede spil"], ugedag.map(r => [r.navn, tal(r.startet)]))}</div></div>
+
+<p class="note">Klokkeslæt er dansk tid. Spil har klokkeslæt fra starten; besøg tælles pr. time fra december 2026.</p>
+<div class="to"><div><h2>Besøg pr. time</h2>
+${soejler(timeRaekker, [{navn: "Besøg", noegle: "besoeg", farve: GROEN}], "besøg", false, 380)}
+${visTal(["Klokkeslæt", "Besøg"], timeRaekker.map(r => [r.tip, tal(r.besoeg)]))}</div>
+<div><h2>Spil pr. time</h2>
+${soejler(timeRaekker, [{navn: "Startede spil", noegle: "startet", farve: GROEN}], "spil", false, 380)}
+${visTal(["Klokkeslæt", "Startede spil"], timeRaekker.map(r => [r.tip, tal(r.startet)]))}</div></div>
 
 <h2>Hvor kommer besøgene fra?</h2>
 <p class="note">Land og region slås op ud fra netadressen og er ret sikre; skolers net kan dog gå gennem en udbyder i en anden region. Henvisning er den side, man klikkede sig ind fra (mange sider, fx Aula, skjuler den). Kilde er <code>?kilde=</code> i de links, du selv deler, fx <code>?kilde=nyhedsbrev</code>.</p>

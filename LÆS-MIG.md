@@ -173,7 +173,7 @@ Det meste af spillet er oprindeligt skrevet som flere filer og derefter presset 
 
 Online-spil går via en lille server (en "relay") hos Cloudflare, som ligger i mappen `relay/` og deployes for sig selv (se `relay/README.md`). Adressen står i `indstillinger.js` (`relayAdresse`). Ændres beskederne mellem spil og relay, skal både `relay/src/index.js` og relay-delen af `js/spil.js` ændres, og relayen skal deployes, før den nye `index.html` lægges op.
 
-**Spilstatistik.** `js/statistik.js` sender anonyme tal (besøg, land og dansk region, hvilken side folk kom fra, `?kilde=` i dine egne links, skærme, startede og gennemførte spil og hvilket kortsæt) til relayen, som viser dem på et dashboard med login på `/statistik`. Intet gemmes i elevernes browser. Statistikken slås til og fra med `statistik` i `indstillinger.js`. Opsætning og hvad der tælles: se `relay/README.md`.
+**Spilstatistik.** `js/statistik.js` sender anonyme tal (besøg, land og dansk region, hvilken side folk kom fra, `?kilde=` i dine egne links, skærme, startede og gennemførte spil og hvilket kortsæt) til relayen, som viser dem på et dashboard med login på `/statistik`. Intet gemmes i elevernes browser. Statistikken slås til og fra med `statistik` i `indstillinger.js`. Dine egne besøg og test tælles ikke med, hvis du én gang åbner spillet med `?statistik=fra` i adressen (fx `https://kronologi.hebsgaard-per.workers.dev/?statistik=fra`). Det skal gøres i hver browser og på hver enhed, du bruger; `?statistik=til` slår det til igen. Opsætning og hvad der tælles: se `relay/README.md`.
 
 ## Udgivelse
 
