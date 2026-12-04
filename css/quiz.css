@@ -220,7 +220,7 @@ body.quiz-mode #hand-label > small { display: none; }
 /* ── Se tidslinjen (hed før Lær; klasserne hedder stadig learn-) ── */
 .learn-panel { width: min(720px,100%); }
 .learn-list { list-style: none; margin: 14px 0 0; padding: 0; position: relative; }
-.learn-list::before { content: ""; position: absolute; left: calc(5.2em + 9px); top: 6px; bottom: 6px; width: 3px; background: #b6997088; border-radius: 2px; }
+.learn-list::before { content: ""; position: absolute; left: calc(5.2em + 1px); top: 6px; bottom: 6px; width: 3px; background: #b6997088; border-radius: 2px; }
 .learn-row {
   display: grid;
   grid-template-columns: 5.2em 18px 96px 1fr;
@@ -233,7 +233,7 @@ body.quiz-mode #hand-label > small { display: none; }
   border-radius: 3px;
 }
 .learn-row:hover { background: #fff6de99; }
-.learn-year { font: 700 1rem/1.15 var(--display); color: #6a2119; text-align: right; }
+.learn-year { position: relative; left: -8px; font: 700 1rem/1.15 var(--display); color: #6a2119; text-align: right; }
 .learn-year small { display: block; font: italic 500 .8rem var(--serif); color: #65503b; }
 .learn-dot { width: 14px; height: 14px; border-radius: 50%; background: #6a2119; box-shadow: 0 0 0 3px #f3e1c2,0 0 0 4px #b69970; position: relative; z-index: 1; justify-self: center; }
 .learn-card { pointer-events: none; }
@@ -244,21 +244,31 @@ body.quiz-mode #hand-label > small { display: none; }
 
 @media (max-width: 520px) {
   .learn-row { grid-template-columns: 4.6em 14px 1fr; }
-  .learn-list::before { left: calc(4.6em + 7px); }
+  .learn-list::before { left: calc(4.6em - 1px); }
   .learn-card { display: none; }
   .learn-year { font-size: .9rem; }
 }
 /* Kort med video: prikken på tidslinjen bliver en rund ▶-knap.
-   Tryk på den åbner (?)-boksen med videoen, ligesom et tryk på rækken (js/quiz.js). */
+   Tryk på den åbner (?)-boksen med videoen, ligesom et tryk på rækken (js/quiz.js).
+   Ingen ring om knappen; trekanten tegnes med CSS (::before), så den sidder midt i
+   cirklen på alle maskiner (tegnet ▶ i HTML'en skjules med font-size: 0). */
 .learn-dot-video {
-  width: 26px; height: 26px; display: grid; place-items: center;
-  color: #ffe6b0; font: 700 .72rem/1 var(--serif); padding-left: 2px;
-  box-shadow: 0 0 0 3px #f3e1c2,0 0 0 4px #b69970,0 2px 5px #0006;
-  cursor: pointer; transition: transform .15s;
+  left: -2px; width: 24px; height: 24px;
+  font-size: 0; color: transparent;
+  background: #6a2119;
+  box-shadow: 0 1px 4px rgba(0,0,0,.45);
+  cursor: pointer; transition: transform .15s, background .15s;
+}
+.learn-dot-video::before {   /* trekanten, placeret præcis midt i cirklen */
+  content: ""; position: absolute; left: 50%; top: 50%;
+  width: 9px; height: 10px; transform: translate(-50%, -50%);
+  background: #ffe6b0;
+  clip-path: polygon(0 0, 100% 50%, 0 100%);
 }
 .learn-dot-video:hover { background: #8d2f22; transform: scale(1.12); }
 @media (max-width: 520px) {
-  .learn-dot-video { width: 22px; height: 22px; font-size: .62rem; }
+  .learn-dot-video { width: 20px; height: 20px; }
+  .learn-dot-video::before { width: 7px; height: 8px; }
 }
 
 /* ---- Live-tal i et quizspil (quizLive i js/spil.js) ----
