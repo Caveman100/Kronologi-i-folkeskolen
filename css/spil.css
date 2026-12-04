@@ -2334,6 +2334,28 @@ body.solo-mode .pc .mk.bad {
   object-position: center bottom;
 }
 
+.pc[data-zoom="marshallhjaelpen"] .pc-img {
+  background: #eae2e4;
+}
+
+.pc[data-zoom="marshallhjaelpen"] .pc-img img {
+  object-fit: contain;
+}
+
+.pc[data-zoom="warszawapagten"] .pc-img {
+  background: #e8e4da;
+}
+
+.pc[data-zoom="warszawapagten"] .pc-img img {
+  object-fit: contain;
+  transform: scale(1.65);
+  transform-origin: 27% center;
+}
+
+.pc[data-zoom="warszawapagten"] .pc-img:has(img) .emo {
+  visibility: hidden;
+}
+
 .myhand .pc {
   touch-action: none;
   user-select: none;
