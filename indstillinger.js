@@ -112,6 +112,9 @@ window.EPOKE_INDSTILLINGER = {
     "tidsaldre-del2": true,  // Danmarks perioder, del 2 (kun Quiz)
     "tidsaldre-del3": true,  // Danmarks perioder, del 3 (kun Quiz)
     tidsaldre: true,        // Hele Danmarks perioder
+    "koldkrig-del1": true,   // Den kolde krig, del 1 (kun Quiz)
+    "koldkrig-del2": true,   // Den kolde krig, del 2 (kun Quiz)
+    koldkrig: true,          // Hele Den kolde krig
     jul: false,              // Jul
     total: false,           // Total
     art: false,             // Art

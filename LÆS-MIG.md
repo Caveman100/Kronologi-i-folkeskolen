@@ -152,6 +152,8 @@ registerSet({
 - Den store quiz får delenes ankre samlet (`ankre: ["jesus", "napoleon", "maanen"]` i `sets/kanon.js`), så alle 30 kort bliver spurgt.
 - Ankre bruges kun i Quiz. I Duel og online spil bruges de almindelige `startCards`.
 - Delenes `<script>`-linjer står i `index.html` lige *før* det store sæt, så delene kommer først i Quiz.
+- Delt indtil videre: Historiekanon (3 dele), Danmarks perioder (3 dele) og Den kolde krig (2 dele, `sets/koldkrig-del1.js` og `-del2.js`).
+- **Den kolde krig** har 17 af sine 18 kort i `sets/koldkrig.js` (billeder i `images/koldkrig/`); Murens fald hentes fra `sets/kanon.js`. Historie og Alinea 9 genbruger 10 af kortene med `reuse` (fx Den russiske revolution, Månen, Jerntæppet, Cubakrisen), så de kort rettes i `sets/koldkrig.js`, og rettelsen slår igennem alle steder.
 
 ## Om `js/spil.js` (den "minificerede" kode)
 
