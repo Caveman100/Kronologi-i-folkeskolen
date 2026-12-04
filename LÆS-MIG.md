@@ -36,7 +36,7 @@ js/
   kort-info.js          Boksen med kortets beskrivelse ved hover / langt tryk
   video.js              YouTube-videoen i (?)-boksen (kort med feltet "video"; titlen vises først, når kortet er lagt)
   resultat-boks.js      Sætter boksen "Rigtigt!"/"Forkert plads" lige over tidslinjens kort
-  quiz.js               Quiz-menuerne, quizsiden, Lær og de gemte scorer
+  quiz.js               Quiz-menuerne, quizsiden, Se tidslinjen og de gemte scorer
   fuldskaerm.js         Fuldskærm-knappen i menuerne og i spillet
   escape-tilbage.js     Esc går ét trin tilbage i menuerne
   orddeling.js          Deler lange ord i korttitlerne med bindestreg (fx Ertebøllekul-turen)
@@ -123,7 +123,7 @@ Under `aktiveKortsaet` i `indstillinger.js` kan hvert sæt slås til med `true` 
 I **Duel** vælger du først **Alinea** og derefter **7. klasse**, **8. klasse** eller **9. klasse**.
 
 - En quiz er ét kortsæt. Kortsæt med samme `quizCategory` (fx `"Alinea"`) samles i én kategori; ellers er sættet sin egen kategori. `quizIcon` er tegnet i det runde segl.
-- På quizsiden: **Spil** og **Lær** (alle kort i rækkefølge med hele teksten). **Spil** starter den quiztype, der er valgt under **Indstillinger** på forsiden: **Mestring** (3 forsøg pr. kort, kun første forsøg tæller; et skrevet årstal er rigtigt, hvis det hører til på den rigtige plads, og et præcist årstal giver ★) eller **Overlevelse** (én fejl og det er slut). Standarden er Overlevelse og står i `indstillinger.js` (`quizTilstand`).
+- På quizsiden: **Spil** og **Se tidslinjen** (alle kort i rækkefølge med hele teksten; kort med video har en ▶, der starter videoen). **Spil** starter den quiztype, der er valgt under **Indstillinger** på forsiden: **Mestring** (3 forsøg pr. kort, og efter en fejl må man spille et andet kort i stedet; kun første forsøg tæller; et skrevet årstal er rigtigt, hvis det hører til på den rigtige plads, og et præcist årstal giver ★) eller **Overlevelse** (én fejl og det er slut). Standarden er Overlevelse og står i `indstillinger.js` (`quizTilstand`).
 - **Øv fejl** (kun de kort, man fejlede) tilbydes på slutskærmen lige efter et spil, hvor man har lavet fejl.
 - Scorerne gemmes i browseren under `htl-quiz-<sæt-id>`. Slet dem i konsollen (F12) med `localStorage.clear()`.
 - Procenten i en kategori og i "Din fremgang" er **rigtige ud af alle kortene tilsammen**, i den quiztype der er valgt under Indstillinger. Eksempel: Historiekanon har 10 + 10 + 10 + 30 = 60 kort, så 10 rigtige i Del 1 giver 16 %.

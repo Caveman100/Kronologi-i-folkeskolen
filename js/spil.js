@@ -715,6 +715,10 @@ function startSurvival(setId){
 }
 if(u("#home-infinite"))u("#home-infinite").onclick=()=>chooseDeck(startInfinite);
 function survivalBest(t){const b=t.settings.fromQuiz&&window.EpokeQuiz?window.EpokeQuiz.getScore(t.settings.set).b:null;return b?b.placed:t.settings.fromQuiz?0:E.get("infiniteBest",0)}
+/* Knappen "Se tidslinjen" på slutskærmen i Mestring, Øv fejl og Overlevelse (fra Quiz):
+   åbner hele tidslinjen for kortsættet (skærmen scr-learn i js/quiz.js) */
+function timelineButton(){return window.EpokeQuiz?'<button class="btn" id="end-timeline">Se tidslinjen</button>':''}
+function timelineButtonOn(set){const b=u("#end-timeline");if(!b)return;b.onclick=()=>{u("#ov-end").classList.remove("show");me("home");window.EpokeQuiz.openSet(set);window.EpokeQuiz.show("learn")}}
 function survivalTotal(t){return window.EpokeQuiz?window.EpokeQuiz.cardCount(t.settings.set):0}
 const endBase=Hr;
 Hr=function(t){
@@ -726,8 +730,9 @@ Hr=function(t){
   if(t.settings.fromQuiz)rec=window.EpokeQuiz.saveB(t.settings.set,{placed:n,total,exact:ex})&&n>0;
   else{rec=n>best;if(rec)E.set("infiniteBest",n)}
   const frac=t.settings.fromQuiz?'<div class="quiz-end-frac"><b>'+n+'</b>/'+total+'</div>':'';
-  u("#end-box").innerHTML='<div style="font-size:2.4rem">'+(t.cleared?"🏆":"∞")+'</div><h2>'+(t.cleared?"Du lagde alle kortene!":"Du lagde "+n+" kort i træk")+'</h2>'+frac+'<div class="muted">'+(rec?"Ny rekord!":(t.settings.fromQuiz&&window.EpokeQuiz.lastRank()?"Nr. "+window.EpokeQuiz.lastRank()+" på din top 5 · ":"")+"Rekord: "+Math.max(best,n)+(t.settings.fromQuiz?"/"+total:"")+" kort")+(ex?" · "+ex+" præcise årstal":"")+'</div><div class="end-actions"><button class="btn gold" id="inf-again">Prøv igen ↻</button><button class="btn" id="inf-home">'+(t.settings.fromQuiz?"Til quizsiden":"Til forsiden")+'</button></div>';
+  u("#end-box").innerHTML='<div style="font-size:2.4rem">'+(t.cleared?"🏆":"∞")+'</div><h2>'+(t.cleared?"Du lagde alle kortene!":"Du lagde "+n+" kort i træk")+'</h2>'+frac+'<div class="muted">'+(rec?"Ny rekord!":(t.settings.fromQuiz&&window.EpokeQuiz.lastRank()?"Nr. "+window.EpokeQuiz.lastRank()+" på din top 5 · ":"")+"Rekord: "+Math.max(best,n)+(t.settings.fromQuiz?"/"+total:"")+" kort")+(ex?" · "+ex+" præcise årstal":"")+'</div><div class="end-actions"><button class="btn gold" id="inf-again">Prøv igen ↻</button>'+(t.settings.fromQuiz?timelineButton():'')+'<button class="btn" id="inf-home">'+(t.settings.fromQuiz?"Til quizsiden":"Til forsiden")+'</button></div>';
   u("#inf-again").onclick=()=>{ov.classList.remove("show");t.settings.fromQuiz?startSurvival(t.settings.set):startInfinite()};
+  if(t.settings.fromQuiz)timelineButtonOn(t.settings.set);
   u("#inf-home").onclick=()=>me("home");
   if(t.settings.fromQuiz&&window.EpokeQuiz.nameField)window.EpokeQuiz.nameField(u("#end-box"));
   ov.classList.add("show");
@@ -744,13 +749,17 @@ const renderInf=I;I=function(){renderInf();try{infiniteInfo()}catch(e){}};
 
 /* ========================================================================
    QUIZ: SPIL (TILSTAND A) OG ØV FEJL (læsbar kode)
-   Ét kort ad gangen. Hvert kort har 3 forsøg, og årstallet vises ikke efter
-   et forkert forsøg. Efter 3. fejl lyser den rigtige plads grønt, og spilleren
+   Hvert kort har 3 forsøg, og årstallet vises ikke efter et forkert forsøg.
+   Efter et forkert forsøg må man gerne spille et andet kort i stedet; hvert kort
+   husker sine egne forsøg, røde krydser og grønne felt (k.quiz.cards).
+   Efter 3. fejl lyser den rigtige plads grønt, og spilleren
    lægger selv kortet der. Kun kort, der er rigtige i første forsøg, tæller
    som rigtige; et præcist årstal tæller kun på sådan et kort.
    Et gæt med Enter i årstalsfeltet lægger kortet der, hvor det gættede år
    hører hjemme på tidslinjen.
-   Tilstanden ligger i k.quiz: {tries, tried, force, results, start, end, total}.
+   Tilstanden ligger i k.quiz: {cards, card, results, start, end, total, misses}.
+   cards[id] = {tries, tried, force}: antal forsøg, prøvede pladser og om det grønne felt vises.
+   card = det kort, der sidst blev prøvet (krydserne vises for det, når intet kort er valgt).
    Øv fejl = samme regler med kun de kort, man fejlede (settings.practice),
    og resultatet gemmes ikke som rekord. Skærmene og de gemte scorer: js/quiz.js.
    ======================================================================== */
@@ -764,31 +773,43 @@ function startQuiz(setId,opts){
   if(opts.only){const keep=new Set(opts.only);ids=gr(ids.filter(id=>keep.has(id)));if(!ids.length)return false}
   const total=ids.length;
   s.players[0].hand=ids.splice(-Math.min(quizHand(),ids.length));s.draw=ids;s.settings.hand=s.players[0].hand.length;
-  s.quiz={tries:0,tried:[],force:null,card:null,results:{},start:Date.now(),end:null,total,note:null,noteNo:0,misses:0};
+  s.quiz={cards:{},card:null,results:{},start:Date.now(),end:null,total,note:null,noteNo:0,misses:0};
   k=s;fe=null;K("game");I();return true;
 }
+/* Et korts egne forsøg (oprettes første gang kortet prøves) */
+function quizCardState(Q,id){if(!Q.cards)Q.cards={};return Q.cards[id]||(Q.cards[id]={tries:0,tried:[],force:false})}
+/* En prøvet plads gemmes som kortene på hver side af den: {l: id til venstre, r: id til højre}
+   (null = tidslinjens start/slut). Lægges andre kort ind imellem dem bagefter, er alle de nye
+   pladser imellem stadig prøvet, for kortet hører jo ikke til nogen af dem. */
+function quizGap(tl,slot){return {l:slot>0?tl[slot-1].id:null,r:slot<tl.length?tl[slot].id:null}}
+function quizGapTried(tl,slot,g){
+  const li=g.l==null?-1:tl.findIndex(o=>o.id===g.l),ri=g.r==null?tl.length:tl.findIndex(o=>o.id===g.r);
+  return slot>li&&slot<=ri;
+}
+/* Det kort, krydser, grønt felt og forsøgsprikker vises for: det valgte kort, ellers det sidst prøvede */
+function quizCurrent(t){const h=t.players[0].hand,Q=t.quiz;return t.ui.sel&&h.includes(t.ui.sel)?t.ui.sel:Q.card&&h.includes(Q.card)?Q.card:null}
 function quizPlace(t,e){
   if(t.phase!=="play")return t;
   const id=e.id!=null?e.id:t.ui.sel,p=t.players[0];if(!id||!p.hand.includes(id))return t;
-  const s=structuredClone(t),Q=s.quiz,P=s.players[0],c=x[id];
+  const s=structuredClone(t),Q=s.quiz,P=s.players[0],c=x[id],C=quizCardState(Q,id);
   const guess=Number.isFinite(e.guess)?Math.round(e.guess):null;
   /* Mestring: skriver man et årstal, er det årstallet, der bestemmer pladsen. Kortet er rigtigt,
      hvis årstallet hører til på den rigtige plads på tidslinjen; det behøver ikke være præcist.
      Et helt præcist årstal giver desuden en stjerne. (I Duel og Overlevelse skal årstallet være præcist.)
      Efter sidste forsøg skal kortet bare lægges i det grønne felt. */
-  const slot=guess!==null&&(e.byYear||Q.force==null)?vr(s.timeline,guess):Math.max(0,Math.min(s.timeline.length,e.slot|0));
+  const slot=guess!==null&&(e.byYear||!C.force)?vr(s.timeline,guess):Math.max(0,Math.min(s.timeline.length,e.slot|0));
   const ok=kr(s.timeline,slot,c.year);
-  if(Q.card&&Q.card!==id&&P.hand.includes(Q.card)){Q.note={kind:"lock",title:x[Q.card].title,n:++Q.noteNo};s.ui=Oe();return s}
   Q.card=id;
-  if(Q.force!=null&&!ok){Q.note={kind:"force",n:++Q.noteNo};s.ui=Oe();return s}
+  if(C.force&&!ok){Q.note={kind:"force",n:++Q.noteNo};s.ui=Oe();return s}
   if(!ok){
-    if(Q.tried.includes(slot)){Q.note={kind:"same",n:++Q.noteNo};s.ui=Oe();return s}
-    Q.tries++;Q.misses++;Q.tried.push(slot);
-    if(Q.tries>=QUIZ_TRIES)Q.force=vr(s.timeline,c.year);
-    Q.note={kind:Q.force!=null?"force":"retry",left:QUIZ_TRIES-Q.tries,guess,n:++Q.noteNo};
+    if(C.tried.some(g=>quizGapTried(s.timeline,slot,g))){Q.note={kind:"same",n:++Q.noteNo};s.ui=Oe();return s}
+    C.tries++;Q.misses++;C.tried.push(quizGap(s.timeline,slot));
+    if(C.tries>=QUIZ_TRIES)C.force=true;
+    Q.note={kind:C.force?"force":"retry",left:QUIZ_TRIES-C.tries,guess,n:++Q.noteNo};
     s.ui=Oe();return s;
   }
-  const first=Q.tries===0,exact=first&&guess!==null&&guess===c.year,result=first?"first":Q.force!=null?"miss":"late";
+  const first=C.tries===0,exact=first&&guess!==null&&guess===c.year,result=first?"first":C.force?"miss":"late";
+  delete Q.cards[id];Q.card=null;
   Q.results[id]=result;if(first)P.right++;else P.wrong++;if(exact)P.exact++;
   P.hand.splice(P.hand.indexOf(id),1);
   const g=vr(s.timeline,c.year);s.timeline.splice(g,0,{id,by:0,ok:first});
@@ -798,7 +819,7 @@ function quizPlace(t,e){
 function quizNext(t){
   if(t.phase!=="reveal")return t;
   const s=structuredClone(t),Q=s.quiz,P=s.players[0];
-  Q.tries=0;Q.tried=[];Q.force=null;Q.note=null;Q.card=null;
+  Q.note=null;   /* de andre korts forsøg (Q.cards) gemmes, til kortene er lagt */
   if(P.hand.length<(s.settings.hand||1)&&s.draw.length)P.hand.push(s.draw.pop());
   if(!P.hand.length){s.phase="end";Q.end=Date.now();return s}
   s.turnNo++;s.phase="play";s.last=null;s.ui=Oe();return s;
@@ -830,14 +851,17 @@ function quizInfo(){
   if(!on){b&&b.remove();return}
   const Q=k.quiz,P=k.players[0],done=Object.keys(Q.results).length;
   if(!b){b=document.createElement("span");b.className="quiz-hud";lab.appendChild(b)}
-  const dots=k.phase==="play"?'<span class="qh-tries" title="Forsøg">'+Array.from({length:QUIZ_TRIES},(_,i)=>'<i class="'+(i<Q.tries?"used":"")+'"></i>').join("")+'</span>':"";
+  /* forsøg, krydser og grønt felt for det valgte (ellers sidst prøvede) kort */
+  const cur=k.phase==="play"?quizCurrent(k):null,C=cur&&Q.cards&&Q.cards[cur]||{tries:0,tried:[],force:false};
+  const tl=u("#timeline"),force=cur&&C.force?vr(k.timeline,x[cur].year):null;
+  const dots=k.phase==="play"?'<span class="qh-tries" title="Forsøg">'+Array.from({length:QUIZ_TRIES},(_,i)=>'<i class="'+(i<C.tries?"used":"")+'"></i>').join("")+'</span>':"";
   b.innerHTML=(k.settings.practice?'<span class="qh-practice">Øv fejl</span>':'')+'<span>Kort '+Math.min(done+1,Q.total)+'/'+Q.total+'</span><span>✓ '+P.right+'</span><span>★ '+P.exact+'</span><span class="qh-time">⏱ '+quizTime((Q.end||Date.now())-Q.start)+'</span>'+dots;
   /* prøvede pladser får et rødt kryds; efter sidste forsøg lyser den rigtige plads grønt */
-  const tl=u("#timeline");
   tl.querySelectorAll(".slot.quiz-tried,.slot.quiz-green").forEach(el=>{el.classList.remove("quiz-tried","quiz-green");const pl=el.querySelector(".pl");if(pl&&pl.dataset.quiz){pl.innerHTML="";delete pl.dataset.quiz}});
-  if(k.phase==="play"){
-    Q.tried.forEach(i=>{const el=tl.querySelector('.slot[data-slot="'+i+'"]');if(el&&Q.force!==i){el.classList.add("quiz-tried");const pl=el.querySelector(".pl");if(pl&&!pl.innerHTML){pl.innerHTML="<span>✕</span>";pl.dataset.quiz=1}}});
-    if(Q.force!=null){const el=tl.querySelector('.slot[data-slot="'+Q.force+'"]');if(el){el.classList.add("quiz-green");const pl=el.querySelector(".pl");if(pl&&!pl.innerHTML){pl.innerHTML="<span>Her</span>";pl.dataset.quiz=1}if(Q.note&&Q.note.n!==quizNoteSeen)setTimeout(()=>el.scrollIntoView({behavior:"smooth",inline:"center",block:"nearest"}),60)}}
+  if(k.phase==="play"&&cur){
+    for(let i=0;i<=k.timeline.length;i++){if(force===i||!C.tried.some(g=>quizGapTried(k.timeline,i,g)))continue;
+      const el=tl.querySelector('.slot[data-slot="'+i+'"]');if(el){el.classList.add("quiz-tried");const pl=el.querySelector(".pl");if(pl&&!pl.innerHTML){pl.innerHTML="<span>✕</span>";pl.dataset.quiz=1}}}
+    if(force!=null){const el=tl.querySelector('.slot[data-slot="'+force+'"]');if(el){el.classList.add("quiz-green");const pl=el.querySelector(".pl");if(pl&&!pl.innerHTML){pl.innerHTML="<span>Her</span>";pl.dataset.quiz=1}if(Q.note&&Q.note.n!==quizNoteSeen)setTimeout(()=>el.scrollIntoView({behavior:"smooth",inline:"center",block:"nearest"}),60)}}
   }
   if(quizNoteGame!==k.v){quizNoteGame=k.v;quizNoteSeen=0}
   if(Q.note&&Q.note.n!==quizNoteSeen){
@@ -846,7 +870,6 @@ function quizInfo(){
     if(n.kind==="retry"){A("bad");pe((n.guess!=null?"Forkert årstal. ":"Forkert plads. ")+"Prøv igen – "+n.left+(n.left===1?" forsøg":" forsøg")+" tilbage.")}
     else if(n.kind==="force"){A("bad");pe("Kortet hører til i det grønne felt. Læg det der.",3600)}
     else if(n.kind==="same")pe("Den plads har du allerede prøvet.");
-    else if(n.kind==="lock"){A("bad");pe("Læg først "+n.title+" færdig.")}
   }
 }
 const renderQuiz=I;I=function(){renderQuiz();try{quizInfo()}catch(e){console.error(e)}};
@@ -856,8 +879,8 @@ const renderQuiz=I;I=function(){renderQuiz();try{quizInfo()}catch(e){console.err
    Overlevelse: kort lagt ud af alle kortene i quizzen (stiger; fjernede kort tæller med); præcise årstal ud af
    de kort, man selv har lagt (fjernede kort tæller hverken med over eller under brøkstregen).
    Mestring (som Seterra): rigtige i første forsøg ud af alle forsøg indtil nu, så tallet falder
-   ved hvert forkert forsøg (Q.misses). Et rigtigt forsøg efter en fejl ("late") tæller også som et forsøg;
-   at lægge kortet i det grønne felt efter sidste fejl gør ikke. Præcise årstal ud af de samme forsøg. Før første svar står der "–". */
+   ved hvert forkert forsøg (Q.misses). Når kortet bagefter lægges rigtigt (eller i det grønne felt),
+   tæller det ikke som et ekstra forsøg, så procenten falder ikke igen. Præcise årstal ud af de samme forsøg. Før første svar står der "–". */
 function quizLive(){
   let el=u("#quiz-live"),tm=u("#quiz-time");
   const st=k&&k.settings,on=!!(st&&st.fromQuiz&&!st.practice&&(st.mode==="quiz"||st.mode==="infinite"));
@@ -865,7 +888,7 @@ function quizLive(){
   if(!on){if(el)el.hidden=true;if(tm)tm.hidden=true;return}
   const P=k.players[0];let n=0;
   if(st.mode==="infinite")n=survivalTotal(k);
-  if(st.mode==="quiz")n=P.right+(k.quiz.misses||0)+Object.values(k.quiz.results).filter(r=>r==="late").length;
+  if(st.mode==="quiz")n=P.right+(k.quiz.misses||0);
   const pct=(x,m=n)=>m?Math.floor(x/m*100+1e-9):null,right=pct(P.right);
   const lagtSelv=P.right-((k.discards||[]).length),exact=st.mode==="infinite"?pct(P.exact,lagtSelv):pct(P.exact);
   if(!el){el=document.createElement("div");el.id="quiz-live";el.setAttribute("aria-live","polite");u("#scr-game").appendChild(el)}
@@ -903,10 +926,11 @@ Hr=function(t){
   u("#end-box").innerHTML='<div style="font-size:2.4rem">'+(pct===100?"🏆":practice?"✎":"✦")+'</div><h2>'+(practice?"Øvelsen er færdig":pct===100?"100 % – alle rigtige!":"Du fik "+pct+" %")+'</h2>'+
     '<div class="quiz-end">'+bar+'<p>'+P.right+' af '+total+' rigtige i første forsøg · <span class="stj">★</span> '+P.exact+' præcise årstal · ⏱ '+quizTime(ms)+'</p></div>'+
     '<div class="muted">'+(practice?"Øvelse tæller ikke med i din procent.":rec?"Ny rekord!":(EQ&&EQ.lastRank()?"Nr. "+EQ.lastRank()+" på din top 5 · ":"")+(best?"Rekord: "+Math.floor(best.right/best.total*100+1e-9)+" %":""))+'</div>'+
-    '<div class="end-actions">'+(misses.length?'<button class="btn gold" id="quiz-practice">Øv fejl ('+misses.length+')</button>':'')+'<button class="btn'+(misses.length?'':' gold')+'" id="quiz-again">'+(practice?"Spil hele quizzen":"Spil igen ↻")+'</button><button class="btn" id="quiz-home">Til quizsiden</button></div>';
+    '<div class="end-actions">'+(misses.length?'<button class="btn gold" id="quiz-practice">Øv fejl ('+misses.length+')</button>':'')+'<button class="btn'+(misses.length?'':' gold')+'" id="quiz-again">'+(practice?"Spil hele quizzen":"Spil igen ↻")+'</button>'+timelineButton()+'<button class="btn" id="quiz-home">Til quizsiden</button></div>';
   const go=f=>()=>{ov.classList.remove("show");f()};
   const pr=u("#quiz-practice");if(pr)pr.onclick=go(()=>startQuiz(set,{only:misses}));
   u("#quiz-again").onclick=go(()=>startQuiz(set));
+  timelineButtonOn(set);
   u("#quiz-home").onclick=()=>me("home");
   if(EQ&&!practice&&EQ.nameField)EQ.nameField(u("#end-box"));
   ov.classList.add("show");

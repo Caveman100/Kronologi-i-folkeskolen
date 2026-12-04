@@ -170,6 +170,16 @@ Det har du bestemt (fravalg i parentes):
 60. **Bjælken viser kun rigtige.** Præcise årstal vises ikke i bjælken, men som en guld ★ med procenten ude til højre (samme guld som mærket "præcise årstal" i spillet, `--quiz-guld` i `css/quiz.css`). Én bjælke med én betydning er lettest at aflæse, og præcise årstal er en bonus.
    - *Fravalgt:* guld inden i bjælken; guld- eller lyse striber over de præcise; striber for rigtige og fuld farve for præcise (så ligner det, man har klaret, noget ufærdigt).
 
+## G. Skift kort, procent og Se tidslinjen (4. december 2026)
+
+61. **Efter et forkert forsøg i Mestring må man spille et andet kort i stedet.** Hvert kort husker sine egne forsøg, røde ✕ og grønne felt, og man fortsætter, hvor man slap, når man vælger kortet igen. Et kort, der har fejlet én gang, kan aldrig blive rigtigt igen. Et prøvet ✕ bliver stående, også hvis andre kort bliver lagt ind i det mellemrum bagefter.
+    - *Fravalgt:* de andre kort er låst, til kortet er lagt (sådan var det før); man må skifte, men kun indtil det grønne felt vises.
+62. **Procenten i Mestring falder ikke igen, når et kort efter en fejl bliver lagt rigtigt.** Kun forkerte forsøg tæller med under brøkstregen (rigtige i første forsøg ud af rigtige i første forsøg + forkerte forsøg).
+63. **"Lær" hedder nu "Se tidslinjen"** (knappen på quizsiden og overskriften "Se tidslinjen: …"). Slutskærmen i Mestring, Øv fejl og Overlevelse har altid en knap "Se tidslinjen", også uden fejl. Duel og online har den ikke.
+64. **Videoerne skal være lette at finde** (forslag; se skærmbilleder i "Claude proposals\2026-12-04 se tidslinjen og videoer"). På Se tidslinjen bliver prikken på tidslinjen en rund ▶-knap på kort med video. Tryk på ▶ starter videoen med det samme; tryk et andet sted på rækken åbner (?)-boksen som før. Teksten øverst siger "Tryk på ▶ for at se en video om emnet". Kortene på Se tidslinjen er rykket lidt til venstre, så teksten får mere plads.
+    - *Fravalgt:* videoen vises til højre, når musen holdes over en række (findes ikke på touch); en "▶ Se video"-knap under teksten og et ▶-mærke ved (?) på kortene i spillet (prøvet og fravalgt).
+65. **(?)-knappen på kortene er rød** (samme røde læder som menuknapperne på forsiden), og **alle knapper i menuerne har samme skygge som forsidens knapper**, også rækkerne i Quiz og kortsættene i "Vælg kortsæt".
+
 ## Åbne punkter, du måske vil se på
 
 - Teksterne i knapper og beskeder (fx "Spil alene – nå 100 % i hver quiz", "Kortet hører til i det grønne felt").

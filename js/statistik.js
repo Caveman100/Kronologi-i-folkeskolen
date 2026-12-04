@@ -10,7 +10,7 @@
      besoeg   siden er åbnet; med hoveddomænet på siden, man kom fra (fx "google.com"; "minskole.aula.dk" sendes
               som "aula.dk"), og ?kilde= fra linket (serveren tæller kun kilder fra sin liste; andre bliver "andet")
               (land og region slår serveren selv op, så de sendes ikke herfra)
-     skaerm   en af skærmene Quiz, Lær, Online eller Indstillinger er vist, eller der er klikket på Duel
+     skaerm   en af skærmene Quiz, Se tidslinjen (laer), Online eller Indstillinger er vist, eller der er klikket på Duel
      start    et spil er startet (spiltilstand, kortsæt og antal spillere)
      slut     et spil er gennemført (et spil, der startes men ikke slutter, tæller som opgivet)
 

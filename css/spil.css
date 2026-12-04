@@ -54,6 +54,8 @@
      DEL 28 · ✓-KNAPPEN VED ÅRSTALSFELTET
      DEL 29 · VIDEO I (?)-BOKSEN
      DEL 30 · FULDSKÆRM OG LYD I MENUERNE
+     DEL 31 · SKYGGER PÅ MENUKNAPPERNE
+     DEL 32 · FIRE KNAPPER PÅ SLUTSKÆRMEN
    ========================================================================== */
 
 
@@ -3164,7 +3166,8 @@ dialog::backdrop {
   min-height: 18px;
   border-radius: 50%;
   border: 1px solid #b08a4e;
-  background: #2b2018;
+  /* samme røde læder som menuknapperne på forsiden (DEL 20) */
+  background: linear-gradient(180deg,#6a2119 0%,#5a1a14 50%,#47140f 100%);
   color: #ffe6b0;
   font: 700 1.05em/1 var(--serif);
   display: grid;
@@ -3177,7 +3180,7 @@ dialog::backdrop {
 
 .pc-q:hover,
 .pc-q:focus-visible {
-  background: #6a3a24;
+  background: linear-gradient(180deg,#8a3328 0%,#6a2119 100%);
   opacity: 1;
 }
 
@@ -4409,4 +4412,81 @@ body:has(#scr-game.show) .menu-knapper {
 .menu-knapper .icon-btn:focus-visible {
   outline: 2px solid #e6cd93;
   outline-offset: 2px;
+}
+
+
+/* ========================================================================
+   DEL 31 · SKYGGER PÅ MENUKNAPPERNE
+   Alle knapper i menuerne (ikke i selve spillet) får samme skygge under sig
+   som menuknapperne på forsiden (DEL 20): 0 2px 8px rgba(0,0,0,.5).
+   Det gælder også rækkerne i Quiz (Historiekanon, Danmarks perioder ...;
+   css/quiz.css) og kortsættene i "Vælg kortsæt".
+   ======================================================================== */
+
+.screen:not(#scr-game) .btn,
+#deck-menu .btn {
+  box-shadow: inset 0 0 0 2px #2f2019,inset 0 0 0 3px #bd965444,0 2px 8px rgba(0,0,0,.5);
+}
+
+.screen:not(#scr-game) .btn.gold,
+#deck-menu .btn.gold {
+  box-shadow: inset 0 0 0 2px #512620,inset 0 0 0 3px #bf935e88,0 2px 8px rgba(0,0,0,.5);
+}
+
+.screen:not(#scr-game) .btn:hover,
+#deck-menu .btn:hover {
+  box-shadow: inset 0 0 0 1px #e0b578,0 2px 8px rgba(0,0,0,.5);
+}
+
+#deck-menu label,
+#deck-menu [data-deck-alinea] {
+  box-shadow: 0 2px 8px rgba(0,0,0,.5);
+}
+
+#deck-menu label:has(:checked) {
+  box-shadow: inset 3px 0 #793f30,0 2px 8px rgba(0,0,0,.5);
+}
+
+#deck-menu .set-accent {
+  box-shadow: inset 0 0 16px rgba(40,15,0,.45),0 2px 8px rgba(0,0,0,.5);
+}
+
+#deck-menu label.set-accent:has(:checked) {
+  box-shadow: inset 5px 0 color-mix(in srgb,rgb(var(--set-accent)) 50%,#000),inset 0 0 16px rgba(40,15,0,.5),0 2px 8px rgba(0,0,0,.5);
+}
+
+#deck-menu label.set-home {
+  box-shadow: inset 0 0 0 1px #1e0907,inset 0 0 16px 5px rgba(12,4,2,.72),0 2px 8px rgba(0,0,0,.5);
+}
+
+#deck-menu label.set-home:has(:checked) {
+  box-shadow: inset 5px 0 #bf9a58,inset 0 0 0 1px #1e0907,inset 0 0 16px 5px rgba(12,4,2,.72),0 2px 8px rgba(0,0,0,.5);
+}
+
+
+/* ========================================================================
+   DEL 32 · FIRE KNAPPER PÅ SLUTSKÆRMEN
+   Efter en quiz med fejl er der fire knapper (Øv fejl, Spil igen, Se tidslinjen,
+   Til quizsiden). De skal stå på én linje: boksen bliver lidt bredere, og
+   knapperne må ikke bryde over på en ny linje. På en smal skærm (telefon),
+   hvor de ikke kan være på én linje, står de to og to i stedet for 3 + 1.
+   ======================================================================== */
+
+.end-box:has(.end-actions > :nth-child(4)) {
+  width: min(700px,100%);
+}
+
+.end-actions:has(> :nth-child(4)) {
+  flex-wrap: nowrap;
+}
+
+.end-actions:has(> :nth-child(4)) .btn {
+  white-space: nowrap;
+}
+
+@media (max-width: 640px) {
+  .end-actions:has(> :nth-child(4)) {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
 }
