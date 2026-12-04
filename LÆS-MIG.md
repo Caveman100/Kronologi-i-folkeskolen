@@ -38,7 +38,7 @@ js/
   resultat-boks.js      Sætter boksen "Rigtigt!"/"Forkert plads" lige over tidslinjens kort
   quiz.js               Quiz-menuerne, quizsiden, Se tidslinjen og de gemte scorer
   fuldskaerm.js         Fuldskærm-knappen i menuerne og i spillet
-  escape-tilbage.js     Esc går ét trin tilbage i menuerne
+  escape-tilbage.js     Esc eller klik i det mørke går ét trin tilbage i menuerne
   orddeling.js          Deler lange ord i korttitlerne med bindestreg (fx Ertebøllekul-turen)
   statistik.js          Sender anonym spilstatistik til relayen (se relay/README.md)
 sets/*.js               ★ Kortsættene: ét sæt pr. fil

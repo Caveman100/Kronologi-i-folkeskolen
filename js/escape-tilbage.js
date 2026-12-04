@@ -24,4 +24,24 @@
       knap.click();
     }
   }, true);
+
+  /* Klik på det mørke uden for menuen virker som Esc / "← Tilbage".
+     Gælder kun menuskærmene, ikke spillet og forsiden. Ved "Opret online spil"
+     og i venterummet gør det ingenting, så man ikke forlader et rum ved et
+     uheld. Både tryk og slip skal ske på det mørke, så et træk, der starter
+     inde i menuen (fx når man markerer tekst), ikke tæller. */
+  var ikkeHer = ["scr-home", "scr-game", "scr-host", "scr-wait"];
+  var trykStart = null;
+  document.addEventListener("pointerdown", function (e) { trykStart = e.target; }, true);
+  document.addEventListener("click", function (e) {
+    var skaerm = e.target;
+    var start = trykStart;
+    trykStart = null;
+    if (e.button !== 0 || skaerm !== start) return;
+    if (!skaerm.classList || !skaerm.classList.contains("screen") || !skaerm.classList.contains("show")) return;
+    if (ikkeHer.indexOf(skaerm.id) !== -1) return;
+    if (document.querySelector(aabneTing)) return;
+    var knap = skaerm.querySelector(".back");
+    if (knap && !knap.hidden && !knap.disabled) knap.click();
+  });
 })();
