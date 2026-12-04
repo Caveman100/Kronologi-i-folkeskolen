@@ -43,7 +43,7 @@ Card fields: `id`, `year` and `title` are **required**. Card ids must be unique 
 - Link titles in `sources` must not contain the event year (the (?) dialog can be opened before the card is placed).
 - `sources`: 1–2 links, `[{"title": "Historiekanon – emu.dk", "url": "https://…"}]`, shown as "Læs mere" links under the (?). Link the main source; add a second only when it carries something important, such as the year. Cards without `sources` show the Wikipedia link instead.
 - `wikiTitle`, or `wiki` (a full URL), for the Danish Wikipedia link. Only used when the card has no `sources`.
-- `prompt` is an image-generation prompt kept for reference. The game does not use it.
+- `prompt` (an old image-generation prompt) was removed from all cards on 2026-12-04 at the user's request; don't add it back. `wikiTitle` was removed from cards that have `sources` (it is only read when `sources` is missing).
 
 ## Content rules for cards (the user's standing preferences)
 

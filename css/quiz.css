@@ -58,7 +58,7 @@
   background: #fff6de8c;
   border: 1px solid #b69970;
   border-radius: 3px;
-  box-shadow: inset 0 0 14px #a6784022,0 2px 8px rgba(0,0,0,.5);   /* samme skygge som menuknapperne på forsiden */
+  box-shadow: inset 0 0 16px 4px rgba(90,55,20,.3);   /* indre skygge som menuknapperne på forsiden, men lysere (spil.css DEL 31) */
   transition: background .15s,border-color .15s;
 }
 .quiz-row:hover { background: #fff6de; border-color: #8f6435; }
@@ -89,7 +89,7 @@
 .quiz-row.set-accent {
   background: rgba(var(--set-accent),.72);
   border-color: color-mix(in srgb,rgb(var(--set-accent)) 80%,#000);
-  box-shadow: inset 0 0 16px rgba(40,15,0,.45),0 2px 8px rgba(0,0,0,.5);
+  box-shadow: inset 0 0 16px 5px rgba(40,15,0,.55);
 }
 .quiz-row.set-accent:hover { background: rgba(var(--set-accent),.9); border-color: color-mix(in srgb,rgb(var(--set-accent)) 50%,#000); }
 /* lys tekst og en lys bjælke på den farvede baggrund */

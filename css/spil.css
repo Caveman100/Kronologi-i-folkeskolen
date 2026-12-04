@@ -4445,51 +4445,52 @@ body:has(#scr-game.show) .menu-knapper {
 
 
 /* ========================================================================
-   DEL 31 · SKYGGER PÅ MENUKNAPPERNE
-   Alle knapper i menuerne (ikke i selve spillet) får samme skygge under sig
-   som menuknapperne på forsiden (DEL 20): 0 2px 8px rgba(0,0,0,.5).
-   Det gælder også rækkerne i Quiz (Historiekanon, Danmarks perioder ...;
-   css/quiz.css) og kortsættene i "Vælg kortsæt".
+   DEL 31 · INDRE SKYGGE PÅ MENUKNAPPERNE
+   Alle knapper i menuerne (ikke i selve spillet) får samme mørke skygge
+   INDEN I knappen som menuknapperne på forsiden (DEL 20):
+   inset 0 0 16px 5px rgba(12,4,2,.72). Ingen skygge under knappen.
+   De lyse knapper (kortsæt i "Vælg kortsæt" og rækkerne i Quiz,
+   css/quiz.css) får en lysere brun udgave, så de ikke ser snavsede ud.
    ======================================================================== */
 
 .screen:not(#scr-game) .btn,
 #deck-menu .btn {
-  box-shadow: inset 0 0 0 2px #2f2019,inset 0 0 0 3px #bd965444,0 2px 8px rgba(0,0,0,.5);
+  box-shadow: inset 0 0 0 1px #1e0907,inset 0 0 16px 5px rgba(12,4,2,.72);
 }
 
 .screen:not(#scr-game) .btn.gold,
 #deck-menu .btn.gold {
-  box-shadow: inset 0 0 0 2px #512620,inset 0 0 0 3px #bf935e88,0 2px 8px rgba(0,0,0,.5);
+  box-shadow: inset 0 0 0 1px #1e0907,inset 0 0 16px 5px rgba(12,4,2,.72);
 }
 
 .screen:not(#scr-game) .btn:hover,
 #deck-menu .btn:hover {
-  box-shadow: inset 0 0 0 1px #e0b578,0 2px 8px rgba(0,0,0,.5);
+  box-shadow: inset 0 0 0 1px #1e0907,inset 0 0 14px 4px rgba(12,4,2,.6);
 }
 
 #deck-menu label,
 #deck-menu [data-deck-alinea] {
-  box-shadow: 0 2px 8px rgba(0,0,0,.5);
+  box-shadow: inset 0 0 16px 4px rgba(90,55,20,.3);
 }
 
 #deck-menu label:has(:checked) {
-  box-shadow: inset 3px 0 #793f30,0 2px 8px rgba(0,0,0,.5);
+  box-shadow: inset 3px 0 #793f30,inset 0 0 16px 4px rgba(90,55,20,.3);
 }
 
 #deck-menu .set-accent {
-  box-shadow: inset 0 0 16px rgba(40,15,0,.45),0 2px 8px rgba(0,0,0,.5);
+  box-shadow: inset 0 0 16px 5px rgba(40,15,0,.55);
 }
 
 #deck-menu label.set-accent:has(:checked) {
-  box-shadow: inset 5px 0 color-mix(in srgb,rgb(var(--set-accent)) 50%,#000),inset 0 0 16px rgba(40,15,0,.5),0 2px 8px rgba(0,0,0,.5);
+  box-shadow: inset 5px 0 color-mix(in srgb,rgb(var(--set-accent)) 50%,#000),inset 0 0 16px 5px rgba(40,15,0,.6);
 }
 
 #deck-menu label.set-home {
-  box-shadow: inset 0 0 0 1px #1e0907,inset 0 0 16px 5px rgba(12,4,2,.72),0 2px 8px rgba(0,0,0,.5);
+  box-shadow: inset 0 0 0 1px #1e0907,inset 0 0 16px 5px rgba(12,4,2,.72);
 }
 
 #deck-menu label.set-home:has(:checked) {
-  box-shadow: inset 5px 0 #bf9a58,inset 0 0 0 1px #1e0907,inset 0 0 16px 5px rgba(12,4,2,.72),0 2px 8px rgba(0,0,0,.5);
+  box-shadow: inset 5px 0 #bf9a58,inset 0 0 0 1px #1e0907,inset 0 0 16px 5px rgba(12,4,2,.72);
 }
 
 
