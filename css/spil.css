@@ -1140,6 +1140,12 @@ button.av:hover {
   background: var(--bad);
 }
 
+/* Det grønne ✓ vises aldrig; det røde ✕ kun i Duel (også online), ikke i Quiz */
+.pc .mk.ok,
+body.solo-mode .pc .mk.bad {
+  display: none;
+}
+
 /* tilstande */
 
 .pc.click {

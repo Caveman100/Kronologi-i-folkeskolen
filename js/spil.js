@@ -825,6 +825,8 @@ function quizInfo(){
   const lab=u("#hand-label");if(!lab)return;let b=lab.querySelector(".quiz-hud");
   const on=k&&k.settings&&k.settings.mode==="quiz";
   document.body.classList.toggle("quiz-mode",!!on);
+  /* solo-mode: Mestring, Øv fejl og Overlevelse (ingen ✕ på lagte kort; css/spil.css ved .pc .mk) */
+  document.body.classList.toggle("solo-mode",!!(k&&k.settings&&(k.settings.mode==="quiz"||k.settings.mode==="infinite")));
   if(!on){b&&b.remove();return}
   const Q=k.quiz,P=k.players[0],done=Object.keys(Q.results).length;
   if(!b){b=document.createElement("span");b.className="quiz-hud";lab.appendChild(b)}
