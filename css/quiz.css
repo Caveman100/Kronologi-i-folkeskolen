@@ -249,7 +249,7 @@ body.quiz-mode #hand-label > small { display: none; }
   .learn-year { font-size: .9rem; }
 }
 /* Kort med video: prikken på tidslinjen bliver en rund ▶-knap.
-   Trykker man på den, starter videoen med det samme (js/quiz.js). */
+   Tryk på den åbner (?)-boksen med videoen, ligesom et tryk på rækken (js/quiz.js). */
 .learn-dot-video {
   width: 26px; height: 26px; display: grid; place-items: center;
   color: #ffe6b0; font: 700 .72rem/1 var(--serif); padding-left: 2px;

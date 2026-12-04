@@ -283,9 +283,8 @@
   }
 
   /* ---- Se tidslinjen (skærmen hed før "Lær"; id'erne hedder stadig learn): hele tidslinjen i rigtig rækkefølge ----
-     Kort med en video får en ▶ i prikken på tidslinjen.
-     Trykker man på ▶, åbner (?)-boksen og videoen starter med det samme (js/video.js).
-     Trykker man et andet sted på rækken, åbner (?)-boksen som før. CSS: css/quiz.css under "Se tidslinjen". */
+     Kort med en video får en ▶ i prikken på tidslinjen. Tryk på ▶ eller et andet sted
+     på rækken åbner (?)-boksen, hvor videoen står øverst (js/video.js). CSS: css/quiz.css under "Se tidslinjen". */
   function harVideo(c) {
     return (window.EPOKE_INDSTILLINGER || {}).visVideoer !== false && c.video && c.video.id;
   }
@@ -301,7 +300,7 @@
       if (c.approx && yr.indexOf("ca.") < 0) yr = "ca. " + yr;   // omtrentligt årstal
       return '<li><button class="learn-row' + (v ? ' har-video' : '') + '" data-learn="' + esc(c.id) + '">' +
         '<span class="learn-year">' + esc(yr) + '</span>' +
-        (v ? '<span class="learn-dot learn-dot-video" data-video-start title="Se videoen">▶</span>'
+        (v ? '<span class="learn-dot learn-dot-video" title="Se videoen">▶</span>'
            : '<span class="learn-dot" aria-hidden="true"></span>') +
         '<span class="learn-card">' + (G ? G.card(c, { face: "year", style: "--w:96px" }) : "") + '</span>' +
         '<span class="learn-text"><b>' + esc(c.title) + '</b><span>' + esc(c.desc) + '</span></span>' +
@@ -388,13 +387,8 @@
 
   document.addEventListener("click", function (e) {
     var l = e.target.closest("#learn-list [data-learn]");
-    if (l) {
-      // Tryk på ▶: videoen starter med det samme, når (?)-boksen åbner (js/video.js læser flaget)
-      if (e.target.closest("[data-video-start]")) window.epokeVideoStartStraks = true;
-      if (window.EpokeGame) window.EpokeGame.info(l.dataset.learn);
-      window.epokeVideoStartStraks = false;
-      return;
-    }
+    // Tryk på rækken eller på ▶ åbner (?)-boksen med video, beskrivelse og kilder
+    if (l) { if (window.EpokeGame) window.EpokeGame.info(l.dataset.learn); return; }
     var go = e.target.closest("[data-screen]");
     if (go) { show(go.dataset.screen); return; }
     var c = e.target.closest("#quiz-cats [data-cat]");

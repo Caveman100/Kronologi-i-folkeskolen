@@ -91,7 +91,5 @@
     var video = kort && kort.video;
     if (INDST.visVideoer === false || !video || !gyldigtId(video.id)) return;
     visKnap(felt, video, !!vist);
-    // Har eleven trykket på ▶ på Se tidslinjen (js/quiz.js), starter videoen med det samme.
-    if (window.epokeVideoStartStraks) { window.epokeVideoStartStraks = false; afspil(felt, video); }
   };
 })();
