@@ -15,6 +15,13 @@
     return typeof id === "string" && /^[A-Za-z0-9_-]{11}$/.test(id);
   }
 
+  // Brug samme betingelse til knapteksten og videoen i kildedialogen.
+  function kortVideo(kort) {
+    var video = kort && kort.video;
+    if (INDST.visVideoer !== false && video && gyldigtId(video.id)) return video;
+  }
+  window.epokeKortVideo = kortVideo;
+
   // Fjern en afspiller, der allerede kører, og gør feltet klar til et nyt kort.
   function nulstil(felt) {
     felt.innerHTML = "";
@@ -88,8 +95,7 @@
       dialog.addEventListener("close", function () { nulstil(felt); });
     }
     nulstil(felt);
-    var video = kort && kort.video;
-    if (INDST.visVideoer === false || !video || !gyldigtId(video.id)) return;
-    visKnap(felt, video, !!vist);
+    var video = kortVideo(kort);
+    if (video) visKnap(felt, video, !!vist);
   };
 })();

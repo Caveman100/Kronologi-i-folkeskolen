@@ -293,8 +293,8 @@
     $("#learn-title").textContent = "Se tidslinjen: " + glue(d.name);
     var cards = Sets.deckCards(setId).slice().sort(function (a, b) { return a.year - b.year; });
     $("#learn-hint").textContent = cards.some(harVideo)
-      ? "Alle kortene i rigtig rækkefølge. Tryk på ▶ for at se en video om emnet, eller tryk på et kort for at se kilderne."
-      : "Alle kortene i rigtig rækkefølge. Tryk på et kort for at se kilderne.";
+      ? "Tryk på kortet for at se en video og kilder om emnet"
+      : "Tryk på kortet for at se kilder om emnet";
     $("#learn-list").innerHTML = cards.map(function (c) {
       var yr = String(G ? G.year(c.year) : c.year), v = harVideo(c);
       if (c.approx && yr.indexOf("ca.") < 0) yr = "ca. " + yr;   // omtrentligt årstal

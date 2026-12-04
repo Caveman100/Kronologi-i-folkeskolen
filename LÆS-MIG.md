@@ -167,7 +167,7 @@ Det meste af spillet er oprindeligt skrevet som flere filer og derefter presset 
 ## Test efter en ændring
 
 1. Åbn spillet, og spil et par ture i det kortsæt, du har ændret.
-2. Hold musen over et par kort, og tjek beskrivelsen i boksen. Tryk på (?), og tjek kilderne.
+2. Hold musen over et par kort, og tjek beskrivelsen i boksen. Tryk på infoknappen (i) nederst i hjørnet af kortet, og tjek kilderne.
 3. Se i konsollen (F12), at der ikke står røde fejl. Linjer med `404` for `lyde/...`, `images/avatarer/...` og `images/segl...` er normale: spillet prøver at finde valgfrie filer, som ikke findes.
 4. Har du ændret et sæt, så tjek konsollen for "Kort-id findes to gange" eller "mangler id, year eller title".
 

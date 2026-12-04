@@ -3184,26 +3184,33 @@ dialog::backdrop {
   z-index: 4;
   width: 1.75em;
   height: 1.75em;
-  min-width: 18px;
-  min-height: 18px;
+  min-width: 24px;
+  min-height: 24px;
   border-radius: 50%;
   border: 1px solid #b08a4e;
-  /* samme røde læder som menuknapperne på forsiden (DEL 20) */
-  background: linear-gradient(180deg,#6a2119 0%,#5a1a14 50%,#47140f 100%);
+  background: #2b2018;
   color: #ffe6b0;
   font: 700 1.05em/1 var(--serif);
   display: grid;
   place-items: center;
   padding: 0;
-  cursor: help;
+  cursor: pointer;
   box-shadow: 0 1px 4px #000a;
   opacity: .92;
 }
 
-.pc-q:hover,
 .pc-q:focus-visible {
-  background: linear-gradient(180deg,#8a3328 0%,#6a2119 100%);
+  background: #6a3a24;
   opacity: 1;
+}
+
+.pc-q:hover {
+  background: #a32720;
+  opacity: 1;
+}
+
+@media (pointer: coarse) {
+  .pc-q { min-width: 28px; min-height: 28px; }
 }
 
 .ocards .pc-q {
