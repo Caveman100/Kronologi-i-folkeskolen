@@ -112,7 +112,8 @@ test("Gårsdagens besøgende lægges sammen, og hashes og salt slettes", async (
 test("Ingen IP-adresse eller browsertype gemmes i databasen", async () => {
   const m = nytMiljoe();
   await m.send({type: "besoeg"}, {ip: "203.0.113.77", ua: "MinHemmeligeBrowser"});
-  const alt = JSON.stringify(["taelling", "salt", "besoegende", "spil"].map(t => m.db.prepare("SELECT * FROM " + t).all()));
+  await m.send({type: "start", runde: Date.now(), tilstand: "mestring", saet: "kanon", saetNavn: "H", pladser: 1}, {ip: "203.0.113.77", ua: "MinHemmeligeBrowser"});
+  const alt = JSON.stringify(["taelling", "salt", "besoegende", "spillere", "spil"].map(t => m.db.prepare("SELECT * FROM " + t).all()));
   assert.doesNotMatch(alt, /203\.0\.113\.77|MinHemmeligeBrowser/);
 });
 
@@ -235,6 +236,31 @@ test("Besøg og spil fordeles på timer i dansk tid", async () => {
   assert.match(html, /<h2>Besøg pr\. time<\/h2>/);
   assert.ok(html.includes('<th scope="row">Kl. ' + tt(timeNu) + "-" + tt((timeNu + 1) % 24) + "</th><td>2</td>"), "besøg i denne time");
   assert.ok(html.includes('<th scope="row">Kl. ' + tt(timeForRunde) + "-" + tt((timeForRunde + 1) % 24) + "</th><td>1</td>"), "spillet i sin time");
+});
+
+test("Nye besøgende og nye spillere tælles én gang pr. person pr. dag, i deres første time", async () => {
+  const m = nytMiljoe();
+  const tt = n => String(n).padStart(2, "0");
+  const k = tt(Number(new Intl.DateTimeFormat("en-GB", {timeZone: "Europe/Copenhagen", hour: "numeric", hourCycle: "h23"}).format(Date.now())) % 24);
+  const runde = Date.now();
+  await m.send({type: "besoeg"});                      // A: ny besøgende
+  await m.send({type: "besoeg"});                      // A igen: gentaget besøg
+  await m.send({type: "besoeg"}, {ip: "9.9.9.9"});     // B: ny besøgende
+  await m.send({type: "start", runde, tilstand: "mestring", saet: "kanon", saetNavn: "H", pladser: 1});          // A: ny spiller
+  await m.send({type: "start", runde: runde - 1, tilstand: "mestring", saet: "kanon", saetNavn: "H", pladser: 1}); // A igen: ikke ny
+  const t = Object.fromEntries(m.db.prepare("SELECT hvad, antal FROM taelling").all().map(r => [r.hvad, r.antal]));
+  assert.equal(t["nybes:" + k], 2);
+  assert.equal(t["nyspil:" + k], 1);
+  assert.equal(t["time:" + k], 3);
+  const html = await m.side();
+  assert.match(html, /<h2>Nye spillere pr\. time<\/h2>/);
+  assert.ok(html.includes("<td>3</td><td>2</td><td>1</td>"), "besøg, nye besøgende og gentagne besøg i timen");
+  // Efter midnat slettes listen over dagens spillere, og samme person er ny igen.
+  m.db.exec("UPDATE besoegende SET dag = '2020-01-02'; UPDATE spillere SET dag = '2020-01-02'; UPDATE salt SET dag = '2020-01-02'");
+  await m.stats.alarm();
+  assert.equal(m.db.prepare("SELECT count(*) AS n FROM spillere").get().n, 0);
+  await m.send({type: "start", runde: runde - 2, tilstand: "mestring", saet: "kanon", saetNavn: "H", pladser: 1});
+  assert.equal(m.db.prepare("SELECT antal FROM taelling WHERE hvad = ?").get("nyspil:" + k).antal, 2);
 });
 
 test("Et kortsæt, der har skiftet navn, står én gang med det nyeste navn", async () => {

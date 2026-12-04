@@ -12,6 +12,8 @@
 //       kilde: ?kilde= fra linket, kun hvis den står i STATISTIK_KILDER (ellers "andet").
 //       Land og dansk region slår Cloudflare selv op ud fra netadressen (req.cf); kun antal gemmes.
 //       Timen (dansk tid) tælles også, som "time:19" pr. dag, til grafen "Besøg pr. time".
+//   Hver persons første hændelse i døgnet tælles som "nybes:19" (ny besøgende i den time), og
+//   første start i døgnet som "nyspil:19" (ny spiller). Kun antal gemmes; dagens hashes slettes efter midnat.
 //   {type:"skaerm", skaerm:"laer"}                      en skærm er vist (se SKAERME)
 //   {type:"start", runde, tilstand, saet, saetNavn, pladser}   et spil er startet
 //   {type:"slut", runde}                                spillet er gennemført
@@ -149,6 +151,8 @@ export class Statistik extends DurableObject {
     // Dagens salt og dagens besøgende (hash). Slettes, når døgnet er gået.
     this.sql.exec("CREATE TABLE IF NOT EXISTS salt (dag TEXT PRIMARY KEY, vaerdi TEXT)");
     this.sql.exec("CREATE TABLE IF NOT EXISTS besoegende (dag TEXT, hash TEXT, PRIMARY KEY(dag, hash))");
+    // Dagens besøgende, der har startet mindst ét spil (samme hash). Slettes også, når døgnet er gået.
+    this.sql.exec("CREATE TABLE IF NOT EXISTS spillere (dag TEXT, hash TEXT, PRIMARY KEY(dag, hash))");
     // Ét spil pr. række. slut = 1, når spillet er gennemført.
     this.sql.exec("CREATE TABLE IF NOT EXISTS spil (runde TEXT PRIMARY KEY, dag TEXT, tilstand TEXT, saet TEXT, saet_navn TEXT, pladser INTEGER, slut INTEGER DEFAULT 0)");
     this.sql.exec("CREATE INDEX IF NOT EXISTS spil_dag ON spil(dag)");
@@ -159,6 +163,7 @@ export class Statistik extends DurableObject {
     this.sql.exec("INSERT INTO taelling SELECT dag, 'unikke', count(*) FROM besoegende WHERE dag < ? GROUP BY dag " +
       "ON CONFLICT(dag, hvad) DO UPDATE SET antal = antal + excluded.antal", idag);
     this.sql.exec("DELETE FROM besoegende WHERE dag < ?", idag);
+    this.sql.exec("DELETE FROM spillere WHERE dag < ?", idag);
     this.sql.exec("DELETE FROM salt WHERE dag < ?", idag);
     // Slut-hændelser, hvis start aldrig kom frem, slettes efter to døgn.
     this.sql.exec("DELETE FROM spil WHERE tilstand IS NULL AND dag < ?", new Date(Date.parse(idag) - 86400000).toISOString().slice(0, 10));
@@ -210,11 +215,21 @@ export class Statistik extends DurableObject {
     }
     const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(salt + "|" + e.ip + "|" + e.ua));
     const hash = btoa(String.fromCharCode(...new Uint8Array(digest)));
-    this.sql.exec("INSERT OR IGNORE INTO besoegende VALUES (?, ?)", idag, hash);
+    const timeNu = toCifre(time(Date.now()));
+    // Første hændelse fra denne person i dag: tæl en ny besøgende i denne time.
+    if (!this.sql.exec("SELECT 1 FROM besoegende WHERE dag = ? AND hash = ?", idag, hash).toArray().length) {
+      this.sql.exec("INSERT INTO besoegende VALUES (?, ?)", idag, hash);
+      this.taelOp(idag, "nybes:" + timeNu);
+    }
+    // Første spil fra denne person i dag: tæl en ny spiller i denne time.
+    if (e.type === "start" && !this.sql.exec("SELECT 1 FROM spillere WHERE dag = ? AND hash = ?", idag, hash).toArray().length) {
+      this.sql.exec("INSERT INTO spillere VALUES (?, ?)", idag, hash);
+      this.taelOp(idag, "nyspil:" + timeNu);
+    }
 
     if (e.type === "besoeg") {
       this.taelOp(idag, "besoeg");
-      this.taelOp(idag, "time:" + toCifre(time(Date.now()))); // kun timen, fx "time:19"
+      this.taelOp(idag, "time:" + timeNu); // kun timen, fx "time:19"
       this.taelOp(idag, "land:" + (e.land || "XX"));
       if (e.land === "DK") this.taelOp(idag, "region:" + (e.region || "?"));
       this.taelOpBegraenset(idag, "henv:", e.henvisning || "-"); // "-" = direkte eller ukendt
@@ -291,7 +306,12 @@ export class Statistik extends DurableObject {
 
     // Besøg og spil fordelt på timer i døgnet (dansk tid). Spillenes time regnes ud fra rundens id,
     // som er tidspunktet, hvor kortene blev givet; besøgenes time tælles fra december 2026.
-    const timer = Array.from({length: 24}, (_, t) => ({t, besoeg: taellinger["time:" + toCifre(t)] || 0, startet: 0}));
+    // Nye besøgende/spillere: hver person én gang pr. dag, i den time de første gang kom/startede et spil.
+    // Gentagne besøg = alle besøg i timen minus de nye (aldrig under 0).
+    const timer = Array.from({length: 24}, (_, t) => {
+      const k = toCifre(t), besoeg = taellinger["time:" + k] || 0, nye = taellinger["nybes:" + k] || 0;
+      return {t, besoeg, nye, gentagne: Math.max(0, besoeg - nye), nyeSpillere: taellinger["nyspil:" + k] || 0, startet: 0};
+    });
     for (const r of q("SELECT runde FROM spil WHERE tilstand IS NOT NULL AND dag BETWEEN ? AND ?", fra, idag)) timer[time(Number(r.runde))].startet++;
     const timeRaekker = timer.map(r => ({...r, etiket: toCifre(r.t), tip: "Kl. " + toCifre(r.t) + "-" + toCifre((r.t + 1) % 24)}));
 
@@ -316,6 +336,7 @@ export class Statistik extends DurableObject {
     const fraGraf = (hoved, rr) => lilleGraf(rr) + visTal([hoved, "Besøg"], rr.slice(0, 30).map(r => [r.navn, tal(r.n)]));
 
     const spilSerier = [{navn: "Gennemført", noegle: "slut", farve: GROEN}, {navn: "Opgivet", noegle: "opgivet", farve: ORANGE}];
+    const besoegSerier = [{navn: "Nye besøgende", noegle: "nye", farve: GROEN}, {navn: "Gentagne besøg", noegle: "gentagne", farve: ORANGE}];
     const medOpgivet = r => ({...r, opgivet: opgivet(r)});
 
     const nav = Object.entries(PERIODER).map(([v, navn]) => "<a " + (v === periode ? 'aria-current="page" ' : "") + 'href="?periode=' + v + '">' + navn + "</a>").join(" ");
@@ -350,10 +371,13 @@ ${visTal(["Skærm", "Visninger"], skaermRaekker.map(r => [r.navn, tal(r.n)]))}</
 ${soejler(ugedag.map(r => ({...r, etiket: r.navn.slice(0, 3), tip: r.navn})), [{navn: "Startede spil", noegle: "startet", farve: GROEN}], "spil", true, 380)}
 ${visTal(["Ugedag", "Startede spil"], ugedag.map(r => [r.navn, tal(r.startet)]))}</div></div>
 
-<p class="note">Klokkeslæt er dansk tid. Spil har klokkeslæt fra starten; besøg tælles pr. time fra december 2026.</p>
-<div class="to"><div><h2>Besøg pr. time</h2>
-${soejler(timeRaekker, [{navn: "Besøg", noegle: "besoeg", farve: GROEN}], "besøg", false, 380)}
-${visTal(["Klokkeslæt", "Besøg"], timeRaekker.map(r => [r.tip, tal(r.besoeg)]))}</div>
+<p class="note">Klokkeslæt er dansk tid. Spil har klokkeslæt fra starten; besøg tælles pr. time fra december 2026. Nye besøgende og nye spillere: hver person tælles én gang pr. dag, i den time de første gang åbner spillet eller starter et spil (tælles fra december 2026).</p>
+<div class="to"><div><h2>Besøg pr. time</h2>${forklaring(besoegSerier)}
+${soejler(timeRaekker, besoegSerier, "besøg", false, 380)}
+${visTal(["Klokkeslæt", "Besøg", "Nye besøgende", "Gentagne besøg"], timeRaekker.map(r => [r.tip, tal(r.besoeg), tal(r.nye), tal(r.gentagne)]))}</div>
+<div><h2>Nye spillere pr. time</h2>
+${soejler(timeRaekker, [{navn: "Nye spillere", noegle: "nyeSpillere", farve: GROEN}], "nye spillere", false, 380)}
+${visTal(["Klokkeslæt", "Nye spillere"], timeRaekker.map(r => [r.tip, tal(r.nyeSpillere)]))}</div>
 <div><h2>Spil pr. time</h2>
 ${soejler(timeRaekker, [{navn: "Startede spil", noegle: "startet", farve: GROEN}], "spil", false, 380)}
 ${visTal(["Klokkeslæt", "Startede spil"], timeRaekker.map(r => [r.tip, tal(r.startet)]))}</div></div>
