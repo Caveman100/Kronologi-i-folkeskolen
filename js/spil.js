@@ -484,7 +484,7 @@ document.addEventListener('pointermove',e=>{
   d.x=e.clientX;d.y=e.clientY;const dx=d.x-d.x0,dy=d.y-d.y0;
   if(!d.moving&&Math.hypot(dx,dy)<5)return;
   // Med en finger er et swipe til siden rulning af hånden (browseren tager over), ikke et træk
-  if(!d.moving&&e.pointerType==='touch'&&Math.abs(dx)>Math.abs(dy))return;
+  if(!d.moving&&e.pointerType==='touch'&&Math.abs(dx)>Math.abs(dy)&&d.card.closest('.myhand.kan-rulle'))return;
   if(!d.moving){d.moving=true;document.body.classList.add('dragging');moveHeld();}
   d.card.style.setProperty('--lift-x',(d.left+dx)+'px');d.card.style.setProperty('--lift-y',(d.top+dy)+'px');e.preventDefault();
 },{passive:false});
@@ -669,11 +669,13 @@ function fitBoard(){
     return last.top<b.bottom&&last.right>b.left-8;
   };
   for(let i=0;ow&&opps&&i<30&&ow>44&&crowded();i++){ow=Math.max(44,ow*.95);set()}
-  /* bliver tidslinjens kort skåret over, krympes alle kort i samme forhold */
+  /* bliver tidslinjens kort skåret over, krympes alle kort i samme forhold
+     (håndkortene dog aldrig under --hw-min; sættes i css/spil.css, standard 80px) */
+  const hwMin=parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--hw-min"))||80;
   for(let i=0;i<30;i++){
     const clip=tc().getBoundingClientRect().bottom-(sc.getBoundingClientRect().bottom-parseFloat(getComputedStyle(sc).paddingBottom)+1);
     if(clip<=0)break;
-    tw=Math.max(70,tw*.96);hw=Math.max(80,hw*.96);if(ow)ow=Math.max(44,ow*.96);
+    tw=Math.max(70,tw*.96);hw=Math.max(hwMin,hw*.96);if(ow)ow=Math.max(44,ow*.96);
     set();
   }
   /* op til 3 kort på hånden skal kunne ses helt uden at rulle (fx på en telefon på højkant) */
@@ -688,7 +690,12 @@ function fitBoard(){
   const free=()=>zone.clientHeight-(head?head.offsetHeight:0)-sc.offsetHeight;
   while(free()<0&&tw>70){tw*=.97;st.setProperty("--tw",tw+"px")}
   ne(document);
+  haandRulning();
 }
+/* Hånden kan rulles (swipe til siden), kun når der er flere kort, end der er plads til; se css/spil.css */
+function haandRulning(){const h=u("#myhand");if(h)h.classList.toggle("kan-rulle",h.scrollWidth>h.clientWidth+1)}
+new MutationObserver(haandRulning).observe(u("#myhand"),{childList:true});
+window.addEventListener("resize",haandRulning);
 let fitT;function refit(){clearTimeout(fitT);fitT=setTimeout(fitBoard,120)}
 window.addEventListener("resize",refit);
 document.fonts&&document.fonts.ready.then(refit);

@@ -2359,9 +2359,15 @@ body.solo-mode .pc .by {
   visibility: hidden;
 }
 
-/* Swipe til siden ruller hånden; træk op/ned flytter kortet (js/spil.js, pointermove) */
-.myhand .pc {
+/* Kortene på hånden kan trækkes i alle retninger. Er der flere kort, end der
+   er plads til (klassen kan-rulle, sat i js/spil.js), ruller et swipe til
+   siden hånden, og træk op/ned flytter kortet. */
+.myhand.kan-rulle .pc {
   touch-action: pan-x;
+}
+
+.myhand .pc {
+  touch-action: none;
   user-select: none;
 }
 
@@ -4594,7 +4600,9 @@ body:has(#scr-game.show) .menu-knapper {
   cursor: pointer;
 }
 
-@media (orientation: portrait) and (hover: none) and (pointer: coarse) {
+/* Kun i den installerede app (uden browserbjælke); i browseren bliver skærmen for lav på tværs */
+@media (orientation: portrait) and (hover: none) and (pointer: coarse) and (display-mode: fullscreen),
+       (orientation: portrait) and (hover: none) and (pointer: coarse) and (display-mode: standalone) {
   .vend-hint {
     display: flex;
   }
@@ -4621,5 +4629,119 @@ body:has(#scr-game.show) .menu-knapper {
   #scr-game #myhand {
     padding-left: 2px;
     padding-right: 7px;
+  }
+}
+
+/* ========================================================================
+   DEL 35 · TELEFON PÅ TVÆRS
+   Telefoner, der ligger ned, har kun ca. 330–420 px i højden. Der er
+   ingen topbjælke: pointtavlen og knapperne står i en smal række over
+   tidslinjen (ligesom på pc), og rammen slutter lige over og under
+   kortene. Uret står nederst til højre. Kortenes størrelse
+   regnes ud i fitBoard (js/spil.js).
+   ======================================================================== */
+
+/* Registreret som længde, så fitBoard (js/spil.js) kan læse den i px */
+@property --hw-min {
+  syntax: "<length>";
+  inherits: true;
+  initial-value: 80px;
+}
+
+@media (orientation: landscape) and (max-height: 500px) and (hover: none) and (pointer: coarse) {
+  /* Kortene i midten (tidslinjen) større end kortene på hånden; fitBoard krymper dem, hvis der ikke er plads */
+  :root {
+    --tw: calc(clamp(80px,40vh,150px) * var(--skala-tidslinje,1));
+    --hw: calc(clamp(80px,30vh,140px) * var(--skala-egne,1));
+    /* Håndkortene krympes ikke under dette; det er kortene i midten, der giver plads */
+    --hw-min: clamp(92px, 26.5vh, 120px);
+  }
+
+  /* (i)-knappen ud over kortets højre kant, så den ikke dækker årstallet (forneden ville den blive skåret af) */
+  #scr-game .pc-q {
+    min-width: 24px;
+    min-height: 24px;
+    width: 24px;
+    height: 24px;
+    right: -12px;
+    bottom: 3px;
+    font-size: .8rem;
+  }
+
+  /* ... og over pladsen ved siden af kortet (.slot har z-index 2), så den kan trykkes på */
+  #scr-game #timeline .pc {
+    z-index: 3;
+  }
+
+  /* Pointtavlen: øverst til venstre over rammen (transform, så placeringen ikke skaleres med) */
+  #scr-game #quiz-live {
+    top: 4px;
+    left: 8px;
+    transform: scale(.7);
+    transform-origin: left top;
+  }
+
+  /* Knapperne: øverst til højre over rammen */
+  #scr-game .topbar {
+    position: fixed;
+    top: 4px;
+    right: 8px;
+    left: auto;
+    z-index: 20;
+    padding: 0;
+    transform: scale(.75);
+    transform-origin: right top;
+  }
+
+  /* Ingen "TIDSLINJEN"/hjælpetekst: rammen slutter lige over og under kortene */
+  #scr-game .tl-head {
+    display: none;
+  }
+
+  /* "Forside" kun som ⌂, så knapperne fylder mindre */
+  #scr-game #btn-quit .ql {
+    display: none;
+  }
+
+  /* Rækken til modspillernes kort fylder ellers højde, også når den er tom (solospil) */
+  #scr-game #opps:not(:has(.pc)) {
+    display: none;
+  }
+
+  #scr-game .tl-zone,
+  #scr-game #opps[hidden] ~ .tl-zone,
+  #scr-game #opps ~ .tl-zone {
+    /* plads øverst til pointtavlen og knapperne, ligesom på pc */
+    margin: 44px 4px 2px !important;
+    border-width: 6px !important;
+  }
+
+  #scr-game .tl-scroll {
+    padding: 2px 0 4px !important;
+  }
+
+  /* Hånden i midten, fri af uret (højre) */
+  #scr-game .my-zone {
+    padding: 2px 92px 4px;
+  }
+
+  #scr-game #myhand {
+    padding-top: 4px !important;
+    padding-bottom: 4px;
+  }
+
+  /* Uret i nederste højre hjørne (ellers står det i en ekstra række over hånden på smalle skærme) */
+  #scr-game #quiz-time {
+    position: fixed;
+    right: 8px;
+    bottom: 6px;
+    margin: 0;
+    padding: 2px 10px;
+    font-size: .9rem;
+  }
+
+  /* "Tilbage til fuld skærm" øverst på tidslinjen */
+  .spil-beskeder {
+    top: 52px;
   }
 }
