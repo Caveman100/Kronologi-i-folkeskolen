@@ -2690,7 +2690,8 @@ body.solo-mode .pc .by {
 .result-pop,
 #year-dialog,
 #wiki-credits,
-#quit-dialog {
+#quit-dialog,
+#app-dialog {
   background: var(--vellum) !important;
   color: #382719 !important;
   --text: #382719;
@@ -2709,6 +2710,7 @@ body.solo-mode .pc .by {
 .rules h2,
 #wiki-credits h2,
 #quit-dialog h2,
+#app-dialog h2,
 .end-box h2,
 .turn-box .t2 {
   font: 400 clamp(1.6rem,3vw,2.3rem)/1.1 var(--fell);
@@ -2879,14 +2881,27 @@ dialog::backdrop {
 }
 
 #year-dialog,
-#quit-dialog {
+#quit-dialog,
+#app-dialog {
   margin: auto;
   padding: 22px;
   max-width: min(92vw,30rem);
 }
 
-#quit-dialog p {
+#quit-dialog p,
+#app-dialog p {
   margin: .7em 0 1.2em;
+}
+
+/* Trinene i vejledningen til at installere appen på iPhone */
+#app-dialog ol {
+  margin: .9em 0 0;
+  padding-left: 1.4em;
+  list-style: decimal;
+}
+
+#app-dialog li {
+  margin: .35em 0;
 }
 
 .result-pop .verdict {
@@ -3745,6 +3760,7 @@ body.discarding #myhand {
 
 #info-dialog,
 #quit-dialog,
+#app-dialog,
 #deck-menu,
 #year-dialog,
 #wiki-credits,

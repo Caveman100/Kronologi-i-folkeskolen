@@ -5,7 +5,9 @@
 (function () {
   var knapper = document.querySelectorAll(".fuldskaerm-knap");
   var rod = document.documentElement;
-  var kanFuldskaerm = !!(document.fullscreenEnabled || document.webkitFullscreenEnabled);
+  // Installeret som app (fra manifest.webmanifest) er spillet allerede i fuld skærm, så knappen er overflødig
+  var somApp = matchMedia("(display-mode: fullscreen), (display-mode: standalone)").matches || navigator.standalone === true;
+  var kanFuldskaerm = !somApp && !!(document.fullscreenEnabled || document.webkitFullscreenEnabled);
 
   if (!kanFuldskaerm) {
     knapper.forEach(function (k) { k.hidden = true; });
