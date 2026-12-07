@@ -4539,3 +4539,22 @@ body:has(#scr-game.show) .menu-knapper {
     grid-template-columns: 1fr 1fr;
   }
 }
+
+/* ========================================================================
+   DEL 33 · "TILBAGE TIL FULD SKÆRM"
+   Knappen øverst i spillet, når telefonen har forladt fuld skærm af sig
+   selv (fx ved et tilbage-swipe). Styres af js/fuldskaerm.js.
+   ======================================================================== */
+
+#btn-fuld-igen {
+  position: fixed;
+  top: calc(max(12px, env(safe-area-inset-top)) + 64px);
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 60;
+  white-space: nowrap;
+}
+
+#btn-fuld-igen[hidden] {
+  display: none !important;
+}
