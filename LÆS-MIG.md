@@ -38,7 +38,7 @@ js/
   resultat-boks.js      Sætter boksen "Rigtigt!"/"Forkert plads" lige over tidslinjens kort
   quiz.js               Quiz-menuerne, quizsiden, Se tidslinjen og de gemte scorer
   fuldskaerm.js         Fuldskærm-knappen i menuerne og i spillet
-  escape-tilbage.js     Esc eller klik i det mørke går ét trin tilbage i menuerne
+  escape-tilbage.js     Esc eller klik i det mørke går ét trin tilbage i menuerne og lukker (i)- og Kilder-boksen
   orddeling.js          Deler lange ord i korttitlerne med bindestreg (fx Ertebøllekul-turen)
   statistik.js          Sender anonym spilstatistik til relayen (se relay/README.md)
 sets/*.js               ★ Kortsættene: ét sæt pr. fil
@@ -149,7 +149,7 @@ registerSet({
 ```
 
 - **Ankerkortet** er et kort fra et *andet* sæt (her Classic), som ligger på tidslinjen fra start. Det må ikke være et af emnets egne kort, for så ville det aldrig blive spurgt. Vælg et kendt kort, der ligger inde i delens periode.
-- Den store quiz får delenes ankre samlet (`ankre: ["jesus", "napoleon", "maanen"]` i `sets/kanon.js`), så alle 30 kort bliver spurgt.
+- Den store quiz får delenes ankre samlet (`ankre: ["jesus", "stavnsbaand-indfoeres", "maanen"]` i `sets/kanon.js`), så alle 30 kort bliver spurgt.
 - Ankre bruges kun i Quiz. I Duel og online spil bruges de almindelige `startCards`.
 - Delenes `<script>`-linjer står i `index.html` lige *før* det store sæt, så delene kommer først i Quiz.
 - Delt indtil videre: Historiekanon (3 dele), Danmarks perioder (3 dele) og Den kolde krig (2 dele, `sets/koldkrig-del1.js` og `-del2.js`).

@@ -44,4 +44,27 @@
     var knap = skaerm.querySelector(".back");
     if (knap && !knap.hidden && !knap.disabled) knap.click();
   });
+
+  /* Klik på det mørke uden for kortets info-boks (i) eller "Kilder"-boksen
+     lukker boksen, ligesom Esc. Klikket på det mørke rammer selve <dialog>,
+     så vi tjekker, at både tryk og slip lå uden for boksens kant.
+     Gælder ikke "Vælg kortsæt" og årstalsboksen, hvor et fejlklik ville
+     afbryde et valg. */
+  var lukVedKlik = ["info-dialog", "wiki-credits"];
+  function udenforBoksen(dialog, x, y) {
+    var r = dialog.getBoundingClientRect();
+    return x < r.left || x > r.right || y < r.top || y > r.bottom;
+  }
+  var dialogStart = null;
+  document.addEventListener("pointerdown", function (e) {
+    dialogStart = e.target.tagName === "DIALOG" && udenforBoksen(e.target, e.clientX, e.clientY) ? e.target : null;
+  }, true);
+  document.addEventListener("click", function (e) {
+    var dialog = e.target;
+    var start = dialogStart;
+    dialogStart = null;
+    if (e.button !== 0 || dialog !== start || !dialog.open) return;
+    if (lukVedKlik.indexOf(dialog.id) === -1) return;
+    if (udenforBoksen(dialog, e.clientX, e.clientY)) dialog.close();
+  });
 })();
