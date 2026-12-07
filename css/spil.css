@@ -3137,7 +3137,7 @@ dialog::backdrop {
 #scr-game .pc.raised:popover-open {
   transform: none !important;
   box-shadow: 0 0 0 2px #f3d27e,0 6px 14px #0009;
-  will-change: left,top;
+  will-change: translate;
 }
 
 .myhand .pc.held {

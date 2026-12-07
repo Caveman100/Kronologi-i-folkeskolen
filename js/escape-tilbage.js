@@ -1,7 +1,8 @@
 /* Esc går ét trin tilbage.
    I menuerne trykker Esc på "← Tilbage"-knappen (class="back") på den skærm,
    der vises, fx Historiekanon - del 1 → Mester kronologien → forsiden.
-   I spillet gør Esc det samme som knappen "Forside" (spørger "Til forsiden?").
+   I spillet spørger Esc "Forlad spillebordet?" og går så ét trin op (fra en
+   quiz til quizsiden); hjem-knappen går helt til forsiden.
    Er en dialog, reglerne, en infoboks eller et kortbytte i gang, lukker Esc
    kun det (det klarer browseren og js/spil.js / js/kort-info.js selv). */
 (function () {
@@ -16,9 +17,13 @@
     var skaerm = document.querySelector(".screen.show");
     if (!skaerm || skaerm.id === "scr-home") return;
 
-    var knap = skaerm.id === "scr-game"
-      ? document.getElementById("btn-quit")
-      : skaerm.querySelector(".back");
+    // I spillet: spørg "Forlad spillebordet?" og gå ét trin op (fra en quiz: til quizsiden).
+    // Hjem-knappen selv går helt til forsiden.
+    if (skaerm.id === "scr-game") {
+      if (window.EpokeGame && window.EpokeGame.forlad) { e.preventDefault(); window.EpokeGame.forlad(); }
+      return;
+    }
+    var knap = skaerm.querySelector(".back");
     if (knap && !knap.hidden && !knap.disabled) {
       e.preventDefault();
       knap.click();
