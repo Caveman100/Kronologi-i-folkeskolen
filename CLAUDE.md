@@ -37,7 +37,7 @@ To add a set: `sets/<id>.js` + `images/<id>/` + a `<script>` line in `index.html
 
 ## Content rules for cards
 
-**The Jul set is exempt and off-limits.** Don't change anything in `sets/jul.js`, `images/jul/`, its music or credits unless the user explicitly asks for that specific change.
+**The Jul set is exempt and off-limits.** Since 2026-12-07 it is kept only locally (in `.gitignore`, not loaded by `index.html`). Don't change anything in `sets/jul.js`, `images/jul/`, its music or credits unless the user explicitly asks for that specific change.
 
 - **Open licences only** (public domain, CC0, CC BY, CC BY-SA) for images, music and copied text. Cited sources must be free to open; a login every Danish pupil has (UNI-Login, library login, e.g. Faktalink) is fine, a paid login is not.
 - **A source for everything**, shown in each card's `tip`. Linked sources leave the URL out of the reference text.

@@ -122,7 +122,7 @@ Alle felter og reglerne for kilder står i `CLAUDE.md`.
 
 Forsiden har knapperne **Quiz**, **Indstillinger**, **Duel** (2 spillere på samme skærm), **Opret online spil** og **Deltag med kode**. Øverst i Quiz står spillerens samlede fremgang.
 
-Under `aktiveKortsaet` i `indstillinger.js` kan hvert sæt slås til med `true` eller skjules med `false`. Det gælder både Quiz og **Vælg kortsæt**. Når Jul er aktivt, kan spilleren også slå det til og fra under **Indstillinger** på forsiden. Browseren husker spillerens valg, og standarden står under `valgfrieKortsaet`.
+Under `aktiveKortsaet` i `indstillinger.js` kan hvert sæt slås til med `true` eller skjules med `false`. Det gælder både Quiz og **Vælg kortsæt**. Sæt, der står under `valgfrieKortsaet`, kan spilleren også slå til og fra under **Indstillinger** på forsiden; browseren husker valget. Julesættet (`sets/jul.js`, `images/jul/`, `music/jingle-bells-calm.mp3`) ligger kun lokalt og er ikke i git eller på nettet.
 
 I **Duel** vælger du først **Alinea** og derefter **7. klasse**, **8. klasse** eller **9. klasse**.
 

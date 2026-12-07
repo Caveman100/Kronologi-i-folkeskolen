@@ -6,3 +6,8 @@
 images/epoke-ikon-180.png
 images/epoke-ikon-*-2508.png
 *.docx
+
+# Julesættet: bruges ikke, ligger kun lokalt
+sets/jul.js
+images/jul/
+music/jingle-bells-calm.mp3

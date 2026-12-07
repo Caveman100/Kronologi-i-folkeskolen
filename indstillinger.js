@@ -115,7 +115,6 @@ window.EPOKE_INDSTILLINGER = {
     "koldkrig-del1": true,   // Den kolde krig, del 1 (kun Quiz)
     "koldkrig-del2": true,   // Den kolde krig, del 2 (kun Quiz)
     koldkrig: true,          // Hele Den kolde krig
-    jul: false,              // Jul
     total: false,           // Total
     art: false,             // Art
   },
@@ -123,13 +122,13 @@ window.EPOKE_INDSTILLINGER = {
   // Kortsæt, der kan slås til og fra under "Indstillinger" på forsiden.
   // true = vist fra start, false = skjult fra start. Når en spiller slår et
   // sæt til eller fra, husker browseren valget, og det går forud for tallet her.
-  // Sættets fil skal også stå i index.html (jul.js gør).
-  valgfrieKortsaet: { jul: false },
+  // Sættets fil skal også stå i index.html. (Julesættet lå her før; det ligger nu kun lokalt.)
+  valgfrieKortsaet: {},
 
   // Kortene på tidslinjen fra start trækkes tilfældigt for hvert spil (lige så
   // mange som startCards i sætfilen, spredt over hele perioden). Sæt i denne
   // liste bruger i stedet altid de faste startCards fra sætfilen.
-  fasteStartkort: ["jul"],
+  fasteStartkort: [],
 
   /* ----- Lyd ----- */
 
