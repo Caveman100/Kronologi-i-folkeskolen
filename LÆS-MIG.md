@@ -22,7 +22,7 @@ Browseren læser `index.html`, som henter CSS- og JavaScript-filerne i en bestem
 ```
 index.html              Sidens opbygning (HTML). Henter alle de andre filer.
 indstillinger.js        ★ Tider, antal kort, lydstyrke, online-adresse
-manifest.webmanifest    Gør spillet til en app, der kan installeres (navn, fuld skærm, farver, ikoner)
+manifest.webmanifest    Gør spillet til en app, der kan installeres (navn, fuld skærm, farver, ikoner; related_applications skal pege på den rigtige adresse)
 css/
   indstillinger.css     ★ Farver, skrifttyper, billeder, kortstørrelser
   spil.css              Resten af designet, delt op i 23 afsnit
@@ -39,7 +39,7 @@ js/
   resultat-boks.js      Sætter boksen "Rigtigt!"/"Forkert plads" lige over tidslinjens kort
   quiz.js               Quiz-menuerne, quizsiden, Se tidslinjen og de gemte scorer
   fuldskaerm.js         Fuldskærm-knappen i menuerne og i spillet (skjult, når spillet er installeret som app)
-  installer-app.js      Knappen "Installer som app" på forsiden (kun telefoner/tablets på workers.dev) og iPhone-vejledningen
+  installer-app.js      Knappen "Installer som app" på forsiden (kun telefoner/tablets på workers.dev) og vejledningen til iPhone og Android
   escape-tilbage.js     Esc eller klik i det mørke går ét trin tilbage i menuerne og lukker (i)- og Kilder-boksen.
                         Telefonens tilbage-swipe gør det samme (koden står i spil.js efter leaveTable)
   orddeling.js          Deler lange ord i korttitlerne med bindestreg (fx Ertebøllekul-turen)

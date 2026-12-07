@@ -236,13 +236,18 @@
 <h2 id="quit-heading">Forlad spillebordet?</h2><p id="quit-detail"></p>
 <button class="btn" value="stay" autofocus>Spil videre</button>
 <button class="btn gold" value="leave">Forlad spillet</button></form></dialog>
-<!-- Vejledning til at installere spillet som app på iPhone/iPad (js/installer-app.js) -->
+<!-- Vejledning til at installere spillet som app: iPhone/iPad og Android (js/installer-app.js viser den rigtige liste) -->
 <dialog id="app-dialog" aria-labelledby="app-heading"><form method="dialog">
 <h2 id="app-heading">Installer Før eller efter?</h2>
-<ol class="app-trin">
-<li>Tryk på <b>Del</b> (firkanten med pilen op) nederst i Safari.</li>
+<ol class="app-trin" id="app-trin-ios">
+<li>Tryk på <b>Del</b> (firkanten med pilen op). I Safari sidder den nederst, i andre browsere ved adresselinjen.</li>
 <li>Vælg <b>Føj til hjemmeskærm</b>.</li>
 <li>Tryk <b>Tilføj</b>.</li>
+</ol>
+<ol class="app-trin" id="app-trin-android" hidden>
+<li>Åbn browserens menu (<b>⋮</b>, <b>⋯</b> eller <b>≡</b>).</li>
+<li>Vælg <b>Installer app</b> eller <b>Føj til startskærm</b>.</li>
+<li>Bekræft med <b>Installer</b> eller <b>Tilføj</b>.</li>
 </ol>
 <p>Så åbner spillet som en app uden adresselinje.</p>
 <button class="btn gold" value="ok" autofocus>OK</button></form></dialog>
