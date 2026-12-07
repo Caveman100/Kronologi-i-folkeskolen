@@ -148,7 +148,8 @@ registerSet({
 });
 ```
 
-- **Ankerkortet** er et kort fra et *andet* sæt (her Classic), som ligger på tidslinjen fra start. Det må ikke være et af emnets egne kort, for så ville det aldrig blive spurgt. Vælg et kendt kort, der ligger inde i delens periode.
+- **Ankerkortet** er et kort fra et *andet* sæt, som ligger på tidslinjen fra start. Det må ikke være et af emnets egne kort, for så ville det aldrig blive spurgt. Vælg et kort, der ligger i et stort hul mellem delens kort, så det deler tidslinjen tydeligt.
+- **Sættet Ankerkort** (`sets/anker.js`, billeder i `images/anker/`) er en del af grundsættet. Her ligger ankerkort, der ikke hører til Historiekanon, Danmarks perioder eller Den kolde krig: indtil videre *Stavnsbåndet indføres* (Historiekanon del 2) og *Anden Verdenskrig begynder* (Den kolde krig del 1). Sættet vises ikke i menuerne (`menu: false`), og kortene har ingen etiket nederst (`label: ""`). Andre sæt kan genbruge kortene med `reuse` (Classic, Alinea 7 og Alinea 8 gør det).
 - Den store quiz får delenes ankre samlet (`ankre: ["jesus", "stavnsbaand-indfoeres", "maanen"]` i `sets/kanon.js`), så alle 30 kort bliver spurgt.
 - Ankre bruges kun i Quiz. I Duel og online spil bruges de almindelige `startCards`.
 - Delenes `<script>`-linjer står i `index.html` lige *før* det store sæt, så delene kommer først i Quiz.

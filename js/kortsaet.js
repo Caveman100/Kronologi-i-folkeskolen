@@ -30,7 +30,9 @@ window.TimelineSets = (function () {
     def.images = def.images || ("images/" + def.id + "/");
     def.cards.forEach(function (card) {
       if (!card.id || card.year == null || !card.title) { console.error("Kort i sættet " + def.id + " mangler id, year eller title", card); return; }
-      card.set = card.label || def.name;          // teksten nederst på kortet
+      // Teksten nederst på kortet: kortets label, ellers sættets label, ellers sættets navn.
+      // label: "" (tom tekst) giver et kort helt uden etiket (bruges af sets/anker.js).
+      card.set = card.label != null ? card.label : (def.label != null ? def.label : def.name);
       if (card.era == null) card.era = def.name;  // bestemmer kortets farver
       if (card.desc == null) card.desc = "";
       if (card.tip == null) card.tip = "";
