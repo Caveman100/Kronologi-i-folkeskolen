@@ -391,6 +391,8 @@ function updateYearButton(){
  }
  const yearDialog=u("#year-dialog");
  u("#year-open").onclick=()=>{u("#year-input").value=H.guess;u("#year-era").selectedIndex=H.bc?1:0;yearDialog.returnValue="";yearDialog.showModal();u("#year-input").focus();};
+ // Minus foran tallet betyder f.Kr.: "-27" bliver til 27 f.Kr.
+ u("#year-input").oninput=e=>{const i=e.target;if(i.value.includes("-")){i.value=i.value.replace(/-/g,"");u("#year-era").selectedIndex=1;}};
  yearDialog.onclose=()=>{if(yearDialog.returnValue==="save")H={guess:u("#year-input").value,bc:!!u("#year-era").selectedIndex};else if(yearDialog.returnValue==="clear")H={guess:"",bc:false};updateYearButton();};
  
 /* ========================================================================
@@ -694,7 +696,7 @@ window.addEventListener("click",e=>{const g=e.target.closest&&e.target.closest("
   const b=e.target.closest(".bc");if(b){b.textContent=b.textContent==="e.Kr."?"f.Kr.":"e.Kr.";if(g.classList.contains("saved"))saveGuess(g)}},true);
 document.addEventListener("keydown",e=>{const g=e.target.closest&&e.target.closest(".pc-guess");if(!g)return;e.stopPropagation();
   if(e.key==="Enter"){e.preventDefault();saveGuess(g);e.target.blur()}},true);
-document.addEventListener("input",e=>{const g=e.target.closest&&e.target.closest(".pc-guess");if(!g)return;const t=e.target;const c=t.value.replace(/\D/g,"").slice(0,5);if(c!==t.value)t.value=c;g.classList.remove("saved")});
+document.addEventListener("input",e=>{const g=e.target.closest&&e.target.closest(".pc-guess");if(!g)return;const t=e.target;if(t.value.includes("-"))g.querySelector(".bc").textContent="f.Kr."; /* minus foran tallet = f.Kr. */const c=t.value.replace(/\D/g,"").slice(0,5);if(c!==t.value)t.value=c;g.classList.remove("saved")});
 /* gættet hører kun til det kort, det blev skrevet på */
 const actBase=B;B=function(t){if(t&&t.a==="place"){const cid=t.id||(k&&k.ui.sel);if(H.id&&cid!==H.id)t={...t,guess:null};else if(H.id&&cid===H.id&&H.guess!=="")t={...t,guess:Number(H.guess)*(H.bc?-1:1)}}return actBase(t)};
 const renderBase=I;I=function(){renderBase();try{syncCards()}catch(e){}};
