@@ -104,10 +104,6 @@ window.EPOKE_INDSTILLINGER = {
     "kanon-del2": true,      // Historiekanon, del 2 (kun Quiz)
     "kanon-del3": true,      // Historiekanon, del 3 (kun Quiz)
     kanon: true,             // Hele Historiekanon
-    classic: false,           // Historie
-    klasse7: false,           // Alinea 7. klasse
-    klasse8: false,           // Alinea 8. klasse
-    klasse9: false,           // Alinea 9. klasse
     "tidsaldre-del1": true,  // Danmarks perioder, del 1 (kun Quiz)
     "tidsaldre-del2": true,  // Danmarks perioder, del 2 (kun Quiz)
     "tidsaldre-del3": true,  // Danmarks perioder, del 3 (kun Quiz)
@@ -115,14 +111,12 @@ window.EPOKE_INDSTILLINGER = {
     "koldkrig-del1": true,   // Den kolde krig, del 1 (kun Quiz)
     "koldkrig-del2": true,   // Den kolde krig, del 2 (kun Quiz)
     koldkrig: true,          // Hele Den kolde krig
-    total: false,           // Total
-    art: false,             // Art
   },
 
   // Kortsæt, der kan slås til og fra under "Indstillinger" på forsiden.
   // true = vist fra start, false = skjult fra start. Når en spiller slår et
   // sæt til eller fra, husker browseren valget, og det går forud for tallet her.
-  // Sættets fil skal også stå i index.html. (Julesættet lå her før; det ligger nu kun lokalt.)
+  // Sættets fil skal også stå i index.html. (Ubrugte sæt som Jul ligger i mappen not_in_use_files ved siden af projektet.)
   valgfrieKortsaet: {},
 
   // Kortene på tidslinjen fra start trækkes tilfældigt for hvert spil (lige så

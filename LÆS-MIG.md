@@ -122,9 +122,9 @@ Alle felter og reglerne for kilder står i `CLAUDE.md`.
 
 Forsiden har knapperne **Quiz**, **Indstillinger**, **Duel** (2 spillere på samme skærm), **Opret online spil** og **Deltag med kode**. Øverst i Quiz står spillerens samlede fremgang.
 
-Under `aktiveKortsaet` i `indstillinger.js` kan hvert sæt slås til med `true` eller skjules med `false`. Det gælder både Quiz og **Vælg kortsæt**. Sæt, der står under `valgfrieKortsaet`, kan spilleren også slå til og fra under **Indstillinger** på forsiden; browseren husker valget. Julesættet (`sets/jul.js`, `images/jul/`, `music/jingle-bells-calm.mp3`) ligger kun lokalt og er ikke i git eller på nettet.
+Under `aktiveKortsaet` i `indstillinger.js` kan hvert sæt slås til med `true` eller skjules med `false`. Det gælder både Quiz og **Vælg kortsæt**. Sæt, der står under `valgfrieKortsaet`, kan spilleren også slå til og fra under **Indstillinger** på forsiden; browseren husker valget.
 
-I **Duel** vælger du først **Alinea** og derefter **7. klasse**, **8. klasse** eller **9. klasse**.
+**Ubrugte kortsæt** (Jul, Historie/Classic, Alinea 7–9, Total og Art) ligger med deres billeder og musik i mappen `not_in_use_files` ved siden af projektmappen (samme mappestruktur: `sets/`, `images/`, `music/`). De er ikke i git eller på nettet. Et sæt tages i brug igen ved at flytte filerne tilbage og tilføje `<script>`-linjen i `index.html`.
 
 - En quiz er ét kortsæt. Kortsæt med samme `quizCategory` (fx `"Alinea"`) samles i én kategori; ellers er sættet sin egen kategori. `quizIcon` er tegnet i det runde segl.
 - På quizsiden: **Spil** og **Se tidslinjen** (alle kort i rækkefølge med hele teksten; kort med video har en ▶, der starter videoen). **Spil** starter den quiztype, der er valgt under **Indstillinger** på forsiden: **Mestring** (3 forsøg pr. kort, og efter en fejl må man spille et andet kort i stedet; kun første forsøg tæller; et skrevet årstal er rigtigt, hvis det hører til på den rigtige plads, og et præcist årstal giver ★) eller **Overlevelse** (én fejl og det er slut). Standarden er Overlevelse og står i `indstillinger.js` (`quizTilstand`).
@@ -153,12 +153,12 @@ registerSet({
 ```
 
 - **Ankerkortet** er et kort fra et *andet* sæt, som ligger på tidslinjen fra start. Det må ikke være et af emnets egne kort, for så ville det aldrig blive spurgt. Vælg et kort, der ligger i et stort hul mellem delens kort, så det deler tidslinjen tydeligt.
-- **Sættet Ankerkort** (`sets/anker.js`, billeder i `images/anker/`) er en del af grundsættet. Her ligger ankerkort, der ikke hører til Historiekanon, Danmarks perioder eller Den kolde krig: indtil videre *Stavnsbåndet indføres* (Historiekanon del 2) og *Anden Verdenskrig begynder* (Den kolde krig del 1). Sættet vises ikke i menuerne (`menu: false`), og kortene har ingen etiket nederst (`label: ""`). Andre sæt kan genbruge kortene med `reuse` (Classic, Alinea 7 og Alinea 8 gør det).
+- **Sættet Ankerkort** (`sets/anker.js`, billeder i `images/anker/`) er en del af grundsættet. Her ligger ankerkort, der ikke hører til Historiekanon, Danmarks perioder eller Den kolde krig: indtil videre *Jesus fødes* (Historiekanon del 1), *Stavnsbåndet indføres* (Historiekanon del 2) og *Anden Verdenskrig begynder* (Den kolde krig del 1). Sættet vises ikke i menuerne (`menu: false`), og kortene har ingen etiket nederst (`label: ""`). Andre sæt kan genbruge kortene med `reuse`.
 - Den store quiz får delenes ankre samlet (`ankre: ["jesus", "stavnsbaand-indfoeres", "maanen"]` i `sets/kanon.js`), så alle 30 kort bliver spurgt.
 - Ankre bruges kun i Quiz. I Duel og online spil bruges de almindelige `startCards`.
 - Delenes `<script>`-linjer står i `index.html` lige *før* det store sæt, så delene kommer først i Quiz.
 - Delt indtil videre: Historiekanon (3 dele), Danmarks perioder (3 dele) og Den kolde krig (2 dele, `sets/koldkrig-del1.js` og `-del2.js`).
-- **Den kolde krig** har 16 af sine 17 kort i `sets/koldkrig.js` (billeder i `images/koldkrig/`); Murens fald hentes fra `sets/kanon.js`. Historie og Alinea 9 genbruger 9 af kortene med `reuse` (fx Den russiske revolution, Månen, Jerntæppet, Cubakrisen), så de kort rettes i `sets/koldkrig.js`, og rettelsen slår igennem alle steder. Berlinblokaden er ikke med i Den kolde krig; kortet står i `sets/klasse9.js` (Alinea 9), men billedets kreditering står stadig i "Kilder" (under Den kolde krig), så (?)-boksen viser billedlinket.
+- **Den kolde krig** har 16 af sine 17 kort i `sets/koldkrig.js` (billeder i `images/koldkrig/`); Murens fald hentes fra `sets/kanon.js`.
 
 ## Om `js/spil.js` (den "minificerede" kode)
 

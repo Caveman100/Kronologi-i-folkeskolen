@@ -214,7 +214,7 @@ window.TimelineSets = (function () {
   // Det, resten af spillet kan bruge:
   return {
     register: registerSet, list: function () { return sets.slice(); }, get: get,
-    shown: shown, inMenu: inMenu, anchors: anchors, optionalIds: optionalIds, isOn: isOn, setOn: setOn, firstId: function () { var d = get(); return d ? d.id : "classic"; },
+    shown: shown, inMenu: inMenu, anchors: anchors, optionalIds: optionalIds, isOn: isOn, setOn: setOn, firstId: function () { var d = get(); return d ? d.id : "kanon"; },
     allCards: allCards, deckCards: deckCards, startCards: startCards, pickStartCards: pickStartCards, buildMenu: buildMenu, applyLook: applyLook,
     musicFor: musicFor, allMusic: allMusic, pauseAllMusic: pauseAllMusic, emojis: emojis, wikiTitles: wikiTitles
   };

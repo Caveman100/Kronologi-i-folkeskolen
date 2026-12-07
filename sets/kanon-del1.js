@@ -9,7 +9,7 @@ registerSet({
   quizCategory: "Historiekanon",
   quizIcon: "1",
   kunQuiz: true,          // vises kun i Quiz, ikke i "Vælg kortsæt"
-  ankre: ["jesus"],   // Jesu fødsel (fra Classic)
+  ankre: ["jesus"],   // Jesu fødsel (fra Ankerkort)
   reuse: ["ertebolle", "solvognen", "tutankhamon", "augustus", "harald-blaatand", "absalon", "kalmarunionen", "columbus", "reformation", "christian4"],
   cards: []
 });

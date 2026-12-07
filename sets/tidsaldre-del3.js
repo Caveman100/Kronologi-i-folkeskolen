@@ -9,7 +9,7 @@ registerSet({
   quizCategory: "Danmarks perioder",
   quizIcon: "3",
   kunQuiz: true,          // vises kun i Quiz, ikke i "Vælg kortsæt"
-  ankre: ["maanen"],   // Månelandingen (fra Classic)
+  ankre: ["maanen"],   // Månelandingen (fra Den kolde krig)
   reuse: ["nationalstaten", "industrialisering", "velfaerdssamfund", "mellemkrigstid", "besaettelse", "kold-krig", "informationssamfund"],
   cards: []
 });
