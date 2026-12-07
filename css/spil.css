@@ -1016,6 +1016,7 @@ button.av:hover {
 }
 
 .pc-seal {
+  display: none !important; /* Historiekanon-seglet er fjernet fra kortene; slet denne linje for at få det tilbage */
   position: absolute;
   top: -.25em;
   right: -.25em;
