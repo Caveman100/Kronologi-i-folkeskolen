@@ -1,3 +1,8 @@
 
 # Testbrowserens logfiler (Playwright)
 .playwright-mcp/
+
+# Filer, spillet ikke bruger (ligger kun lokalt)
+images/epoke-ikon-180.png
+images/epoke-ikon-*-2508.png
+*.docx
