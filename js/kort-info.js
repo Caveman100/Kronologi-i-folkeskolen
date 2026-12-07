@@ -6,7 +6,8 @@
    touchskærm), dukker en boks op til højre for kortet med kortets
    beskrivelse. Boksen har samme ramme og pergament som kortene.
 
-   (?)-knappen åbner kildedialogen (se openInfo i js/spil.js).
+   (?)-knappen åbner kildedialogen (se openInfo i js/spil.js). Det gør et
+   dobbeltklik (mus) eller dobbelttryk (touch) på kortet også.
 
    Tiderne står i indstillinger.js: kortInfoHoverMs og kortInfoLangtTrykMs.
    Udseendet står i css/spil.css under "DEL 24 · INFOBOKS VED KORTENE".
@@ -16,7 +17,8 @@
   var INDST = window.EPOKE_INDSTILLINGER || {};
   var HOVER_MS = INDST.kortInfoHoverMs ?? 300;
   var TRYK_MS = INDST.kortInfoLangtTrykMs ?? 450;
-  var FLYT_PX = 10;   // så meget må fingeren flytte sig, før det tæller som at trække
+  var FLYT_PX = 20;   // så meget må fingeren flytte sig, før det tæller som at trække (samme slør som i js/spil.js)
+  var DOBBELT_MS = 350;   // højst så lang tid mellem to tryk, før det er et dobbelttryk
 
   /* ---- Kortene slås op på id (alle sæt er indlæst, før denne fil kører) ---- */
   var kort = null;
@@ -47,6 +49,8 @@
   var timer = null;      // venter på hover / langt tryk
   var tryk = null;       // igangværende touch-tryk: {id, x, y, kort}
   var slugKlik = false;  // efter et langt tryk må slip-klikket ikke vælge kortet
+  var sidsteTap = null;  // forrige korte tryk: {kort, t}, til dobbelttryk
+  var dobbelt = null;    // kortet, der lige er dobbelttrykket på (åbnes ved slip)
 
   // Det element, boksen hører til: et kort med forside, der kan slås op. Ikke
   // kortet inde i (?)-dialogen, og ikke på Lær-siden, hvor teksten allerede står.
@@ -128,6 +132,12 @@
     var anker = kortUnder(e.target);
     // Ikke på knapperne og felterne på selve kortet: (?), byt, årstal
     if (!anker || e.target.closest(".pc-q,.pc-swap,.pc-tipbtn,.pc-guess,input")) return;
+    // Andet tryk på samme kort lige efter det første: dobbelttryk, ikke træk
+    if (sidsteTap && sidsteTap.kort === anker && e.timeStamp - sidsteTap.t < DOBBELT_MS) {
+      sidsteTap = null; dobbelt = anker;
+      e.stopPropagation(); e.preventDefault();
+      return;
+    }
     tryk = { id: e.pointerId, x: e.clientX, y: e.clientY, kort: anker };
     timer = setTimeout(function () { if (tryk) { tryk.vist = true; vis(tryk.kort); } }, TRYK_MS);
   }, true);
@@ -136,8 +146,14 @@
     if (Math.hypot(e.clientX - tryk.x, e.clientY - tryk.y) > FLYT_PX) { tryk = null; skjul(); }   // fingeren trækker kortet
   }, true);
   function slip(e) {
+    if (dobbelt && e.pointerType === "touch") {
+      var d = dobbelt; dobbelt = null;
+      if (e.type === "pointerup") { slugKlik = true; setTimeout(function () { slugKlik = false; }, 400); aabnInfo(d); }
+      return;
+    }
     if (!tryk || e.pointerId !== tryk.id) return;
     if (tryk.vist && e.type === "pointerup") { slugKlik = true; setTimeout(function () { slugKlik = false; }, 400); }
+    sidsteTap = !tryk.vist && e.type === "pointerup" ? { kort: tryk.kort, t: e.timeStamp } : null;
     tryk = null; skjul();
   }
   document.addEventListener("pointerup", slip, true);
@@ -147,6 +163,18 @@
     if (!slugKlik) return;
     slugKlik = false; e.stopImmediatePropagation(); e.preventDefault();
   }, true);
+  /* ---- Dobbeltklik (mus) og dobbelttryk (touch): åbn (i)-dialogen ---- */
+  function aabnInfo(anker) {
+    if (!anker.closest("#scr-game") || document.querySelector("#info-dialog[open]")) return;   // kun i spillet, hvor (i) findes
+    skjul();
+    if (window.EpokeGame) window.EpokeGame.info(kortI(anker).dataset.zoom);
+  }
+  document.addEventListener("dblclick", function (e) {
+    var anker = kortUnder(e.target);
+    if (!anker || e.target.closest(".pc-q,.pc-swap,.pc-tipbtn,.pc-guess,input")) return;
+    var sel = window.getSelection && window.getSelection(); if (sel) sel.removeAllRanges();   // dobbeltklik markerer ellers et ord
+    aabnInfo(anker);
+  });
   // Ingen kopier/gem billede-menu ved langt tryk på et kort
   document.addEventListener("contextmenu", function (e) { if (kortUnder(e.target) && (tryk || aktivt)) e.preventDefault(); });
 

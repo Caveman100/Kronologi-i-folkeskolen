@@ -56,6 +56,10 @@
      DEL 30 · FULDSKÆRM OG LYD I MENUERNE
      DEL 31 · SKYGGER PÅ MENUKNAPPERNE
      DEL 32 · FIRE KNAPPER PÅ SLUTSKÆRMEN
+     DEL 33 · BESKEDER ØVERST I SPILLET
+     DEL 34 · TELEFON PÅ HØJKANT
+     DEL 35 · TELEFON PÅ TVÆRS
+     DEL 36 · DOBBELTTRYK PÅ KORTENE
    ========================================================================== */
 
 
@@ -4744,4 +4748,13 @@ body:has(#scr-game.show) .menu-knapper {
   .spil-beskeder {
     top: 52px;
   }
+}
+
+/* ==========================================================================
+   DEL 36 · DOBBELTTRYK PÅ KORTENE
+   Et dobbelttryk på et kort åbner (i) (js/kort-info.js), så telefonen må
+   ikke zoome ind ved dobbelttryk på kortene på tidslinjen.
+   ========================================================================== */
+#scr-game #timeline .pc {
+  touch-action: manipulation;
 }

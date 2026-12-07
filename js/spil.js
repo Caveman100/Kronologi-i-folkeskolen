@@ -482,7 +482,7 @@ document.addEventListener('pointerdown',e=>{
 document.addEventListener('pointermove',e=>{
   const d=drag;if(!d||e.pointerId!==d.pointer)return;
   d.x=e.clientX;d.y=e.clientY;const dx=d.x-d.x0,dy=d.y-d.y0;
-  if(!d.moving&&Math.hypot(dx,dy)<5)return;
+  if(!d.moving&&Math.hypot(dx,dy)<(e.pointerType==='touch'?20:5))return; // finger: lidt slør, så et langt tryk kan vise infoboksen
   // Med en finger er et swipe til siden rulning af hånden (browseren tager over), ikke et træk
   if(!d.moving&&e.pointerType==='touch'&&Math.abs(dx)>Math.abs(dy)&&d.card.closest('.myhand.kan-rulle'))return;
   if(!d.moving){d.moving=true;document.body.classList.add('dragging');moveHeld();}

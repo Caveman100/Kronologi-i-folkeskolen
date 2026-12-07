@@ -40,7 +40,8 @@ window.EPOKE_INDSTILLINGER = {
   // Med mus: boksen vises, når musen har holdt stille over kortet så længe.
   kortInfoHoverMs: 300,
   // På touchskærm: boksen vises, når man holder fingeren på kortet så længe.
-  // Den forsvinder igen, når man slipper.
+  // Den forsvinder igen, når man slipper. Fingeren må gerne flytte sig lidt.
+  // Dobbeltklik eller dobbelttryk på et kort åbner (i) med kilder og video.
   kortInfoLangtTrykMs: 450,
 
   // Hvor længe de små beskeder nederst på skærmen vises.
