@@ -498,7 +498,7 @@ document.addEventListener('scroll',()=>{if(!drag)lowerCard();},true);
    ======================================================================== */
 function nr(t){let e=u("#timeline"),n=t.phase==="play"&&O()&&!!t.ui.sel&&!C,r=["reveal","discard"].includes(t.phase)?t.last:null,s=-1;r&&!r.ok&&r.slot!==r.correctAt&&(s=r.slot<=r.correctAt?r.slot:r.slot+1);let i=t.players[t.cur],a=t.phase==="play"&&!O()?t.ui.slot:-1,o=t.timeline.length,l=g=>g===0?"F\xF8r alle":g===o?"Efter alle":"L\xE6g her",d="",c=g=>{let b="slot",_="";return n&&(b+=" live"+(he===g?" hot":""),_=`<span>\uFF0B<small>${he===g?"Tryk igen \u2713":l(g)}</small></span>`),g===a&&(b+=" watch-hot"),g===s&&(b+=" wrongpick",_="<span>\u2715</span>"),`<div class="${b}" data-slot="${g}" style="--c:${i.color}"><div class="pl">${_}</div></div>`},p=r&&Wn!==t.turnNo;if(t.timeline.forEach((g,b)=>{d+=c(b);let _=x[g.id],ut=g.by>=0?t.players[g.by]:null,sr=r&&r.id===g.id,ir=ut?`<span class="by" style="background:${ut.color}" title="Lagt af ${v(ut.name)}"></span><span class="mk ${g.ok?"ok":"bad"}">${g.ok?"\u2713":"\u2715"}</span>`:"";d+=Ie(_,{face:"year",cls:sr?(p?"flipin ":"")+(r.ok?"okc":"badc"):"",extra:ir})}),d+=c(o),e._h!==d){let g=u("#tl-scroll"),b=g.scrollLeft;if(e.innerHTML=d,e._h=d,g.scrollLeft=b,ne(e),p){Wn=t.turnNo;let _=e.querySelector(".pc.okc,.pc.badc");_&&setTimeout(()=>_.scrollIntoView({behavior:"smooth",inline:"center",block:"nearest"}),60)}}let h=u("#tl-hint");n?h.innerHTML="Tryk p\xE5 <b>\uFF0B</b> der, hvor kortet h\xF8rer til":t.phase==="play"&&O()&&!C?h.innerHTML="Træk et kort til tidslinjen":h.textContent=`${o} kort p\xE5 tidslinjen`}var Cn="mouse",mn=-2;u("#timeline").addEventListener("pointerdown",t=>{Cn=t.pointerType});u("#timeline").addEventListener("click",t=>{let e=t.target.closest(".slot.live");if(!e)return;let n=+e.dataset.slot;if(Cn==="touch"&&he!==n){he=n,A("tick"),u("#timeline")._h="",nr(k),y!=="local"&&B({a:"hover",slot:n});return}Nr(n)});u("#timeline").addEventListener("pointerover",t=>{if(Cn==="touch"||y==="local"||!O()||k.phase!=="play")return;let e=t.target.closest(".slot.live"),n=e?+e.dataset.slot:-1;n!==mn&&(mn=n,B({a:"hover",slot:n}))});function Nr(t){let e=null;if(k.settings.bonus&&H.guess!==""){let n=parseInt(H.guess,10);Number.isFinite(n)&&(e=H.bc?-n:n)}he=-1,mn=-2,B({a:"place",slot:t,guess:e})}u("#tl-scroll").addEventListener("wheel",t=>{Math.abs(t.deltaY)>Math.abs(t.deltaX)&&(t.currentTarget.scrollLeft+=t.deltaY,t.preventDefault())},{passive:!1});var ae=u("#zoom"),gn=null,ct=null,dt=null;function rr(t){return;let e=t.dataset.zoom,n=t.dataset.face,r=x[e];if(!r)return;let s=t.getBoundingClientRect(),i=Math.round(Math.min(300,innerHeight*.62/1.4,innerWidth*.7)),a=i*1.4;ae.innerHTML=Ie(r,{face:n,style:`--w:${i}px`,cls:""}),ne(ae);let o=s.left+s.width/2-i/2,l=s.top+s.height/2>innerHeight/2?s.top-a-12:s.bottom+12;(l<8||l+a>innerHeight-8)&&(l=(innerHeight-a)/2),s.right+i+16<innerWidth&&l===(innerHeight-a)/2&&(o=s.right+14),o=Math.max(8,Math.min(innerWidth-i-8,o)),l=Math.max(8,Math.min(innerHeight-a-8,l)),ae.style.left=o+"px",ae.style.top=l+"px",ae.classList.add("show"),ct=t}function Le(){clearTimeout(gn),clearTimeout(dt),ae.classList.remove("show"),ct=null}document.addEventListener("scroll",Le,!0);function Ur(t,e){let n=u("#ov-turn");if(t.phase!=="turn"){n.classList.remove("show");return}let r=O(),s=y==="local"&&t.players.length===1,i;y==="local"?i=s?`Runde ${t.turnNo} af ${t.total}`:t.turnNo===1?"Den f\xF8rste tur g\xE5r til":"Send sk\xE6rmen videre til":i=r?"Det er din tur":"Det er turen til";let a=`${e.hand.length} kort p\xE5 h\xE5nden`+(t.players.length>1&&t.settings.swaps?` \xB7 ${e.swaps} byttekort`:""),o=r?`<button class="btn gold" id="btn-show">${y==="local"&&!s?"Vis mine kort \u25B6":"Start turen \u25B6"}</button>`:`<div class="watch">${e.connected?"Venter p\xE5 "+v(e.name)+"\u2026":v(e.name)+" har mistet forbindelsen."}</div>`;y==="host"&&!r&&(o+=`<button class="link-btn host-skip" id="btn-skip">Spring ${v(e.name)}s tur over</button>`);let l=u("#turn-box"),d=`${z(e.avatar,e.color)}<div class="t1">${i}</div><div class="t2">${v(e.name)}</div><div class="t3">${a}</div>${o}`;if(l._h!==d){l.innerHTML=d,l._h=d,l.className="turn-box",l.style.setProperty("--c",e.color);let c=u("#btn-show");c&&(c.onclick=()=>B({a:"show"}));let p=u("#btn-skip");p&&(p.onclick=()=>B({a:"skip"}))}n.classList.add("show")}function Hr(t){let e=u("#ov-end");if(t.phase!=="end"){e.classList.remove("show");return}if(e.classList.contains("show")&&e._v===t.v)return;e._v=t.v;let n=En(t),i=n.length===1?"Du har tømt hånden!":v(n[0].name)+" vinder!",a=n.length===1?"Du brugte "+t.turnNo+" ture.":"Først med tom hånd.",o="";y==="local"?o='<button class="btn gold" id="end-again">Spil igen \u21BB</button><button class="btn" id="end-home">Til forsiden</button>':y==="host"?o='<button class="btn gold" id="end-again">Nyt spil med samme hold \u21BB</button><button class="btn" id="end-home">Afslut</button>':o='<div class="watch" style="width:100%">V\xE6rten kan starte et nyt spil\u2026</div><button class="btn" id="end-home">Forlad spillet</button>',u("#end-box").innerHTML=`<div style="font-size:2.4rem">\u{1F3C6}</div><h2>${i}</h2><div class="muted">${a}</div>
     <div class="ranks">${n.map(d=>`<div class="rank">${z(d.avatar,d.color)}<span class="nm">${v(d.name)}</span><b>${d.hand.length} kort tilbage</b></div>`).join("")}</div>
-    <div class="end-actions">${o}</div>`;let l=u("#end-again");l&&(l.onclick=()=>{let d=t.players.filter(c=>y==="local"||c.connected).map(c=>({id:c.id,name:c.name,avatar:c.avatar}));k=Fe(t.settings,d),fe=null,y==="host"&&ue(),I()}),u("#end-home").onclick=()=>me("home"),e.classList.add("show")}u("#btn-sound").onclick=()=>{ee=!ee,E.set("sound",ee),u("#btn-sound").textContent=ee?"\u{1F50A}":"\u{1F507}",ee&&A("tick")};const quitDialog=u("#quit-dialog");u("#btn-quit").onclick=()=>{u("#quit-detail").textContent=y==="host"?"Spillet slutter for alle spillere i rummet.":"Du forlader det igangværende spil.";quitDialog.returnValue="stay";quitDialog.showModal()};quitDialog.onclose=()=>{if(quitDialog.returnValue==="leave")me("home")};window.addEventListener("keydown",t=>{t.key==="Escape"&&(document.querySelectorAll("#ov-rules.show").forEach(e=>e.classList.remove("show")),Le(),C&&(C=null,I())),t.key==="Enter"&&k&&(k.phase==="turn"&&O()&&u("#ov-turn").classList.contains("show")?B({a:"show"}):false&&document.activeElement?.tagName!=="INPUT"&&B({a:"next"}))});window.addEventListener("beforeunload",t=>{y==="host"&&k&&k.phase!=="end"&&(t.preventDefault(),t.returnValue="")});new URLSearchParams(location.search).get("kode")&&me("join");
+    <div class="end-actions">${o}</div>`;let l=u("#end-again");l&&(l.onclick=()=>{let d=t.players.filter(c=>y==="local"||c.connected).map(c=>({id:c.id,name:c.name,avatar:c.avatar}));k=Fe(t.settings,d),fe=null,y==="host"&&ue(),I()}),u("#end-home").onclick=()=>me("home"),e.classList.add("show")}u("#btn-sound").onclick=()=>{ee=!ee,E.set("sound",ee),u("#btn-sound").textContent=ee?"\u{1F50A}":"\u{1F507}",ee&&A("tick")};const quitDialog=u("#quit-dialog");u("#btn-quit").onclick=()=>{u("#quit-detail").textContent=y==="host"?"Spillet slutter for alle spillere i rummet.":"Du forlader det igangværende spil.";quitDialog.returnValue="stay";quitDialog.showModal()};quitDialog.onclose=()=>{if(quitDialog.returnValue==="leave")me("home")};window.addEventListener("keydown",t=>{t.key==="Escape"&&(document.querySelectorAll("#ov-rules.show").forEach(e=>e.classList.remove("show")),Le(),C&&(C=null,I())),t.key==="Enter"&&k&&(k.phase==="turn"&&O()&&u("#ov-turn").classList.contains("show")?B({a:"show"}):false&&document.activeElement?.tagName!=="INPUT"&&B({a:"next"}))});window.addEventListener("beforeunload",t=>{k&&k.phase!=="end"&&u("#scr-game").classList.contains("show")&&(t.preventDefault(),t.returnValue="")});new URLSearchParams(location.search).get("kode")&&me("join");
 
 /* ========================================================================
    TILFØJELSER SKREVET I HÅNDEN (læsbar kode)
@@ -522,24 +522,45 @@ function askLeave(){
 }
 u("#btn-quit").onclick=askLeave;
 {const br=document.querySelector(".topbar .brand");if(br){br.onclick=askLeave;br.onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();askLeave()}}}}
-/* Browserens/telefonens tilbage-knap fører til forsiden i stedet for at lukke siden */
-let popGuard=false;
-try{history.replaceState({tl:"home"},"")}catch(e){}
+/* Browserens/telefonens tilbage-knap (også swipe fra kanten) virker som Esc.
+   Historikken følger menustien: ét trin pr. skærm (fx forside → Quiz → sæt → spil),
+   lagt, når man trykker sig ind. Så går flere hurtige tilbage-swipes ét niveau op ad
+   gangen, og først et swipe på forsiden forlader siden. Selve Esc-reglerne står i
+   js/escape-tilbage.js. */
+let popGuard=false,venter=null,maal=null;
+const stak=["home"];// stak[i] = skærmen på historiktrin nr. i
+try{history.replaceState({tl:"home",i:0},"")}catch(e){}
+const trinNu=()=>history.state&&history.state.i>0?history.state.i:0;
+// Gør historikken enig med skærmen t: gå tilbage, hvis t ligger længere nede i stien, ellers læg et trin til
+function placer(t){
+  const i=trinNu();
+  if(stak[i]===t)return;
+  const j=i>0?stak.lastIndexOf(t,i-1):-1;
+  if(j>=0){popGuard=true;history.go(j-i);return}
+  stak.length=i+1;stak.push(t);
+  history.pushState({tl:t,i:i+1},"");
+}
 const showScreen=K;
 K=function(t){
   showScreen(t);if(t==="game")setTimeout(()=>{try{fitBoard()}catch(e){}},60);
-  try{
-    const cur=history.state&&history.state.tl;
-    if(t!=="home"){if(cur!==t)history[cur&&cur!=="home"?"replaceState":"pushState"]({tl:t},"")}
-    else if(cur&&cur!=="home"){popGuard=true;history.back()}
-  }catch(e){}
+  // Kun den sidste skærm i samme omgang tæller (forlader man en quiz, vises forsiden og straks quizsiden).
+  // Er vi midt i et history.go(), venter skiftet, til browseren er færdig.
+  const foer=maal;maal=t;
+  if(foer===null)queueMicrotask(()=>{const m=maal;maal=null;try{if(popGuard)venter=m;else placer(m)}catch(e){}});
 };
 window.addEventListener("popstate",()=>{
-  if(popGuard){popGuard=false;return}
-  const on=id=>{const el=document.getElementById("scr-"+id);return el&&el.classList.contains("show")};
-  if(on("home"))return;
-  if(on("game")&&k&&k.phase!=="end"){try{history.pushState({tl:"game"},"")}catch(e){}askLeave();return}
-  me("home");
+  if(popGuard){
+    popGuard=false;const v=venter;venter=null;
+    try{if(v)placer(v)}catch(e){}
+    return;
+  }
+  const skaerm=document.querySelector(".screen.show");
+  const dialog=[...document.querySelectorAll("dialog[open]")].pop();
+  if(dialog)dialog.close();
+  // Sendes fra document (som et rigtigt tastetryk), så lytterne kører i den rigtige rækkefølge
+  else document.dispatchEvent(new KeyboardEvent("keydown",{key:"Escape",bubbles:true}));
+  // Blev vi på samme skærm (en dialog blev lukket, eller spillet spørger "Forlad spillet?"), lægges trinnet tilbage
+  if(skaerm&&skaerm.id!=="scr-home"&&document.querySelector(".screen.show")===skaerm)try{placer(skaerm.id.slice(4))}catch(e){}
 });
 
 /* ---- Lydfiler: lyde/<navn>.mp3 bruges, hvis den findes; ellers de indbyggede toner ---- */
