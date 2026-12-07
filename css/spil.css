@@ -1143,9 +1143,11 @@ button.av:hover {
   background: var(--bad);
 }
 
-/* Det grønne ✓ vises aldrig; det røde ✕ kun i Duel (også online), ikke i Quiz */
+/* Det grønne ✓ vises aldrig; det røde ✕ kun i Duel (også online), ikke i Quiz.
+   Spiller-prikken (.by, hvem lagde kortet) skjules også, når man spiller alene */
 .pc .mk.ok,
-body.solo-mode .pc .mk.bad {
+body.solo-mode .pc .mk.bad,
+body.solo-mode .pc .by {
   display: none;
 }
 
