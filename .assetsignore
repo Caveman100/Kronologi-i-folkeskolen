@@ -11,3 +11,5 @@ wrangler.jsonc
 .assetsignore
 .nojekyll
 .gitignore
+.playwright-mcp
+*.docx

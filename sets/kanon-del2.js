@@ -9,7 +9,7 @@ registerSet({
   quizCategory: "Historiekanon",
   quizIcon: "2",
   kunQuiz: true,          // vises kun i Quiz, ikke i "Vælg kortsæt"
-  ankre: ["stavnsbaand-indfoeres"],   // Stavnsbåndet indføres (fra Alinea 7)
+  ankre: ["stavnsbaand-indfoeres"],   // Stavnsbåndet indføres (fra Ankerkort)
   reuse: ["westfalen", "enevaelden", "stavnsbaand", "franske-revolution", "slavehandel", "bombardementet", "grundloven", "dybbol", "faelleden", "systemskiftet"],
   cards: []
 });
