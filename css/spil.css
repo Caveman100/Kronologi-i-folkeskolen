@@ -2359,8 +2359,9 @@ body.solo-mode .pc .by {
   visibility: hidden;
 }
 
+/* Swipe til siden ruller hånden; træk op/ned flytter kortet (js/spil.js, pointermove) */
 .myhand .pc {
-  touch-action: none;
+  touch-action: pan-x;
   user-select: none;
 }
 
@@ -4541,20 +4542,84 @@ body:has(#scr-game.show) .menu-knapper {
 }
 
 /* ========================================================================
-   DEL 33 · "TILBAGE TIL FULD SKÆRM"
-   Knappen øverst i spillet, når telefonen har forladt fuld skærm af sig
-   selv (fx ved et tilbage-swipe). Styres af js/fuldskaerm.js.
+   DEL 33 · BESKEDER ØVERST I SPILLET
+   "Tilbage til fuld skærm", når telefonen har forladt fuld skærm af sig
+   selv (js/fuldskaerm.js), og "Vend telefonen" på højkant.
    ======================================================================== */
 
-#btn-fuld-igen {
+.spil-beskeder {
   position: fixed;
   top: calc(max(12px, env(safe-area-inset-top)) + 64px);
   left: 50%;
   transform: translateX(-50%);
   z-index: 60;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  pointer-events: none;
+}
+
+.spil-beskeder > * {
+  pointer-events: auto;
+}
+
+#btn-fuld-igen {
   white-space: nowrap;
 }
 
-#btn-fuld-igen[hidden] {
+/* "Vend telefonen": kun på telefoner/tablets på højkant */
+.vend-hint {
+  display: none;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 6px 6px 14px;
+  border: 1px solid var(--gold);
+  border-radius: 999px;
+  background: rgba(20, 12, 8, .88);
+  color: var(--gold2);
+  font-size: .92rem;
+  white-space: nowrap;
+  box-shadow: 0 6px 18px rgba(0,0,0,.5);
+}
+
+.vend-hint button {
+  width: 30px;
+  height: 30px;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(255,255,255,.1);
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+@media (orientation: portrait) and (hover: none) and (pointer: coarse) {
+  .vend-hint {
+    display: flex;
+  }
+}
+
+#btn-fuld-igen[hidden],
+.vend-hint[hidden] {
   display: none !important;
+}
+
+/* ========================================================================
+   DEL 34 · TELEFON PÅ HØJKANT
+   Hånden bruger hele bredden, så 3 kort kan ses helt (se fitBoard i
+   js/spil.js).
+   ======================================================================== */
+
+@media (orientation: portrait) and (hover: none) and (pointer: coarse) {
+  #scr-game .my-zone {
+    padding-left: 2px;
+    padding-right: 2px;
+  }
+
+  /* lidt mere til højre, så (i)-knappen på det sidste kort ikke skæres af */
+  #scr-game #myhand {
+    padding-left: 2px;
+    padding-right: 7px;
+  }
 }

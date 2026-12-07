@@ -483,6 +483,8 @@ document.addEventListener('pointermove',e=>{
   const d=drag;if(!d||e.pointerId!==d.pointer)return;
   d.x=e.clientX;d.y=e.clientY;const dx=d.x-d.x0,dy=d.y-d.y0;
   if(!d.moving&&Math.hypot(dx,dy)<5)return;
+  // Med en finger er et swipe til siden rulning af hånden (browseren tager over), ikke et træk
+  if(!d.moving&&e.pointerType==='touch'&&Math.abs(dx)>Math.abs(dy))return;
   if(!d.moving){d.moving=true;document.body.classList.add('dragging');moveHeld();}
   d.card.style.setProperty('--lift-x',(d.left+dx)+'px');d.card.style.setProperty('--lift-y',(d.top+dy)+'px');e.preventDefault();
 },{passive:false});
@@ -673,6 +675,14 @@ function fitBoard(){
     if(clip<=0)break;
     tw=Math.max(70,tw*.96);hw=Math.max(80,hw*.96);if(ow)ow=Math.max(44,ow*.96);
     set();
+  }
+  /* op til 3 kort på hånden skal kunne ses helt uden at rulle (fx på en telefon på højkant) */
+  const hand=u("#myhand"),hk=hand?hand.querySelectorAll(".pc"):[];
+  if(hk.length){
+    const n=Math.min(3,hk.length),hs=getComputedStyle(hand);
+    const mellem=hk.length>1?parseFloat(getComputedStyle(hk[1]).marginLeft)||0:0;
+    const plads=(hand.clientWidth-parseFloat(hs.paddingLeft)-parseFloat(hs.paddingRight)-(n-1)*mellem)/n;
+    if(hw>plads){hw=Math.max(60,Math.floor(plads));set()}
   }
   const zone=u(".tl-zone"),head=u(".tl-head");
   const free=()=>zone.clientHeight-(head?head.offsetHeight:0)-sc.offsetHeight;
