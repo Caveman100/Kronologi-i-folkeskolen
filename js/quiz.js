@@ -189,7 +189,8 @@
   function seal(d) { return '<span class="qr-seal" aria-hidden="true">' + esc(d.quizIcon || (d.name || "?").charAt(0)) + '</span>'; }
   // Bjælken viser kun rigtige. Præcise årstal vises ikke i bjælken, kun som ★ og tal ved siden af.
   function bar(p) {
-    return '<span class="qbar" aria-hidden="true"><span class="qbar-right" style="width:' + (p.right * 100) + '%"></span></span>';
+    var perfect = p.right === 1 && p.exact === 1 ? ' perfect' : '';
+    return '<span class="qbar' + perfect + '" aria-hidden="true"><span class="qbar-right" style="width:' + (p.right * 100) + '%"></span></span>';
   }
   // Sæt med menuColor (fx Alineas orange) får samme farve som i "Vælg kortsæt".
   // Andre sæt får det lyse pergament.
@@ -199,8 +200,8 @@
     return "";
   }
   function row(attrs, icon, name, sub, p, d) {
-    var done = p.right >= 1, l = look(d) || { cls: "", style: "" };
-    return '<button class="quiz-row' + (done ? ' done' : '') + l.cls + '"' + l.style + ' ' + attrs + '>' + icon +
+    var done = p.right >= 1, perfect = p.right === 1 && p.exact === 1, l = look(d) || { cls: "", style: "" };
+    return '<button class="quiz-row' + (done ? ' done' : '') + (perfect ? ' perfect' : '') + l.cls + '"' + l.style + ' ' + attrs + '>' + icon +
       '<span class="qr-main"><span class="qr-name">' + esc(glue(name)) + '</span>' + bar(p) +
       '<span class="qr-sub">' + sub + '</span></span>' +
       '<span class="qr-pct"><b>' + pct(p.right) + ' %</b>' + (p.exact > 0 ? '<small><span class="stj">★</span> ' + pct(p.exact) + ' %</small>' : '') + '</span>' +
