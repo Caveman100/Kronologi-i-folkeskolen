@@ -360,7 +360,7 @@ export class Statistik extends DurableObject {
       t.slut += r.slut ? 1 : 0;
     }
     const timeRaekker = timer.map(r => ({...r, opgivet: r.startet - r.slut, etiket: toCifre(r.t), tip: "Kl. " + toCifre(r.t) + "-" + toCifre((r.t + 1) % 24)}));
-    const ugeRaekker = ugedage.map(r => ({...r, opgivet: r.startet - r.slut, etiket: r.navn.slice(0, 3), tip: r.navn}));
+    const ugeRaekker = ugedage.map(r => ({...r, opgivet: r.startet - r.slut, gentagne: Math.max(0, r.besoeg - r.unikke), etiket: r.navn.slice(0, 3), tip: r.navn}));
 
     const tilstandRaekker = Object.entries(TILSTANDE).map(([k, navn]) => ({navn, ...(tilstande.find(r => r.tilstand === k) || tom)})).sort((a, b) => b.startet - a.startet);
     const saetRaekker = saet.map(r => ({...r, navn: html(r.navn || r.saet)}));
@@ -382,7 +382,7 @@ export class Statistik extends DurableObject {
     const SMAL = 380, ETIKET = 140;
     const kort20 = rr => rr.slice(0, 8).map(r => ({...r, navn: r.navn.length > 20 ? r.navn.slice(0, 19) + "…" : r.navn}));
     const spilSerier = [{navn: "Gennemført", noegle: "slut", farve: GROEN}, {navn: "Opgivet", noegle: "opgivet", farve: ORANGE}];
-    const besoegSerier = [{navn: "Nye besøgende", noegle: "nye", farve: GROEN}, {navn: "Gentagne besøg", noegle: "gentagne", farve: ORANGE}];
+    const besoegSerier = [{navn: "Unikke besøgende", noegle: "nye", farve: GROEN}, {navn: "Gentagne besøg", noegle: "gentagne", farve: ORANGE}];
     const medOpgivet = r => ({...r, opgivet: opgivet(r)});
     const listeGraf = (rr, serier = [{navn: "Besøg", noegle: "n", farve: GROEN}]) => rr.length ? vandret(kort20(rr), serier, ETIKET, SMAL) : '<p class="tomt">Ingen registreringer i perioden.</p>';
 
@@ -413,16 +413,19 @@ export class Statistik extends DurableObject {
     const snit = (n, dage) => dage ? Math.round(n / dage * 10) / 10 : 0;
     const hvornaarPaneler = {};
     const serieValg = {
-      besoeg: {serier: besoegSerier, tabel: [{navn: "Besøg", noegle: "besoeg"}, ...besoegSerier], enhed: "besøg", fraDag: fraDag.besoegTime, navn: "Besøg pr. time", uge: {serier: [{navn: "Besøg", noegle: "besoeg", farve: GROEN}], antal: ugeAntal.besoeg, fra: fraDag.besoeg, navn: "Besøg"}},
-      spillere: {serier: [{navn: "Nye spillere", noegle: "nyeSpillere", farve: GROEN}], enhed: "spillere", fraDag: fraDag.spillere,
-        navn: "Spillere", uge: {serier: [{navn: "Spillere", noegle: "spillere", farve: GROEN}], antal: ugeAntal.spillere, fra: fraDag.spillere, navn: "Spillere"}},
-      spil: {serier: spilSerier, tabel: [{navn: "Startede spil", noegle: "startet"}, ...spilSerier], enhed: "spil", fraDag: fraDag.spil, navn: "Spil", uge: {serier: spilSerier, antal: ugeAntal.spil, fra: fraDag.spil, navn: "Spil"}},
+      besoeg: {serier: besoegSerier, tabel: [{navn: "Besøg", noegle: "besoeg"}, ...besoegSerier], enhed: "besøg", fraDag: fraDag.besoegTime, navn: "Besøg pr. time", om: "Tilsammen alle besøg",
+        uge: {serier: [{navn: "Unikke besøgende", noegle: "unikke", farve: GROEN}, {navn: "Gentagne besøg", noegle: "gentagne", farve: ORANGE}],
+          tabel: [{navn: "Besøg", noegle: "besoeg"}, {navn: "Unikke besøgende", noegle: "unikke"}, {navn: "Gentagne besøg", noegle: "gentagne"}], antal: ugeAntal.besoeg, fra: fraDag.besoeg, navn: "Besøg"}},
+      spillere: {serier: [{navn: "Unikke spillere", noegle: "nyeSpillere", farve: GROEN}], om: "Hver person tæller én gang pr. dag", enhed: "spillere", fraDag: fraDag.spillere,
+        navn: "Spillere", uge: {serier: [{navn: "Unikke spillere", noegle: "spillere", farve: GROEN}], antal: ugeAntal.spillere, fra: fraDag.spillere, navn: "Spillere"}},
+      spil: {serier: spilSerier, tabel: [{navn: "Startede spil", noegle: "startet"}, ...spilSerier], enhed: "spil", fraDag: fraDag.spil, navn: "Spil", om: "Alle spil, også flere fra samme person", uge: {serier: spilSerier, antal: ugeAntal.spil, fra: fraDag.spil, navn: "Spil"}},
     };
     // Er en serie først begyndt at blive talt inde i perioden, står det over grafen, så 0 ikke ligner "ingen".
     const ugedagLang = d => UGEDAGE[ugedagNr(d)].toLowerCase();
     const startNote = (navn, d, mangler = []) => d > foerste ? '<span class="note">' + navn + " er talt fra " + ugedagLang(d) + " " + kortDato(d) +
       (mangler.length ? ". Ikke talt endnu: " + mangler.join(", ") : "") + ".</span>" : "";
-    const legende = (serier, note) => serier.length > 1 ? forklaring(serier).replace(/<\/div>$/, note + "</div>") : '<div class="forklaring">' + note + "</div>";
+    // Forklaringen siger altid, om tallene er unikke personer eller alle besøg/spil.
+    const legende = (serier, om, note) => forklaring(serier).replace(/<\/div>$/, '<span class="om">' + om + "</span>" + note + "</div>");
     for (const [hvad, s] of Object.entries(serieValg)) {
       const uMangler = UGEDAGE.filter((_, i) => !s.uge.antal[i]).map(n => n.toLowerCase());
       const tNote = startNote(s.navn, s.fraDag), uNote = startNote(s.uge.navn, s.uge.fra, uMangler);
@@ -433,14 +436,15 @@ export class Statistik extends DurableObject {
         const tKol = s.tabel || s.serier;
         const tRaekker = timeRaekker.map(r => iSnit ? {...r, ...Object.fromEntries(tKol.map(x => [x.noegle, snit(r[x.noegle], td)]))} : r);
         // Pr. ugedag: del med antal af netop den ugedag.
-        const uRaekker = ugeRaekker.map((r, i) => iSnit ? {...r, ...Object.fromEntries(s.uge.serier.map(x => [x.noegle, snit(r[x.noegle], s.uge.antal[i])]))} : r);
+        const uKol = s.uge.tabel || s.uge.serier;
+        const uRaekker = ugeRaekker.map((r, i) => iSnit ? {...r, ...Object.fromEntries(uKol.map(x => [x.noegle, snit(r[x.noegle], s.uge.antal[i])]))} : r);
         const enhed = s.enhed + (iSnit ? " pr. dag i snit" : "");
         // I snit-tabellerne står det hele tal først, fx "2 (0,4 pr. dag)", så kommatallet forklarer sig selv.
         const celle = (alt, v) => iSnit ? tal(alt) + " (" + tal(v) + " pr. dag)" : tal(v);
         const tTabel = visTal(["Klokkeslæt", ...tKol.map(x => x.navn)], tRaekker.map((r, i) => [r.tip, ...tKol.map(x => celle(timeRaekker[i][x.noegle], r[x.noegle]))]));
-        const uTabel = visTal(["Ugedag", ...s.uge.serier.map(x => x.navn)], uRaekker.map((r, i) => [r.tip, ...s.uge.serier.map(x => s.uge.antal[i] ? celle(ugeRaekker[i][x.noegle], r[x.noegle]) : "–")]));
-        hvornaarPaneler[hvad + "-time-" + maal] = legende(s.serier, tNote) + soejler(tRaekker, s.serier, enhed, false) + tTabel;
-        hvornaarPaneler[hvad + "-uge-" + maal] = legende(s.uge.serier, uNote) + soejler(uRaekker, s.uge.serier, enhed, true) + uTabel;
+        const uTabel = visTal(["Ugedag", ...uKol.map(x => x.navn)], uRaekker.map((r, i) => [r.tip, ...uKol.map(x => s.uge.antal[i] ? celle(ugeRaekker[i][x.noegle], r[x.noegle]) : "–")]));
+        hvornaarPaneler[hvad + "-time-" + maal] = legende(s.serier, s.om, tNote) + soejler(tRaekker, s.serier, enhed, false) + tTabel;
+        hvornaarPaneler[hvad + "-uge-" + maal] = legende(s.uge.serier, s.om, uNote) + soejler(uRaekker, s.uge.serier, enhed, true) + uTabel;
       }
     }
     const hvornaar = kortMedValg("hvornaar", "Hvornår?", [
@@ -515,6 +519,7 @@ svg text{font:12px system-ui;fill:#93a69b}svg .vaerdi{fill:#e4ece7}
 .forklaring i{display:inline-block;width:.75rem;height:.75rem;border-radius:2px;margin-right:.35rem;vertical-align:-.05rem}
 .forklaring i.linje{height:3px;width:1rem;vertical-align:.2rem}
 .note{color:#859890;font-size:.8rem;margin:2px 0}
+.forklaring .om{color:#7f9188;font-style:italic}
 .forklaring .note{margin:0 0 0 auto;text-align:right}
 .tomt{color:#859890;font-size:.9rem}
 .tal{align-self:flex-end;font-size:.82rem}

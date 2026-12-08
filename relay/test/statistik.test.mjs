@@ -339,3 +339,19 @@ test("En serie, der først tælles inde i perioden, viser hvornår, og utalte ug
   // Besøg er talt hele perioden: ingen note.
   assert.doesNotMatch(panel("besoeg-uge-alt"), /er talt fra/);
 });
+
+test("Hvornår siger, om tallene er unikke: besøg deles i unikke og gentagne, også pr. ugedag", async () => {
+  const m = nytMiljoe();
+  await m.send({type: "besoeg"});
+  await m.send({type: "besoeg"});                  // samme person igen
+  await m.send({type: "besoeg"}, {ip: "9.9.9.9"}); // anden person
+  const html = await m.side();
+  const panel = navn => html.split('class="panel p-' + navn + '"')[1].split('class="panel ')[0];
+  const ugedag = ["Søndag", "Mandag", "Tirsdag", "Onsdag", "Torsdag", "Fredag", "Lørdag"][new Date(iDag + "T12:00:00Z").getUTCDay()];
+  for (const p of ["besoeg-time-alt", "besoeg-uge-alt"]) {
+    assert.ok(panel(p).includes("Unikke besøgende") && panel(p).includes("Gentagne besøg") && panel(p).includes("Tilsammen alle besøg"), p);
+  }
+  assert.ok(panel("besoeg-uge-alt").includes('<th scope="row">' + ugedag + "</th><td>3</td><td>2</td><td>1</td>"), "besøg, unikke og gentagne på dagens ugedag");
+  assert.ok(panel("spillere-uge-alt").includes("Unikke spillere"));
+  assert.ok(panel("spil-uge-alt").includes("Alle spil, også flere fra samme person"));
+});
