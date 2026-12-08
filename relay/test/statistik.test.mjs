@@ -305,6 +305,11 @@ test("Robotter tælles kun som et samlet antal: browsertype eller datacenter", a
   assert.match(await m.side(), /2 besøg fra robotter er sorteret fra/);
 });
 
+test("I alt er valgt fra start", async () => {
+  const html = await nytMiljoe().side();
+  assert.match(html, /id="hvornaar-maal-alt" checked/);
+});
+
 test("Snit pr. dag deler med antal dage siden første registrering", async () => {
   const m = nytMiljoe();
   const igaar = new Date(Date.parse(iDag) - 86400000).toISOString().slice(0, 10);
@@ -315,5 +320,22 @@ test("Snit pr. dag deler med antal dage siden første registrering", async () =>
   assert.match(html, /<strong>6<\/strong>Besøg<small>≈ 3 pr\. dag<\/small>/);
   const panel = navn => html.split('class="panel p-' + navn + '"')[1].split('class="panel ')[0];
   assert.ok(panel("besoeg-time-alt").includes('<th scope="row">Kl. 10-11</th><td>6</td>'));
-  assert.ok(panel("besoeg-time-snit").includes('<th scope="row">Kl. 10-11</th><td>3</td>'));
+  assert.ok(panel("besoeg-time-snit").includes('<th scope="row">Kl. 10-11</th><td>6 (3 pr. dag)</td>'));
+});
+
+test("En serie, der først tælles inde i perioden, viser hvornår, og utalte ugedage står som –", async () => {
+  const m = nytMiljoe();
+  const dagFor = n => new Date(Date.parse(iDag) - n * 86400000).toISOString().slice(0, 10);
+  for (let n = 6; n >= 0; n--) m.db.exec(`INSERT INTO taelling VALUES ('${dagFor(n)}', 'besoeg', 10)`);
+  for (let n = 4; n >= 0; n--) m.db.exec(`INSERT INTO taelling VALUES ('${dagFor(n)}', 'nyspil:10', 2)`); // spillere kun de sidste 5 dage
+  const html = await m.side("?periode=7");
+  const panel = navn => html.split('class="panel p-' + navn + '"')[1].split('class="panel ')[0];
+  const ugedag = d => ["søndag", "mandag", "tirsdag", "onsdag", "torsdag", "fredag", "lørdag"][new Date(d + "T12:00:00Z").getUTCDay()];
+  const fraTekst = "Spillere er talt fra " + ugedag(dagFor(4));
+  assert.ok(panel("spillere-uge-alt").includes(fraTekst), "noten nævner startdagen");
+  assert.ok(panel("spillere-uge-alt").includes("Ikke talt endnu: " + ugedag(dagFor(6)) + ", " + ugedag(dagFor(5))) ||
+    panel("spillere-uge-alt").includes("Ikke talt endnu: " + ugedag(dagFor(5)) + ", " + ugedag(dagFor(6))), "de to utalte ugedage");
+  assert.ok(panel("spillere-uge-alt").includes("<td>–</td>"));
+  // Besøg er talt hele perioden: ingen note.
+  assert.doesNotMatch(panel("besoeg-uge-alt"), /er talt fra/);
 });
