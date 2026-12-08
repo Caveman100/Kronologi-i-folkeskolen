@@ -1,0 +1,263 @@
+/* Forsideforslagene aktiveres via deres ankre i index.html. */
+#tidslinjen:target ~ #scr-home {
+  --forside-billede: url('../images/forside/forslag/tidslinjen-desktop.webp');
+  --forside-billede-mobil: url('../images/forside/forslag/tidslinjen-mobil.webp');
+  --forside-format-mobil: 960 / 460;
+}
+
+#montren:target ~ #scr-home {
+  --forside-billede: url('../images/forside/forslag/montren-desktop.webp');
+  --forside-billede-mobil: url('../images/forside/forslag/montren-mobil.webp');
+  --forside-format-mobil: 960 / 530;
+}
+
+.forside-valg:target ~ #scr-home {
+  background: #050406;
+  padding: max(16px, env(safe-area-inset-top))
+    max(16px, env(safe-area-inset-right))
+    max(16px, env(safe-area-inset-bottom))
+    max(16px, env(safe-area-inset-left));
+}
+
+.forside-valg:target ~ #scr-home .hero {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 10fr);
+  gap: clamp(16px, 2vw, 36px);
+  width: min(1470px, 100%) !important;
+  min-height: 0 !important;
+  overflow: visible;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.forside-valg:target ~ #scr-home .hero-art {
+  position: relative;
+  grid-area: 1 / 2;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  background: var(--forside-billede) center / contain no-repeat;
+}
+
+.forside-valg:target ~ #scr-home .hero-art::after {
+  display: none;
+}
+
+.forside-valg:target ~ #scr-home .hero-inner {
+  grid-area: 1 / 1;
+  width: 100%;
+  max-width: 470px;
+  padding: 8px 0 8px clamp(0px, 2.4vw, 42px) !important;
+}
+
+.forside-valg:target ~ #scr-home .logo {
+  color: #fff0cf;
+  font-size: clamp(2.2rem, 3.8vw, 4.65rem) !important;
+  line-height: .96;
+  text-wrap: balance;
+}
+
+.forside-valg:target ~ #scr-home .tagline {
+  margin: 10px 0 22px;
+}
+
+.forside-valg:target:not(:where(#montren-midte)) ~ #scr-home .home-buttons .btn {
+  min-height: 48px;
+  border-color: #896f51 !important;
+  border-radius: 4px !important;
+  background: linear-gradient(#251e19, #171310) !important;
+  box-shadow: inset 0 0 0 1px #0e0a07, inset 0 0 12px #0008 !important;
+  color: #f0dfc0 !important;
+  font-size: clamp(.92rem, 1.65vw, 1.17rem) !important;
+  text-shadow: none;
+}
+
+.forside-valg:target:not(:where(#montren-midte)) ~ #scr-home .home-buttons .btn:hover {
+  border-color: #d7b87d !important;
+  background: linear-gradient(#3a2f23, #252019) !important;
+}
+
+.forside-valg:target:not(:where(#montren-midte)) ~ #scr-home .home-buttons .btn.gold {
+  border-color: #f0d7a1 !important;
+  background: linear-gradient(#f3d9a1, #d6ae6e) !important;
+  box-shadow: inset 0 0 0 1px #f7e1b5b0 !important;
+  color: #25180d !important;
+}
+
+.forside-valg:target:not(:where(#montren-midte)) ~ #scr-home .home-buttons .btn.gold:hover {
+  background: linear-gradient(#ffebc4, #eac587) !important;
+}
+
+.forside-valg:target:not(:where(#montren-midte)) ~ #scr-home .home-buttons .btn.gold :is(.ic, small) {
+  color: inherit !important;
+  text-shadow: none;
+}
+
+.forside-valg:target ~ #scr-home .link-btn {
+  min-height: 36px;
+}
+
+.forside-valg:target ~ #scr-home button:focus-visible {
+  outline: 2px solid #fff0cf;
+  outline-offset: 3px;
+}
+
+@media (max-width: 640px) {
+  .forside-valg:target ~ #scr-home .hero {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+    justify-items: center;
+  }
+
+  .forside-valg:target ~ #scr-home .hero-art {
+    grid-area: 1 / 1;
+    width: min(100%, 520px);
+    aspect-ratio: var(--forside-format-mobil);
+    background-image: var(--forside-billede-mobil);
+  }
+
+  .forside-valg:target ~ #scr-home .hero-inner {
+    grid-area: 2 / 1;
+    max-width: 400px;
+    padding: 0 0 8px !important;
+    text-align: center;
+  }
+
+  .forside-valg:target ~ #scr-home .logo {
+    font-size: clamp(1.95rem, 8.6vw, 3.2rem) !important;
+  }
+
+  .forside-valg:target ~ #scr-home .tagline {
+    margin-bottom: 16px;
+  }
+
+  .forside-valg:target ~ #scr-home .home-buttons {
+    gap: 7px !important;
+  }
+
+  .forside-valg:target:not(:where(#montren-midte)) ~ #scr-home .home-buttons .btn {
+    padding-block: 7px !important;
+    font-size: clamp(.94rem, 4.1vw, 1.12rem) !important;
+  }
+}
+
+@media (min-width: 641px) and (max-height: 500px) {
+  .forside-valg:target ~ #scr-home .hero-art {
+    max-height: calc(100dvh - 32px);
+  }
+
+  .forside-valg:target ~ #scr-home .tagline {
+    margin-bottom: 12px;
+  }
+
+  .forside-valg:target ~ #scr-home .home-buttons {
+    gap: 5px !important;
+  }
+
+  .forside-valg:target:not(:where(#montren-midte)) ~ #scr-home .home-buttons .btn {
+    min-height: 54px;
+  }
+}
+
+/* I den vinklede montre ligger menuen mellem motiverne. */
+#montren-midte:target ~ #scr-home {
+  --forside-billede: url('../images/forside/forslag/02-montre-vinklet.webp');
+  --forside-billede-mobil: var(--forside-billede);
+  --forside-format-mobil: 16 / 9;
+  isolation: isolate;
+  background:
+    radial-gradient(ellipse at 2% 48%, #22170f, transparent 56%),
+    radial-gradient(ellipse at 98% 43%, #111722, transparent 53%),
+    #090708;
+}
+
+#montren-midte:target ~ #scr-home .hero {
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: center;
+  gap: 0;
+  width: min(1600px, 100%) !important;
+}
+
+#montren-midte:target ~ #scr-home .hero-inner {
+  margin-inline: auto;
+  text-align: center;
+}
+
+#montren-midte:target ~ #scr-home .hero-art {
+  mix-blend-mode: screen;
+  mask-image:
+    linear-gradient(90deg, transparent, #000 3% 97%, transparent),
+    linear-gradient(180deg, transparent, #000 14% 87%, transparent);
+  mask-composite: intersect;
+}
+
+#montren-midte:target ~ #scr-home .home-buttons .btn {
+  min-height: 48px;
+}
+
+@media (min-width: 641px) {
+  #montren-midte:target ~ #scr-home .hero-art {
+    grid-area: 1 / 1;
+    aspect-ratio: 16 / 9;
+    max-height: calc(100dvh - 32px);
+  }
+
+  #montren-midte:target ~ #scr-home .hero-inner {
+    width: clamp(210px, 24%, 372px);
+    padding: 8px 0 !important;
+  }
+
+  #montren-midte:target ~ #scr-home .logo {
+    font-size: clamp(1.95rem, 3.5vw, 3.7rem) !important;
+  }
+}
+
+@media (min-width: 641px) and (max-height: 500px) {
+  #montren-midte:target ~ #scr-home .hero-art {
+    height: 100%;
+    max-height: none;
+    aspect-ratio: auto;
+  }
+
+  #montren-midte:target ~ #scr-home .home-buttons .btn {
+    min-height: 62px;
+    font-size: .88rem !important;
+    letter-spacing: .025em !important;
+    padding-inline: 40px 8px;
+  }
+
+  #montren-midte:target ~ #scr-home .home-buttons .ic {
+    left: 12px;
+    font-size: 1.15rem;
+  }
+}
+
+@media (max-width: 640px) {
+  #montren-midte:target ~ #scr-home {
+    padding-top: max(58px, calc(env(safe-area-inset-top) + 52px));
+    background:
+      radial-gradient(ellipse 70% 37% at 0% 19%, #22170f, transparent),
+      radial-gradient(ellipse 70% 36% at 100% 20%, #111722, transparent),
+      #090708;
+  }
+
+  #montren-midte:target ~ #scr-home .hero {
+    margin-block: 0 auto;
+  }
+
+  #montren-midte:target ~ #scr-home .hero-art {
+    margin-block-start: clamp(38px, 11vw, 56px);
+  }
+
+  #montren-midte:target ~ #scr-home .hero-inner {
+    position: static;
+  }
+
+  #montren-midte:target ~ #scr-home .logo {
+    position: absolute;
+    top: 0;
+    inset-inline: 0;
+    text-align: center;
+    font-size: clamp(1.95rem, 8.6vw, 3.2rem) !important;
+  }
+}

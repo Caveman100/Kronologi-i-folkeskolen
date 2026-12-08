@@ -68,6 +68,8 @@ python -m http.server
 
 Forsiden kan også vises som en kollage af udklip fra kortbillederne på sort baggrund (`css/forside-kollage.css`). Den slås til med `kollageForside: true` i `indstillinger.js`; standarden er den gamle forside (`false`).
 
+De andre forsideforslag kan åbnes med `index.html#tidslinjen`, `index.html#montren` eller `index.html#montren-midte`. Layoutet ligger i `css/forside-forslag.css`, og billederne og deres kilder ligger i `images/forside/forslag/`.
+
 Går noget galt, så tryk **F12** og se fanen **Console**. Fejl står med rødt.
 
 ## Typiske ændringer

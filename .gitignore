@@ -7,3 +7,8 @@ images/epoke-ikon-180.png
 images/epoke-ikon-*-2508.png
 *.docx
 
+
+# Forsidebilleder, der ikke bruges
+images/forside/jellingstenen-fortuna.jpg
+images/forside/forslag/01-tidslinjen.png
+images/forside/forslag/02-montre.png
