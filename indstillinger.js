@@ -100,7 +100,7 @@ window.EPOKE_INDSTILLINGER = {
 
   // false = den gamle forside med rammen og titelbilledet.
   // true = forsiden er en kollage af udklip fra kortbillederne på sort baggrund.
-  kollageForside: true,
+  kollageForside: false,
 
   /* ----- Kortsæt ----- */
 
