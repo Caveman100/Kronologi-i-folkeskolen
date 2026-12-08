@@ -413,8 +413,8 @@ export class Statistik extends DurableObject {
     const snit = (n, dage) => dage ? Math.round(n / dage * 10) / 10 : 0;
     const hvornaarPaneler = {};
     const serieValg = {
-      besoeg: {serier: besoegSerier, tabel: [{navn: "Besøg", noegle: "besoeg"}, ...besoegSerier], enhed: "besøg", fraDag: fraDag.besoegTime, navn: "Besøg pr. time", om: "Tilsammen alle besøg",
-        uge: {serier: [{navn: "Unikke besøgende", noegle: "unikke", farve: GROEN}, {navn: "Gentagne besøg", noegle: "gentagne", farve: ORANGE}],
+      besoeg: {serier: [{navn: "Unikke besøgende", noegle: "nye", farve: GROEN}], tabel: [{navn: "Besøg", noegle: "besoeg"}, ...besoegSerier], enhed: "unikke besøgende", fraDag: fraDag.besoegTime, navn: "Besøg pr. time", om: "Hver person tæller én gang pr. dag",
+        uge: {serier: [{navn: "Unikke besøgende", noegle: "unikke", farve: GROEN}],
           tabel: [{navn: "Besøg", noegle: "besoeg"}, {navn: "Unikke besøgende", noegle: "unikke"}, {navn: "Gentagne besøg", noegle: "gentagne"}], antal: ugeAntal.besoeg, fra: fraDag.besoeg, navn: "Besøg"}},
       spillere: {serier: [{navn: "Unikke spillere", noegle: "nyeSpillere", farve: GROEN}], om: "Hver person tæller én gang pr. dag", enhed: "spillere", fraDag: fraDag.spillere,
         navn: "Spillere", uge: {serier: [{navn: "Unikke spillere", noegle: "spillere", farve: GROEN}], antal: ugeAntal.spillere, fra: fraDag.spillere, navn: "Spillere"}},
@@ -448,7 +448,7 @@ export class Statistik extends DurableObject {
       }
     }
     const hvornaar = kortMedValg("hvornaar", "Hvornår?", [
-      ["hvad", "Vis", [["besoeg", "Besøg"], ["spillere", "Spillere"], ["spil", "Spil"]]],
+      ["hvad", "Vis", [["besoeg", "Besøgende"], ["spillere", "Spillere"], ["spil", "Spil"]]],
       ["dim", "Fordelt på", [["time", "Pr. time"], ["uge", "Pr. ugedag"]]],
       ["maal", "Tal", [["alt", "I alt"], ["snit", "Snit pr. dag"]]],
     ], hvornaarPaneler);
@@ -573,7 +573,7 @@ function paenTop(maks) {
 // Farveforklaring over en graf.
 function forklaring(serier, somLinjer = false) {
   return '<div class="forklaring">' + serier.map(s => '<span><i' + (somLinjer ? ' class="linje"' : "") +
-    ' style="background:' + s.farve + '"></i>' + s.navn + "</span>").join("") + "</div>";
+    ' style="background:' + s.farve + '"></i><b style="color:' + s.farve + '">' + s.navn + "</b></span>").join("") + "</div>";
 }
 
 // Søjle med afrundet ende (4 px) væk fra aksen. retning: "op" eller "hoejre".
