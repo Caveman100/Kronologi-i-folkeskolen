@@ -38,7 +38,8 @@
       : "Statistik er slået til igen i denne browser.");
   }
 
-  const til = INDST.statistik !== false && !selvFra && fra.includes(location.origin) && INDST.statistikAdresse;
+  // navigator.webdriver: browseren styres af et program (test eller robot), så den tælles ikke.
+  const til = INDST.statistik !== false && !selvFra && !navigator.webdriver && fra.includes(location.origin) && INDST.statistikAdresse;
 
   function send(haendelse) {
     if (!til || !navigator.onLine) return;

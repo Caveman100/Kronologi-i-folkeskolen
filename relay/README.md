@@ -74,6 +74,9 @@ Spillet sender kun, når det er åbnet fra en af adresserne i `statistikKunFra` 
 - **Skærme:** visninger af Quiz, Lær, Online (Opret/Deltag) og Indstillinger samt klik på Duel.
 - **Spil:** spiltilstand, kortsæt og antal spillere, når et spil starter, og om det blev gennemført. Online tæller værten runden én gang. Et spil, der aldrig slutter, tæller som opgivet. Start og slut må gerne nå frem i omvendt rækkefølge. Dashboardet viser også, i hvilken time spillene blev startet. Kortsæt tælles efter id og vises med det navn, sættet havde i det nyeste spil, så et sæt, der skifter navn, kun står én gang.
 
+- **Robotter:** besøg fra browsere, der kalder sig en robot eller et værktøj (fx Googlebot, HeadlessChrome), og fra store datacentre (Hetzner, OVH, Amazon, Google, Microsoft m.fl.; listen `DATACENTRE` i `src/statistik.js`) tælles kun som et samlet antal øverst på dashboardet. Spillet sender heller intet, når browseren styres af et program (`navigator.webdriver`).
+- **Dashboardet** passer på én skærm: nøgletal øverst og fire kort med valgknapper. "Hvornår?" kan vise besøg, spillere eller spil pr. time eller pr. ugedag, i alt eller som snit pr. dag. "Vis tal" lægger tabellen oven på grafen.
+
 Der gemmes intet i elevens browser (ingen nøgle, cookie eller localStorage), og netadresse og browsertype gemmes aldrig, som de er. Eneste undtagelse er til dig selv: åbner du spillet én gang med `?statistik=fra`, husker din browser at sende intet (`htl-statistik-fra`), så dine egne test ikke tælles med. `?statistik=til` slår det til igen.
 
 Kør testene (statistik og rum) med `node --test test/` fra denne mappe (Node med `node:sqlite`).

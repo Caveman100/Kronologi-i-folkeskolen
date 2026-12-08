@@ -233,7 +233,8 @@ test("Besøg og spil fordeles på timer i dansk tid", async () => {
   assert.equal(timeForRunde, (timeNu + 19) % 24, "5 timer tidligere (uden skift til/fra sommertid)");
   await m.send({type: "start", runde, tilstand: "mestring", saet: "kanon", saetNavn: "Historiekanon", pladser: 1});
   const html = await m.side();
-  assert.match(html, /<h2>Besøg pr\. time<\/h2>/);
+  assert.match(html, /<h2>Hvornår\?<\/h2>/);
+  assert.match(html, /class="panel p-besoeg-time-alt"/);
   assert.ok(html.includes('<th scope="row">Kl. ' + tt(timeNu) + "-" + tt((timeNu + 1) % 24) + "</th><td>2</td>"), "besøg i denne time");
   assert.ok(html.includes('<th scope="row">Kl. ' + tt(timeForRunde) + "-" + tt((timeForRunde + 1) % 24) + "</th><td>1</td>"), "spillet i sin time");
 });
@@ -253,7 +254,8 @@ test("Nye besøgende og nye spillere tælles én gang pr. person pr. dag, i dere
   assert.equal(t["nyspil:" + k], 1);
   assert.equal(t["time:" + k], 3);
   const html = await m.side();
-  assert.match(html, /<h2>Nye spillere pr\. time<\/h2>/);
+  assert.match(html, /class="panel p-spillere-time-alt"/);
+  assert.match(html, /<strong>1<\/strong>Spillere\*/);
   assert.ok(html.includes("<td>3</td><td>2</td><td>1</td>"), "besøg, nye besøgende og gentagne besøg i timen");
   // Efter midnat slettes listen over dagens spillere, og samme person er ny igen.
   m.db.exec("UPDATE besoegende SET dag = '2020-01-02'; UPDATE spillere SET dag = '2020-01-02'; UPDATE salt SET dag = '2020-01-02'");
@@ -284,4 +286,34 @@ test("Hele perioden over 400 dage viser stadig de nyeste dage", async () => {
   assert.ok(html.includes("<th scope=\"row\">2020-01-05</th>"), "den gamle dag står også i tabellen");
   assert.match(html, /Grafen viser de seneste 400 dage/);
   assert.doesNotMatch(await m.side("?periode=30"), /Grafen viser de seneste/);
+});
+
+test("Robotter tælles kun som et samlet antal: browsertype eller datacenter", async () => {
+  const m = nytMiljoe();
+  await m.send({type: "besoeg"}, {ua: "Mozilla/5.0 (compatible; Googlebot/2.1)", cf: {country: "US"}});
+  await m.send({type: "besoeg"}, {ip: "65.21.0.1", ua: "Mozilla/5.0 Chrome/131", cf: {country: "FI", asn: 24940}}); // Hetzner
+  await m.send({type: "start", runde: Date.now(), tilstand: "mestring", saet: "kanon", saetNavn: "H", pladser: 1}, {ua: "HeadlessChrome/120"});
+  await m.send({type: "besoeg"}, {ua: "Mozilla/5.0 (Linux; Android 12; CUBOT X50) Chrome/120", cf: {country: "DK", asn: 3292}}); // telefon, TDC
+  const t = Object.fromEntries(m.db.prepare("SELECT hvad, antal FROM taelling").all().map(r => [r.hvad, r.antal]));
+  assert.equal(t.robot, 2);
+  assert.equal(t.besoeg, 1);
+  assert.equal(t["land:DK"], 1);
+  assert.equal(t["land:US"], undefined);
+  assert.equal(t["land:FI"], undefined);
+  assert.equal(m.db.prepare("SELECT count(*) AS n FROM spil").get().n, 0, "robottens spil tælles ikke");
+  assert.equal(m.db.prepare("SELECT count(*) AS n FROM besoegende").get().n, 1, "ingen hash for robotter");
+  assert.match(await m.side(), /2 besøg fra robotter er sorteret fra/);
+});
+
+test("Snit pr. dag deler med antal dage siden første registrering", async () => {
+  const m = nytMiljoe();
+  const igaar = new Date(Date.parse(iDag) - 86400000).toISOString().slice(0, 10);
+  m.db.exec(`INSERT INTO taelling VALUES ('${igaar}', 'besoeg', 4), ('${igaar}', 'time:10', 4), ('${igaar}', 'nybes:10', 4)`);
+  m.db.exec(`INSERT INTO taelling VALUES ('${iDag}', 'besoeg', 2), ('${iDag}', 'time:10', 2), ('${iDag}', 'nybes:10', 2)`);
+  const html = await m.side();
+  // 6 besøg kl. 10 over 2 dage: 6 i alt, 3 i snit.
+  assert.match(html, /<strong>6<\/strong>Besøg<small>≈ 3 pr\. dag<\/small>/);
+  const panel = navn => html.split('class="panel p-' + navn + '"')[1].split('class="panel ')[0];
+  assert.ok(panel("besoeg-time-alt").includes('<th scope="row">Kl. 10-11</th><td>6</td>'));
+  assert.ok(panel("besoeg-time-snit").includes('<th scope="row">Kl. 10-11</th><td>3</td>'));
 });

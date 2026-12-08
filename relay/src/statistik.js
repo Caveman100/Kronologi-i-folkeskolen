@@ -35,6 +35,25 @@ const MAKS_FORSKELLIGE = 100;
 // Kilder (?kilde= i links), der må tælles. Andre værdier tælles som "andet", så et link ikke kan
 // gemme fx et skolenavn eller et elevnavn. Listen kan ændres med STATISTIK_KILDER i wrangler.toml.
 const STANDARD_KILDER = "nyhedsbrev,facebook,linkedin,instagram,emu,aula,mail,qr,foredrag";
+// Robotter tælles ikke med (kun som et samlet antal): browsertyper, der siger, de er en robot eller et værktøj,
+// og netværk, der tilhører store datacentre, hvor crawlere kører (fx Hetzner i Finland, Google og Amazon i USA).
+// Almindelige internetudbydere og VPN som iCloud Privat videresending står ikke på listen.
+const ROBOT_BROWSER = /(?<!cu)bot\b|crawl|spider|slurp|headless|lighthouse|pagespeed|preview|facebookexternalhit|embedly|python|curl|wget|httpclient|java\/|go-http|phantom|selenium|puppeteer|playwright/i;
+const DATACENTRE = new Set([
+  24940, 213230, // Hetzner
+  16276,         // OVH
+  14061,         // DigitalOcean
+  16509, 14618,  // Amazon (AWS)
+  15169, 396982, // Google, Google Cloud
+  8075,          // Microsoft (Azure)
+  63949,         // Linode/Akamai Cloud
+  51167,         // Contabo
+  20473,         // Vultr
+  31898,         // Oracle Cloud
+  45102, 132203, // Alibaba, Tencent
+  12876,         // Scaleway
+  60781, 28753,  // Leaseweb
+]);
 // Domæner, hvor hoveddomænet har tre led (fx "bbc.co.uk").
 const TO_LEDS_ENDELSER = /\.(co|com|org|net|ac|gov|edu)\.[a-z]{2}$/;
 
@@ -128,9 +147,10 @@ export async function statsRoute(req, env) {
   // Netadresse og browsertype bruges kun til dagens hash og gemmes aldrig som de er.
   e.ip = req.headers.get("CF-Connecting-IP") || "";
   e.ua = (req.headers.get("User-Agent") || "").slice(0, 300);
+  const cf = req.cf || {};
+  e.robot = ROBOT_BROWSER.test(e.ua) || DATACENTRE.has(Number(cf.asn));
   // Land og region (kun ved besøg). Cloudflare giver "XX" for ukendt og "T1" for Tor.
   if (e.type === "besoeg") {
-    const cf = req.cf || {};
     e.land = /^[A-Z][A-Z0-9]$/.test(cf.country || "") ? cf.country : "";
     e.region = e.land === "DK" ? (REGIONER[cf.regionCode] ? cf.regionCode : REGION_NAVNE[cf.region] || "") : "";
   }
@@ -206,6 +226,11 @@ export class Statistik extends DurableObject {
   }
 
   async gem(e, idag) {
+    // Robotter: kun et samlet antal besøg, ingen hash og ingen andre tal.
+    if (e.robot) {
+      if (e.type === "besoeg") this.taelOp(idag, "robot");
+      return new Response(null, {status: 204});
+    }
     // Dagens salt: tilfældigt, kun kendt i dag.
     let salt = this.sql.exec("SELECT vaerdi FROM salt WHERE dag = ?", idag).toArray()[0]?.vaerdi;
     if (!salt) {
@@ -258,6 +283,8 @@ export class Statistik extends DurableObject {
     const taellinger = Object.fromEntries(q("SELECT hvad, sum(antal) AS n FROM taelling WHERE dag BETWEEN ? AND ? GROUP BY hvad", fra, idag).map(r => [r.hvad, r.n]));
     const unikkeIdag = q("SELECT count(*) AS n FROM besoegende WHERE dag = ?", idag)[0].n;
     const unikke = (taellinger.unikke || 0) + unikkeIdag;
+    const sumAf = praefiks => Object.entries(taellinger).reduce((a, [k, n]) => a + (k.startsWith(praefiks) ? n : 0), 0);
+    const spillere = sumAf("nyspil:");
     const [total] = q("SELECT " + spilTal + " FROM spil WHERE tilstand IS NOT NULL AND dag BETWEEN ? AND ?", fra, idag);
     const tilstande = q("SELECT tilstand, " + spilTal + " FROM spil WHERE tilstand IS NOT NULL AND dag BETWEEN ? AND ? GROUP BY tilstand", fra, idag);
     // Kortsæt grupperes efter id og vises med det navn, sættet havde i det nyeste spil
@@ -267,8 +294,10 @@ export class Statistik extends DurableObject {
 
     // Én række pr. dag med aktivitet.
     const dage = {};
-    const dagRaekke = d => dage[d] ??= {dag: d, besoeg: 0, unikke: 0, startet: 0, slut: 0};
+    const tomDag = d => ({dag: d, besoeg: 0, unikke: 0, spillere: 0, startet: 0, slut: 0});
+    const dagRaekke = d => dage[d] ??= tomDag(d);
     for (const r of q("SELECT dag, hvad, antal FROM taelling WHERE dag BETWEEN ? AND ? AND hvad IN ('besoeg', 'unikke')", fra, idag)) dagRaekke(r.dag)[r.hvad] = r.antal;
+    for (const r of q("SELECT dag, sum(antal) AS n FROM taelling WHERE dag BETWEEN ? AND ? AND hvad LIKE 'nyspil:%' GROUP BY dag", fra, idag)) dagRaekke(r.dag).spillere = r.n;
     if (unikkeIdag) dagRaekke(idag).unikke = unikkeIdag;
     for (const r of q("SELECT dag, count(*) AS startet, sum(slut) AS slut FROM spil WHERE tilstand IS NOT NULL AND dag BETWEEN ? AND ? GROUP BY dag", fra, idag))
       Object.assign(dagRaekke(r.dag), {startet: r.startet, slut: r.slut});
@@ -276,11 +305,11 @@ export class Statistik extends DurableObject {
 
     const opgivet = r => r.startet - r.slut;
     const tabel = (hoveder, raekker) => raekker.length
-      ? "<section><table><thead><tr>" + hoveder.map(h => "<th>" + h + "</th>").join("") + "</tr></thead><tbody>" +
-        raekker.map(r => '<tr><th scope="row">' + r[0] + "</th>" + r.slice(1).map(c => "<td>" + c + "</td>").join("") + "</tr>").join("") + "</tbody></table></section>"
+      ? "<table><thead><tr>" + hoveder.map(h => "<th>" + h + "</th>").join("") + "</tr></thead><tbody>" +
+        raekker.map(r => '<tr><th scope="row">' + r[0] + "</th>" + r.slice(1).map(c => "<td>" + c + "</td>").join("") + "</tr>").join("") + "</tbody></table>"
       : "<p>Ingen registreringer i perioden.</p>";
-    // Tabellen ligger sammenklappet under hver graf ("Vis tal").
-    const visTal = (hoveder, raekker) => "<details><summary>Vis tal</summary>" + tabel(hoveder, raekker) + "</details>";
+    // "Vis tal" lægger tabellen oven på grafen i samme kort, så siden ikke bliver længere.
+    const visTal = (hoveder, raekker) => '<details class="tal"><summary><span>Vis tal</span><span>Skjul tal</span></summary><div class="tabel">' + tabel(hoveder, raekker) + "</div></details>";
     const spilKolonner = ["Startet", "Gennemført", "Opgivet", "Spillerpladser"];
     const spilCeller = r => [tal(r.startet), tal(r.slut), tal(opgivet(r)), tal(r.pladser)];
     const tom = {startet: 0, slut: 0, pladser: 0};
@@ -292,30 +321,48 @@ export class Statistik extends DurableObject {
     const foerste = fra === "0000" ? (dagListe.at(-1)?.dag || idag) : fra;
     const start = foerste < tidligst ? tidligst : foerste;
     const grafNote = foerste < tidligst ? '<p class="note">Grafen viser de seneste ' + MAKS_GRAFDAGE + " dage. Alle dage står under &quot;Vis tal&quot;.</p>" : "";
-    const alleDage = [];
-    for (let t = Date.parse(start); t <= Date.parse(idag); t += 86400000) {
-      const d = new Date(t).toISOString().slice(0, 10);
-      alleDage.push(dage[d] || {dag: d, besoeg: 0, unikke: 0, startet: 0, slut: 0});
-    }
+    const dageFra = (d0, d1 = idag) => { const ud = []; for (let t = Date.parse(d0); t <= Date.parse(d1); t += 86400000) ud.push(new Date(t).toISOString().slice(0, 10)); return ud; };
+    const alleDage = dageFra(start).map(d => dage[d] || tomDag(d));
     const kortDato = d => d.slice(5).split("-").reverse().join("/");
+    const periodeDage = dageFra(foerste).length;
 
-    // Spil fordelt på ugedage (mandag først).
+    // Gennemsnit pr. dag: hver serie deles med antal dage fra dens første registrering i perioden
+    // (besøg pr. time og nye spillere tælles først fra december 2026, så ældre dage tæller ikke med).
+    const foersteMed = sql => q(sql + " AND dag BETWEEN ? AND ?", fra, idag)[0]?.d || idag;
+    const fraDag = {
+      besoeg: foersteMed("SELECT min(dag) AS d FROM taelling WHERE hvad = 'besoeg'"),
+      besoegTime: foersteMed("SELECT min(dag) AS d FROM taelling WHERE hvad LIKE 'time:%'"),
+      spillere: foersteMed("SELECT min(dag) AS d FROM taelling WHERE hvad LIKE 'nyspil:%'"),
+      spil: foersteMed("SELECT min(dag) AS d FROM spil WHERE tilstand IS NOT NULL"),
+    };
+    const antalDage = d => dageFra(d).length;
+
+    // Ugedage (mandag først): i alt og gennemsnit pr. ugedag.
     const UGEDAGE = ["Mandag", "Tirsdag", "Onsdag", "Torsdag", "Fredag", "Lørdag", "Søndag"];
-    const ugedag = UGEDAGE.map(navn => ({navn, startet: 0}));
-    for (const r of dagListe) ugedag[(new Date(r.dag + "T12:00:00Z").getUTCDay() + 6) % 7].startet += r.startet;
+    const ugedagNr = d => (new Date(d + "T12:00:00Z").getUTCDay() + 6) % 7;
+    const ugedage = UGEDAGE.map(navn => ({navn, besoeg: 0, unikke: 0, spillere: 0, startet: 0, slut: 0}));
+    for (const r of dagListe) for (const k of ["besoeg", "unikke", "spillere", "startet", "slut"]) ugedage[ugedagNr(r.dag)][k] += r[k];
+    // Hvor mange af hver ugedag, der er gået, siden en serie begyndte.
+    const antalUgedage = d0 => { const n = [0, 0, 0, 0, 0, 0, 0]; for (const d of dageFra(d0)) n[ugedagNr(d)]++; return n; };
+    const ugeAntal = {besoeg: antalUgedage(fraDag.besoeg), spillere: antalUgedage(fraDag.spillere), spil: antalUgedage(fraDag.spil)};
 
-    // Besøg og spil fordelt på timer i døgnet (dansk tid). Spillenes time regnes ud fra rundens id,
+    // Besøg, spillere og spil fordelt på timer i døgnet (dansk tid). Spillenes time regnes ud fra rundens id,
     // som er tidspunktet, hvor kortene blev givet; besøgenes time tælles fra december 2026.
     // Nye besøgende/spillere: hver person én gang pr. dag, i den time de første gang kom/startede et spil.
     // Gentagne besøg = alle besøg i timen minus de nye (aldrig under 0).
     const timer = Array.from({length: 24}, (_, t) => {
       const k = toCifre(t), besoeg = taellinger["time:" + k] || 0, nye = taellinger["nybes:" + k] || 0;
-      return {t, besoeg, nye, gentagne: Math.max(0, besoeg - nye), nyeSpillere: taellinger["nyspil:" + k] || 0, startet: 0};
+      return {t, besoeg, nye, gentagne: Math.max(0, besoeg - nye), nyeSpillere: taellinger["nyspil:" + k] || 0, startet: 0, slut: 0};
     });
-    for (const r of q("SELECT runde FROM spil WHERE tilstand IS NOT NULL AND dag BETWEEN ? AND ?", fra, idag)) timer[time(Number(r.runde))].startet++;
-    const timeRaekker = timer.map(r => ({...r, etiket: toCifre(r.t), tip: "Kl. " + toCifre(r.t) + "-" + toCifre((r.t + 1) % 24)}));
+    for (const r of q("SELECT runde, slut FROM spil WHERE tilstand IS NOT NULL AND dag BETWEEN ? AND ?", fra, idag)) {
+      const t = timer[time(Number(r.runde))];
+      t.startet++;
+      t.slut += r.slut ? 1 : 0;
+    }
+    const timeRaekker = timer.map(r => ({...r, opgivet: r.startet - r.slut, etiket: toCifre(r.t), tip: "Kl. " + toCifre(r.t) + "-" + toCifre((r.t + 1) % 24)}));
+    const ugeRaekker = ugedage.map(r => ({...r, opgivet: r.startet - r.slut, etiket: r.navn.slice(0, 3), tip: r.navn}));
 
-    const tilstandRaekker = Object.entries(TILSTANDE).map(([k, navn]) => ({navn, ...(tilstande.find(r => r.tilstand === k) || tom)}));
+    const tilstandRaekker = Object.entries(TILSTANDE).map(([k, navn]) => ({navn, ...(tilstande.find(r => r.tilstand === k) || tom)})).sort((a, b) => b.startet - a.startet);
     const saetRaekker = saet.map(r => ({...r, navn: html(r.navn || r.saet)}));
     const skaermRaekker = Object.entries(SKAERME).map(([k, navn]) => ({navn, n: taellinger["skaerm:" + k] || 0}));
     // Hvor besøgene kommer fra: alle tællere med et bestemt præfiks, størst først.
@@ -326,78 +373,182 @@ export class Statistik extends DurableObject {
     const landNavn = k => k === "XX" ? "Ukendt" : k === "T1" ? "Tor-netværket" : (() => { try { return landeNavne.of(k); } catch { return k; } })();
     const landRaekker = gruppe("land:", landNavn);
     const regionTal = Object.fromEntries(gruppe("region:", k => k).map(r => [r.noegle, r.n]));
-    const regionRaekker = [...Object.entries(REGIONER).map(([k, navn]) => ({navn, n: regionTal[k] || 0})),
-      ...(regionTal["?"] ? [{navn: "Ukendt region", n: regionTal["?"]}] : [])];
+    const regionRaekker = [...Object.entries(REGIONER).map(([k, navn]) => ({navn: navn.replace("Region ", ""), fuld: navn, n: regionTal[k] || 0})),
+      ...(regionTal["?"] ? [{navn: "Ukendt", fuld: "Ukendt region", n: regionTal["?"]}] : [])];
     const henvRaekker = gruppe("henv:", k => k === "-" ? "Direkte eller ukendt" : html(k));
     const kildeRaekker = gruppe("kilde:", html);
-    // Lange navne forkortes i graferne (hele navnet står i tabellen).
-    const kort22 = rr => rr.slice(0, 10).map(r => ({...r, navn: r.navn.length > 24 ? r.navn.slice(0, 22) + "…" : r.navn}));
-    const lilleGraf = rr => rr.length ? vandret(kort22(rr), [{navn: "Besøg", noegle: "n", farve: GROEN}], 170, 380) : "";
-    const fraGraf = (hoved, rr) => lilleGraf(rr) + visTal([hoved, "Besøg"], rr.slice(0, 30).map(r => [r.navn, tal(r.n)]));
 
+    // Graferne i de smalle kort er tegnet 380 bredt, så teksten får samme størrelse som i de brede (760).
+    const SMAL = 380, ETIKET = 140;
+    const kort20 = rr => rr.slice(0, 8).map(r => ({...r, navn: r.navn.length > 20 ? r.navn.slice(0, 19) + "…" : r.navn}));
     const spilSerier = [{navn: "Gennemført", noegle: "slut", farve: GROEN}, {navn: "Opgivet", noegle: "opgivet", farve: ORANGE}];
     const besoegSerier = [{navn: "Nye besøgende", noegle: "nye", farve: GROEN}, {navn: "Gentagne besøg", noegle: "gentagne", farve: ORANGE}];
     const medOpgivet = r => ({...r, opgivet: opgivet(r)});
+    const listeGraf = (rr, serier = [{navn: "Besøg", noegle: "n", farve: GROEN}]) => rr.length ? vandret(kort20(rr), serier, ETIKET, SMAL) : '<p class="tomt">Ingen registreringer i perioden.</p>';
 
-    const nav = Object.entries(PERIODER).map(([v, navn]) => "<a " + (v === periode ? 'aria-current="page" ' : "") + 'href="?periode=' + v + '">' + navn + "</a>").join(" ");
-    const kort = [[tal(taellinger.besoeg || 0), "Besøg"], [tal(unikke), "Unikke besøgende*"], [tal(total.startet), "Startede spil"],
-      [total.startet ? Math.round(100 * total.slut / total.startet) + " %" : "–", "Gennemført"]]
-      .map(([v, t]) => "<div><strong>" + v + "</strong>" + t + "</div>").join("");
+    // Faneblade uden JavaScript: radioknapper, og CSS viser det panel, der passer til de valgte knapper.
+    const regler = [];
+    const kortMedValg = (id, titel, grupper, paneler) => {
+      const knapper = grupper.map(([navn, etiket, valg]) => '<div class="valg" role="radiogroup" aria-label="' + etiket + '">' +
+        valg.map(([v, tekst], i) => '<input type="radio" name="' + id + "-" + navn + '" id="' + id + "-" + navn + "-" + v + '"' + (i ? "" : " checked") + '>' +
+          '<label for="' + id + "-" + navn + "-" + v + '">' + tekst + "</label>").join("") + "</div>").join("");
+      // Én CSS-regel pr. kombination af valg, fx #hvornaar:has(#hvornaar-hvad-spil:checked):has(...) .p-spil-time-snit
+      const kombi = grupper.reduce((acc, [navn, , valg]) => acc.flatMap(a => valg.map(([v]) => [...a, [navn, v]])), [[]]);
+      for (const k of kombi) regler.push("#" + id + k.map(([navn, v]) => ":has(#" + id + "-" + navn + "-" + v + ":checked)").join("") + " .p-" + k.map(([, v]) => v).join("-"));
+      return '<section class="kort" id="' + id + '"><div class="kort-top"><h2>' + titel + "</h2>" + knapper + "</div>" +
+        Object.entries(paneler).map(([noegle, indhold]) => '<div class="panel p-' + noegle + '">' + indhold + "</div>").join("") + "</section>";
+    };
+
+    // Over tid
+    const overTid = kortMedValg("overtid", "Over tid", [["hvad", "Vis", [["besoeg", "Besøg"], ["spil", "Spil"]]]], {
+      besoeg: forklaring([{navn: "Besøg", farve: GROEN}, {navn: "Unikke besøgende", farve: ORANGE}], true) +
+        linjer(alleDage, [{navn: "Besøg", noegle: "besoeg", farve: GROEN}, {navn: "Unikke besøgende", noegle: "unikke", farve: ORANGE}], kortDato) + grafNote +
+        visTal(["Dato", "Besøg", "Unikke besøgende", "Nye spillere"], dagListe.filter(r => r.besoeg || r.unikke || r.spillere).map(r => [r.dag, tal(r.besoeg), tal(r.unikke), tal(r.spillere)])),
+      spil: forklaring(spilSerier) +
+        soejler(alleDage.map(r => ({...medOpgivet(r), etiket: kortDato(r.dag), tip: r.dag})), spilSerier, "spil") + grafNote +
+        visTal(["Dato", "Startede spil", "Gennemført", "Opgivet"], dagListe.filter(r => r.startet).map(r => [r.dag, tal(r.startet), tal(r.slut), tal(opgivet(r))])),
+    });
+
+    // Hvornår: pr. time eller pr. ugedag, for besøg, spillere eller spil, i alt eller i gennemsnit pr. dag.
+    const snit = (n, dage) => dage ? Math.round(n / dage * 10) / 10 : 0;
+    const hvornaarPaneler = {};
+    const serieValg = {
+      besoeg: {serier: besoegSerier, tabel: [{navn: "Besøg", noegle: "besoeg"}, ...besoegSerier], enhed: "besøg", fraDag: fraDag.besoegTime, uge: {serier: [{navn: "Besøg", noegle: "besoeg", farve: GROEN}], antal: ugeAntal.besoeg}},
+      spillere: {serier: [{navn: "Nye spillere", noegle: "nyeSpillere", farve: GROEN}], enhed: "spillere", fraDag: fraDag.spillere,
+        uge: {serier: [{navn: "Spillere", noegle: "spillere", farve: GROEN}], antal: ugeAntal.spillere}},
+      spil: {serier: spilSerier, tabel: [{navn: "Startede spil", noegle: "startet"}, ...spilSerier], enhed: "spil", fraDag: fraDag.spil, uge: {serier: spilSerier, antal: ugeAntal.spil}},
+    };
+    for (const [hvad, s] of Object.entries(serieValg)) {
+      for (const maal of ["snit", "alt"]) {
+        const iSnit = maal === "snit";
+        // Pr. time: del med antal dage siden seriens første registrering.
+        const td = antalDage(s.fraDag);
+        const tKol = s.tabel || s.serier;
+        const tRaekker = timeRaekker.map(r => iSnit ? {...r, ...Object.fromEntries(tKol.map(x => [x.noegle, snit(r[x.noegle], td)]))} : r);
+        // Pr. ugedag: del med antal af netop den ugedag.
+        const uRaekker = ugeRaekker.map((r, i) => iSnit ? {...r, ...Object.fromEntries(s.uge.serier.map(x => [x.noegle, snit(r[x.noegle], s.uge.antal[i])]))} : r);
+        const enhed = s.enhed + (iSnit ? " pr. dag i snit" : "");
+        const tTabel = visTal(["Klokkeslæt", ...tKol.map(x => x.navn)], tRaekker.map(r => [r.tip, ...tKol.map(x => tal(r[x.noegle]))]));
+        const uTabel = visTal(["Ugedag", ...s.uge.serier.map(x => x.navn)], uRaekker.map(r => [r.tip, ...s.uge.serier.map(x => tal(r[x.noegle]))]));
+        const legende = serier => serier.length > 1 ? forklaring(serier) : '<div class="forklaring"></div>';
+        hvornaarPaneler[hvad + "-time-" + maal] = legende(s.serier) + soejler(tRaekker, s.serier, enhed, false) + tTabel;
+        hvornaarPaneler[hvad + "-uge-" + maal] = legende(s.uge.serier) + soejler(uRaekker, s.uge.serier, enhed, true) + uTabel;
+      }
+    }
+    const hvornaar = kortMedValg("hvornaar", "Hvornår?", [
+      ["hvad", "Vis", [["besoeg", "Besøg"], ["spillere", "Spillere"], ["spil", "Spil"]]],
+      ["dim", "Fordelt på", [["time", "Pr. time"], ["uge", "Pr. ugedag"]]],
+      ["maal", "Tal", [["snit", "Snit pr. dag"], ["alt", "I alt"]]],
+    ], hvornaarPaneler);
+
+    const hvad = kortMedValg("hvad", "Hvad spilles?", [["hvad", "Vis", [["tilstand", "Spiltyper"], ["saet", "Kortsæt"], ["skaerm", "Skærme"]]]], {
+      tilstand: forklaring(spilSerier) + listeGraf(tilstandRaekker.map(medOpgivet), spilSerier) +
+        visTal(["Tilstand", ...spilKolonner], tilstandRaekker.map(r => [r.navn, ...spilCeller(r)])),
+      saet: forklaring(spilSerier) + listeGraf(saetRaekker.map(medOpgivet), spilSerier) +
+        visTal(["Kortsæt", ...spilKolonner], saetRaekker.map(r => [r.navn, ...spilCeller(r)])),
+      skaerm: '<div class="forklaring">Visninger af skærmene</div>' + listeGraf(skaermRaekker, [{navn: "Visninger", noegle: "n", farve: GROEN}]) +
+        visTal(["Skærm", "Visninger"], skaermRaekker.map(r => [r.navn, tal(r.n)])),
+    });
+
+    const fraListe = (hoved, rr) => listeGraf(rr) + visTal([hoved, "Besøg"], rr.slice(0, 30).map(r => [r.fuld || r.navn, tal(r.n)]));
+    const hvorfra = kortMedValg("hvorfra", "Hvor fra?", [["hvad", "Vis", [["land", "Lande"], ["region", "Regioner"], ["henv", "Henvisning"], ["kilde", "Dine links"]]]], {
+      land: '<div class="forklaring">Besøg pr. land</div>' + fraListe("Land", landRaekker),
+      region: '<div class="forklaring">Besøg fra Danmark pr. region</div>' + fraListe("Region", regionRaekker),
+      henv: '<div class="forklaring">Siden, man klikkede sig ind fra</div>' + fraListe("Kom fra", henvRaekker),
+      kilde: '<div class="forklaring"><code>?kilde=</code> i de links, du selv deler</div>' + (kildeRaekker.length ? fraListe("Kilde", kildeRaekker) : "<p class=\"tomt\">Ingen besøg med <code>?kilde=</code> i perioden.</p>"),
+    });
+
+    const nav = Object.entries(PERIODER).map(([v, navn]) => "<a " + (v === periode ? 'aria-current="page" ' : "") + 'href="?periode=' + v + '">' + navn + "</a>").join("");
+    const prDag = (n, d) => "≈ " + tal(snit(n, antalDage(d))) + " pr. dag";
+    const robot = taellinger.robot || 0;
+    const noegletal = [
+      [tal(taellinger.besoeg || 0), "Besøg", prDag(taellinger.besoeg || 0, fraDag.besoeg)],
+      [tal(unikke), "Unikke besøgende*", prDag(unikke, fraDag.besoeg)],
+      [tal(spillere), "Spillere*", prDag(spillere, fraDag.spillere)],
+      [tal(total.startet), "Startede spil", prDag(total.startet, fraDag.spil)],
+      [total.startet ? Math.round(100 * total.slut / total.startet) + " %" : "–", "Gennemført", tal(total.slut) + " af " + tal(total.startet) + " spil"],
+    ].map(([v, t, u]) => "<div><strong>" + v + "</strong>" + t + "<small>" + u + "</small></div>").join("");
 
     const side = `<!doctype html><html lang="da"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Spilstatistik · Epoke</title>
-<style>*{box-sizing:border-box}body{max-width:62rem;margin:auto;padding:clamp(1rem,5vw,4rem);background:#faf8f2;color:#23372e;font:1rem/1.5 system-ui}h1{font:bold clamp(2.4rem,7vw,4.2rem) Georgia;margin:.4em 0}h2{margin:2.8rem 0 .4rem}nav,.kort{display:flex;flex-wrap:wrap;gap:.6rem}a{padding:.35rem .7rem;color:#294a38}a[aria-current]{background:#284e3d;color:white;border-radius:.3rem}.kort{margin:2rem 0}.kort div{flex:1;background:#e8eee6;padding:1rem;min-width:9rem}.kort strong{display:block;font:bold 2.4rem Georgia}table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}th,td{text-align:right;border-bottom:1px solid #c7d1c5;padding:.5rem}th:first-child{text-align:left}section{overflow-x:auto}p{max-width:60ch}.note{color:#4d5f55;font-size:.9rem}svg{display:block;width:100%;height:auto;overflow:visible}svg text{font:12px system-ui;fill:#4d5f55}svg .vaerdi{fill:#23372e}.maerke:hover{opacity:.8}.hover:hover{fill:#23372e;fill-opacity:.06}details{margin:.6rem 0}summary{cursor:pointer;color:#294a38;font-size:.9rem}.forklaring{display:flex;gap:1.2rem;font-size:.9rem;margin:.2rem 0 .6rem}.forklaring i{display:inline-block;width:.8rem;height:.8rem;border-radius:2px;margin-right:.35rem;vertical-align:-.05rem}.forklaring i.linje{height:3px;width:1rem;vertical-align:.2rem}.to{display:grid;grid-template-columns:repeat(auto-fit,minmax(24rem,1fr));gap:0 3rem}</style>
-<main><h1>Spilstatistik</h1><nav aria-label="Periode">${nav}</nav><div class="kort">${kort}</div>
-<p class="note">* Unikke besøgende tælles pr. dag og lægges sammen, så samme person tæller én gang for hver dag, de besøger siden. Flere elever bag samme skolenet med samme slags computer kan tælle som én. Opgivet omfatter også spil, der stadig er i gang. Land, region og henvisning tælles fra december 2026. Hold musen over graferne for at se tallene.</p>
-
-<h2>Besøg pr. dag</h2>${forklaring([{navn: "Besøg", farve: GROEN}, {navn: "Unikke besøgende", farve: ORANGE}], true)}
-${linjer(alleDage, [{navn: "Besøg", noegle: "besoeg", farve: GROEN}, {navn: "Unikke besøgende", noegle: "unikke", farve: ORANGE}], kortDato)}${grafNote}
-${visTal(["Dato", "Besøg", "Unikke besøgende"], dagListe.filter(r => r.besoeg || r.unikke).map(r => [r.dag, tal(r.besoeg), tal(r.unikke)]))}
-
-<h2>Spil pr. dag</h2>${forklaring(spilSerier)}
-${soejler(alleDage.map(r => ({...medOpgivet(r), etiket: kortDato(r.dag), tip: r.dag})), spilSerier, "spil")}${grafNote}
-${visTal(["Dato", "Startede spil", "Gennemført", "Opgivet"], dagListe.filter(r => r.startet).map(r => [r.dag, tal(r.startet), tal(r.slut), tal(opgivet(r))]))}
-
-<h2>Spiltilstande</h2>${forklaring(spilSerier)}
-${vandret(tilstandRaekker.map(medOpgivet), spilSerier)}
-${visTal(["Tilstand", ...spilKolonner], tilstandRaekker.map(r => [r.navn, ...spilCeller(r)]))}
-
-<h2>Mest brugte kortsæt og quizzer</h2>${saetRaekker.length ? forklaring(spilSerier) + vandret(saetRaekker.slice(0, 10).map(medOpgivet), spilSerier) : ""}
-${visTal(["Kortsæt", ...spilKolonner], saetRaekker.map(r => [r.navn, ...spilCeller(r)]))}
-
-<div class="to"><div><h2>Besøg på skærmene</h2>
-${vandret(skaermRaekker, [{navn: "Visninger", noegle: "n", farve: GROEN}], 100, 380)}
-${visTal(["Skærm", "Visninger"], skaermRaekker.map(r => [r.navn, tal(r.n)]))}</div>
-<div><h2>Spil pr. ugedag</h2>
-${soejler(ugedag.map(r => ({...r, etiket: r.navn.slice(0, 3), tip: r.navn})), [{navn: "Startede spil", noegle: "startet", farve: GROEN}], "spil", true, 380)}
-${visTal(["Ugedag", "Startede spil"], ugedag.map(r => [r.navn, tal(r.startet)]))}</div></div>
-
-<p class="note">Klokkeslæt er dansk tid. Spil har klokkeslæt fra starten; besøg tælles pr. time fra december 2026. Nye besøgende og nye spillere: hver person tælles én gang pr. dag, i den time de første gang åbner spillet eller starter et spil (tælles fra december 2026).</p>
-<div class="to"><div><h2>Besøg pr. time</h2>${forklaring(besoegSerier)}
-${soejler(timeRaekker, besoegSerier, "besøg", false, 380)}
-${visTal(["Klokkeslæt", "Besøg", "Nye besøgende", "Gentagne besøg"], timeRaekker.map(r => [r.tip, tal(r.besoeg), tal(r.nye), tal(r.gentagne)]))}</div>
-<div><h2>Nye spillere pr. time</h2>
-${soejler(timeRaekker, [{navn: "Nye spillere", noegle: "nyeSpillere", farve: GROEN}], "nye spillere", false, 380)}
-${visTal(["Klokkeslæt", "Nye spillere"], timeRaekker.map(r => [r.tip, tal(r.nyeSpillere)]))}</div>
-<div><h2>Spil pr. time</h2>
-${soejler(timeRaekker, [{navn: "Startede spil", noegle: "startet", farve: GROEN}], "spil", false, 380)}
-${visTal(["Klokkeslæt", "Startede spil"], timeRaekker.map(r => [r.tip, tal(r.startet)]))}</div></div>
-
-<h2>Hvor kommer besøgene fra?</h2>
-<p class="note">Land og region slås op ud fra netadressen og er ret sikre; skolers net kan dog gå gennem en udbyder i en anden region. Henvisning er den side, man klikkede sig ind fra (mange sider, fx Aula, skjuler den). Kilde er <code>?kilde=</code> i de links, du selv deler, fx <code>?kilde=nyhedsbrev</code>.</p>
-<div class="to"><div><h3>Lande</h3>${fraGraf("Land", landRaekker)}</div>
-<div><h3>Regioner i Danmark</h3>${fraGraf("Region", regionRaekker)}</div>
-<div><h3>Henvisninger</h3>${fraGraf("Kom fra", henvRaekker)}</div>
-<div><h3>Kilder fra dine links</h3>${kildeRaekker.length ? fraGraf("Kilde", kildeRaekker) : "<p>Ingen besøg med <code>?kilde=</code> i perioden.</p>"}</div></div>
-</main></html>`;
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark}
+body{margin:0;background:#121815;color:#e4ece7;font:15px/1.4 system-ui}
+.side{display:flex;flex-direction:column;gap:12px;padding:14px 20px;max-width:1700px;margin:auto}
+header{display:flex;align-items:center;gap:18px;flex-wrap:wrap}
+h1{font:bold 1.7rem Georgia;margin:0}
+nav{display:flex;gap:2px;background:#1f2925;border-radius:7px;padding:3px}
+nav a{padding:4px 11px;color:#b9cbc0;text-decoration:none;border-radius:5px;font-size:.9rem}
+nav a[aria-current]{background:#2f7a57;color:#fff}
+.robot{font-size:.85rem;color:#8a9c92}
+.om{margin-left:auto;position:relative}
+.om summary{cursor:pointer;color:#8fd1b0;font-size:.9rem}
+.om[open] div{position:absolute;right:0;top:1.8rem;z-index:5;width:min(34rem,90vw);background:#1f2925;border:1px solid #34413b;border-radius:8px;padding:4px 16px;box-shadow:0 8px 24px #0008;font-size:.88rem}
+.noegletal{display:grid;grid-template-columns:repeat(5,1fr);gap:12px}
+.noegletal div{background:#1b2420;border:1px solid #2a3530;border-radius:10px;padding:9px 14px;font-size:.9rem;color:#b9cbc0}
+.noegletal strong{display:block;font:bold 1.9rem/1.1 Georgia;color:#f2f7f4}
+.noegletal small{display:block;color:#859890;font-size:.78rem}
+.gitter{display:grid;grid-template-columns:2fr 1fr;gap:12px}
+.kort{position:relative;display:flex;flex-direction:column;background:#1b2420;border:1px solid #2a3530;border-radius:10px;padding:10px 14px 8px;min-width:0}
+.kort-top{display:flex;align-items:center;gap:8px 12px;flex-wrap:wrap;margin-bottom:4px}
+h2{font:bold 1.1rem Georgia;margin:0 auto 0 0}
+.valg{display:flex;background:#121815;border-radius:6px;padding:2px}
+.valg input{position:absolute;opacity:0;pointer-events:none}
+.valg label{padding:2px 9px;border-radius:4px;font-size:.82rem;cursor:pointer;color:#a9bbb0;white-space:nowrap}
+.valg input:checked+label{background:#2f7a57;color:#fff}
+.valg input:focus-visible+label{outline:2px solid #f2a65a;outline-offset:1px}
+.panel{display:none;flex-direction:column;flex:1;min-height:0}
+${regler.join(",\n")}{display:flex}
+.panel>svg{flex:1;min-height:0;width:100%}
+svg{display:block;overflow:visible}
+svg text{font:12px system-ui;fill:#93a69b}svg .vaerdi{fill:#e4ece7}
+.maerke:hover{opacity:.8}.hover:hover{fill:#fff;fill-opacity:.05}
+.forklaring{display:flex;gap:1.1rem;font-size:.82rem;color:#93a69b;min-height:1.2rem;margin:2px 0 4px}
+.forklaring i{display:inline-block;width:.75rem;height:.75rem;border-radius:2px;margin-right:.35rem;vertical-align:-.05rem}
+.forklaring i.linje{height:3px;width:1rem;vertical-align:.2rem}
+.note{color:#859890;font-size:.8rem;margin:2px 0}
+.tomt{color:#859890;font-size:.9rem}
+.tal{align-self:flex-end;font-size:.82rem}
+.tal summary{cursor:pointer;color:#8fd1b0;list-style:none}
+.tal summary::-webkit-details-marker{display:none}
+.tal:not([open]) summary span+span,.tal[open] summary span:first-child{display:none}
+.tal[open] summary{position:absolute;right:14px;bottom:8px;z-index:3}
+.panel:has(.tal[open])>:not(.tal){visibility:hidden}
+.tabel{position:absolute;inset:44px 10px 30px;overflow:auto;background:#1b2420;z-index:2;border-top:1px solid #2a3530}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:.85rem}
+th,td{text-align:right;border-bottom:1px solid #2a3530;padding:3px 8px}th:first-child{text-align:left}
+thead th{position:sticky;top:0;background:#1b2420;color:#b9cbc0}
+code{color:#f2c08a}
+@media (min-width:1000px) and (min-height:640px){
+  body{height:100vh;overflow:hidden}.side{height:100vh}
+  .gitter{flex:1;min-height:0;grid-template-rows:1fr 1fr}
+  .kort{min-height:0;overflow:hidden}
+}
+@media (max-height:820px){.side{gap:8px;padding-block:8px}.noegletal div{padding:5px 12px}.noegletal strong{font-size:1.45rem}h1{font-size:1.4rem}}
+@media (max-width:999px),(max-height:639px){
+  .gitter{grid-template-columns:1fr}.noegletal{grid-template-columns:repeat(auto-fit,minmax(9rem,1fr))}
+  .panel>svg{flex:none;height:auto}.kort{min-height:0}.tabel{position:static;max-height:60vh}.panel:has(.tal[open])>:not(.tal){display:none}
+}
+</style>
+<div class="side"><header><h1>Spilstatistik</h1><nav aria-label="Periode">${nav}</nav>
+${robot ? '<span class="robot">' + tal(robot) + " besøg fra robotter er sorteret fra</span>" : ""}
+<details class="om"><summary>Om tallene</summary><div>
+<p>* Unikke besøgende og spillere tælles pr. dag og lægges sammen, så samme person tæller én gang for hver dag, de kommer. Flere elever bag samme skolenet med samme slags computer kan tælle som én. Opgivet omfatter også spil, der stadig er i gang.</p>
+<p>Snit pr. dag: tallene deles med antal dage (eller antal af den ugedag) siden første registrering i perioden. Besøg pr. time og spillere tælles fra december 2026; land, region og henvisning også.</p>
+<p>Besøg fra robotter (søgemaskiner, forhåndsvisninger og servere i datacentre) tælles ikke med, kun som antallet øverst. Det gælder fra december 2026.</p>
+<p>Land og region slås op ud fra netadressen; skolers net kan gå gennem en udbyder i en anden region. Henvisning er den side, man klikkede sig ind fra (mange sider, fx Aula, skjuler den). Klokkeslæt er dansk tid. Hold musen over graferne for at se tallene.</p>
+</div></details></header>
+<div class="noegletal">${noegletal}</div>
+<main class="gitter">${overTid}${hvad}${hvornaar}${hvorfra}</main></div></html>`;
     return new Response(side, {headers: {...ingenCache, "Content-Type": "text/html; charset=utf-8",
       "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'; frame-ancestors 'none'"}});
   }
 }
 
 /* ---------- Grafer (SVG, tegnet på serveren; ingen JavaScript i browseren) ----------
-   Farverne er tjekket for at kunne skelnes, også af farveblinde, på den lyse baggrund.
+   Mørkt tema: grøn og orange har forskellig lysstyrke, så de også kan skelnes af farveblinde.
    Hold musen over en søjle eller en dag for at se tallene (SVG <title>). */
-const GROEN = "#1f7a52", ORANGE = "#d4772c", GITTER = "#d9e0d6";
+const GROEN = "#36b38a", ORANGE = "#f2a65a", GITTER = "#2c3833";
 const tal = n => Number(n).toLocaleString("da-DK");
 
 // Pæn øverste værdi for en akse: 1, 2, 5, 10, 20, 50 ...
@@ -467,7 +618,7 @@ function vandret(raekker, serier, V = 210, B = 760) {
   const rH = 30, sbH = 18, top0 = 4, H = top0 + raekker.length * rH + 4, plotB = B - V - 50;
   const sum = r => serier.reduce((a, s) => a + (r[s.noegle] || 0), 0);
   const maks = Math.max(1, ...raekker.map(sum));
-  let svg = `<svg viewBox="0 0 ${B} ${H}" role="img" aria-label="Vandret søjlediagram. Tallene kan ses under Vis tal.">`;
+  let svg = `<svg viewBox="0 0 ${B} ${H}" preserveAspectRatio="xMidYMin meet" role="img" aria-label="Vandret søjlediagram. Tallene kan ses under Vis tal.">`;
   raekker.forEach((r, i) => {
     const y = top0 + i * rH, n = sum(r);
     const tekst = tipTekst(r.navn, n, "", r, serier);
@@ -504,7 +655,7 @@ function linjer(raekker, serier, kortDato) {
   for (const s of serier) {
     const punkter = raekker.map((r, i) => x(i).toFixed(1) + "," + y(r[s.noegle] || 0).toFixed(1)).join(" ");
     svg += `<polyline points="${punkter}" fill="none" stroke="${s.farve}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" pointer-events="none"/>`;
-    if (n) svg += `<circle cx="${x(n - 1)}" cy="${y(raekker.at(-1)[s.noegle] || 0)}" r="4" fill="${s.farve}" stroke="#faf8f2" stroke-width="2" pointer-events="none"/>`;
+    if (n) svg += `<circle cx="${x(n - 1)}" cy="${y(raekker.at(-1)[s.noegle] || 0)}" r="4" fill="${s.farve}" stroke="#1b2420" stroke-width="2" pointer-events="none"/>`;
   }
   // Navne for enden af linjerne; skubbes fra hinanden, hvis de ligger for tæt.
   const ender = serier.map(s => ({s, y: y(raekker.at(-1)?.[s.noegle] || 0)})).sort((a, b) => a.y - b.y);
