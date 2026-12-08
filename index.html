@@ -29,14 +29,23 @@
 <link rel="stylesheet" href="css/indstillinger.css">
 <link rel="stylesheet" href="css/spil.css">
 <link rel="stylesheet" href="css/quiz.css">
+<link rel="stylesheet" href="css/forside-kollage.css">
 </head>
-<body>
+<!-- Kollage-forside: slås til med kollageForside i indstillinger.js -->
+<body id="kollage">
 <div id="bg"></div>
 
 <!-- ═════════ START ═════════ -->
 <section id="scr-home" class="screen show">
   <div class="hero">
     <div class="hero-art"></div>
+    <div class="forside-kollage" aria-hidden="true">
+      <span class="kollage-sputnik"></span>
+      <span class="kollage-christian"></span>
+      <span class="kollage-augustus"></span>
+      <span class="kollage-astronaut"></span>
+      <span class="kollage-tutankhamon"></span>
+    </div>
     <div class="orbit" aria-hidden="true"><span class="core">⏳</span><span style="--a:0deg">🪓</span><span style="--a:36deg">🔺</span><span style="--a:72deg">🏛️</span><span style="--a:108deg">⛵</span><span style="--a:144deg">🏰</span><span style="--a:180deg">🧭</span><span style="--a:216deg">🔭</span><span style="--a:252deg">🎩</span><span style="--a:288deg">✈️</span><span style="--a:324deg">🚀</span></div>
     <div class="hero-inner">
       <div class="hourglass" aria-hidden="true">⏳</div>

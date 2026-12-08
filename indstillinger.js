@@ -96,6 +96,12 @@ window.EPOKE_INDSTILLINGER = {
   //   "overlevelse" = én fejl, og det er slut
   quizTilstand: "mestring",
 
+  /* ----- Forside ----- */
+
+  // false = den gamle forside med rammen og titelbilledet.
+  // true = forsiden er en kollage af udklip fra kortbillederne på sort baggrund.
+  kollageForside: false,
+
   /* ----- Kortsæt ----- */
 
   // true = sættet kan vælges, false = sættet er skjult i spillets menuer.
@@ -211,4 +217,11 @@ window.EPOKE_INDSTILLINGER = {
     if (!(pct > 0)) { if (k[navn] != null) console.error("kortStoerrelse." + navn + " skal være et tal over 0, fx 100"); return; }
     document.documentElement.style.setProperty("--skala-" + navn, String(pct / 100));
   });
+})();
+
+// Forsiden: står kollageForside på true, vises kollagen (css/forside-kollage.css).
+(function () {
+  if (window.EPOKE_INDSTILLINGER.kollageForside === true) {
+    document.body.classList.add("kollage-forside");
+  }
 })();

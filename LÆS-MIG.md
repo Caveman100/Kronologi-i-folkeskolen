@@ -66,6 +66,8 @@ python -m http.server
 
 Åbn derefter <http://localhost:8000> i browseren. Efter en ændring: gem filen og tryk **Ctrl+F5** i browseren.
 
+Forsiden kan også vises som en kollage af udklip fra kortbillederne på sort baggrund (`css/forside-kollage.css`). Den slås til med `kollageForside: true` i `indstillinger.js`; standarden er den gamle forside (`false`).
+
 Går noget galt, så tryk **F12** og se fanen **Console**. Fejl står med rødt.
 
 ## Typiske ændringer
@@ -84,6 +86,7 @@ Går noget galt, så tryk **F12** og se fanen **Console**. Fejl står med rødt.
 | skrue op eller ned for musikken | `indstillinger.js` | `musikStyrke` (0 til 1) |
 | bestemme om lyden er slået til, første gang man åbner spillet | `indstillinger.js` | `lydTilSomStandard` (true/false) |
 | skrue op eller ned for forsidemusikken | `indstillinger.js` | `forsideMusikStyrke` (0 til 1) |
+| skifte mellem kollage-forsiden og den gamle forside | `indstillinger.js` | `kollageForside` (true/false) |
 | ændre en farve | `css/indstillinger.css` | fx `--gold` |
 | gøre kortene større eller mindre | `indstillinger.js` | `kortStoerrelse` (procent; de præcise grænser står i `css/indstillinger.css`: `--hw`, `--tw`, `--ow`) |
 | skifte baggrund eller kortbagside | `css/indstillinger.css` | `--img-baggrund`, `--img-kortbagside` |
