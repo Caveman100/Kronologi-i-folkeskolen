@@ -526,8 +526,22 @@ function askLeave(forside){
   if(quitDialog.open)return;
   const quizside=!tilForsiden&&k.settings&&k.settings.fromQuiz;
   u("#quit-detail").textContent=(y==="host"?"Spillet slutter for alle spillere i rummet. ":y==="guest"?"Du forlader det online spil. ":"Spillet bliver ikke gemt. ")+(quizside?"Du kommer tilbage til quizsiden.":"Du kommer tilbage til forsiden.");
+  const igen=u("#quit-again");if(igen)igen.hidden=y==="guest"; // kun værten kan starte forfra online; knappen mangler i en gammel, cachet index.html
   quitDialog.returnValue="stay";quitDialog.showModal();
 }
+/* "Spil igen" i dialogen: samme spil forfra (samme kortsæt, tilstand og spillere) */
+function spilIgen(){
+  const s=k.settings;leaveTable();
+  if(s.mode==="quiz"){
+    // Øv fejl: de samme kort igen (dem på hånden, i bunken og dem, der allerede er lagt)
+    const kort=s.practice?[...k.players[0].hand,...k.draw,...Object.keys(k.quiz.results)]:null;
+    startQuiz(s.set,kort?{only:kort}:undefined);return;
+  }
+  if(s.mode==="infinite"){s.fromQuiz?startSurvival(s.set):startInfinite();return}
+  const spillere=k.players.filter(p=>y==="local"||p.connected).map(p=>({id:p.id,name:p.name,avatar:p.avatar}));
+  k=Fe(s,spillere);fe=null;if(y==="host")ue();I();
+}
+{const lukBase=quitDialog.onclose;quitDialog.onclose=()=>{if(quitDialog.returnValue==="again"){tilForsiden=false;spilIgen();return}lukBase()}}
 u("#btn-quit").onclick=()=>askLeave(true);
 {const br=document.querySelector(".topbar .brand");if(br){br.onclick=()=>askLeave(true);br.onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();askLeave(true)}}}}
 /* Browserens/telefonens tilbage-knap (også swipe fra kanten) virker som Esc.
