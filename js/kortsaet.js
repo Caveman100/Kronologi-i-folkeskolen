@@ -185,6 +185,9 @@ window.TimelineSets = (function () {
     b.classList.toggle("set-snow", !!(def && def.snow));
     // Stien gøres til en fuld adresse, så den peger rigtigt, selv om CSS-filen ligger i mappen css/.
     if (def && def.background) document.documentElement.style.setProperty("--set-bg", 'url("' + new URL(def.background, document.baseURI).href + '")');
+    // Sættets navn øverst i spilskærmen (kun vist på computer, css/spil.css DEL 37).
+    var titel = document.querySelector("#scr-game .spil-titel");
+    if (titel) titel.textContent = def ? def.name : "";
   }
 
   // Sættets egen musik (music i sætfilen), eller null, hvis sættet ikke har nogen.

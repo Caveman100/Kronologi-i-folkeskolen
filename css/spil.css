@@ -60,6 +60,7 @@
      DEL 34 · TELEFON PÅ HØJKANT
      DEL 35 · TELEFON PÅ TVÆRS
      DEL 36 · DOBBELTTRYK PÅ KORTENE
+     DEL 37 · KORTSÆTTETS NAVN ØVERST
    ========================================================================== */
 
 
@@ -4763,4 +4764,32 @@ body:has(#scr-game.show) .menu-knapper {
    ========================================================================== */
 #scr-game #timeline .pc {
   touch-action: manipulation;
+}
+
+
+/* ==========================================================================
+   DEL 37 · KORTSÆTTETS NAVN ØVERST
+   Kortsættets navn (fx "Danmarks perioder del 1") øverst i midten af
+   spilskærmen; js/kortsaet.js skriver navnet. Indtil videre kun på
+   computer (mus og bred skærm); på telefon og tablet er det skjult.
+   ========================================================================== */
+.spil-titel {
+  display: none;
+}
+
+@media (hover: hover) and (pointer: fine) and (min-width: 821px) {
+  #scr-game .spil-titel {
+    display: block;
+    position: absolute;
+    top: 18px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 19;
+    pointer-events: none;
+    white-space: nowrap;
+    /* lille og dæmpet: en stille besked om, hvilken quiz man er i gang med, ikke en overskrift */
+    font: italic 400 1rem/1.2 var(--serif);
+    letter-spacing: .02em;
+    color: #fff;
+  }
 }
