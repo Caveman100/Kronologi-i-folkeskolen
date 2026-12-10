@@ -10,6 +10,6 @@ registerSet({
   quizIcon: "1",
   kunQuiz: true,          // vises kun i Quiz, ikke i "Vælg kortsæt"
   ankre: ["ww2"],   // Anden Verdenskrig begynder (fra Ankerkort)
-  reuse: ["oktoberrevolutionen", "atomalderen", "jerntaeppet", "marshallhjaelpen", "nato", "koreakrigen", "warszawapagten"],
+  reuse: ["oktoberrevolutionen", "atomalderen", "jerntaeppet", "marshallhjaelpen", "nato", "koreakrigen", "warszawapagten", "sputnik"],
   cards: []
 });

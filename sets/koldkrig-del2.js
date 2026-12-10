@@ -5,11 +5,11 @@
 registerSet({
   id: "koldkrig-del2",
   name: "Den kolde krig del 2",
-  description: "Fra rumkapløbet til Sovjetunionens fald",
+  description: "Fra Muren til Sovjetunionens fald",
   quizCategory: "Den kolde krig",
   quizIcon: "2",
   kunQuiz: true,          // vises kun i Quiz, ikke i "Vælg kortsæt"
   ankre: ["oliekrisen"],   // Den første energikrise (fra Historiekanon)
-  reuse: ["sputnik", "muren-bygges", "cubakrisen", "maanen", "vietnamkrigen-slutter", "afghanistan", "tjernobyl", "berlinmuren", "tyskland-genforenes", "sovjet-oploeses"],
+  reuse: ["muren-bygges", "cubakrisen", "maanen", "vietnamkrigen-slutter", "afghanistan", "tjernobyl", "berlinmuren", "tyskland-genforenes", "sovjet-oploeses"],
   cards: []
 });
