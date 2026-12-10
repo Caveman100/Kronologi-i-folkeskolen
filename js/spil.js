@@ -731,8 +731,8 @@ function syncCards(){
     if(can&&!g){
       g=document.createElement("div");g.className="pc-guess";
       const mine=H.id===id&&H.guess!=="";
-      g.innerHTML='<input type="text" inputmode="numeric" enterkeyhint="go" maxlength="5" placeholder="Årstal" autocomplete="off" aria-label="Gæt årstallet for '+v((x[id]||{}).title||"")+'"><button type="button" class="bc">'+(mine&&H.bc?"f.Kr.":"e.Kr.")+'</button><button type="button" class="ok" title="Læg kortet efter årstallet (Enter)" aria-label="Læg kortet efter årstallet">✓</button>';
-      if(mine){g.querySelector("input").value=H.guess;g.classList.add("saved")}
+      g.innerHTML='<input type="text" inputmode="numeric" enterkeyhint="go" maxlength="6" placeholder="Årstal" autocomplete="off" aria-label="Gæt årstallet for '+v((x[id]||{}).title||"")+'"><button type="button" class="bc">'+(mine&&H.bc?"f.Kr.":"e.Kr.")+'</button><button type="button" class="ok" title="Læg kortet efter årstallet (Enter)" aria-label="Læg kortet efter årstallet">✓</button>';
+      if(mine){g.querySelector("input").value=(H.bc?"-":"")+H.guess;g.classList.add("saved")}
       const inn=pc.querySelector(":scope > .pc-in");(inn||pc).appendChild(g);
     }else if(!can&&g)g.remove();
     let xm=pc.querySelector(":scope > .pc-x");
@@ -751,10 +751,10 @@ window.addEventListener("pointerdown",e=>{if(e.target.closest&&e.target.closest(
 window.addEventListener("click",e=>{const g=e.target.closest&&e.target.closest(".pc-guess");if(!g)return;e.stopPropagation();
   /* ✓-knappen gør det samme som Enter (telefonens talttastatur har ingen Enter) */
   if(e.target.closest(".ok")){saveGuess(g);return}
-  const b=e.target.closest(".bc");if(b){b.textContent=b.textContent==="e.Kr."?"f.Kr.":"e.Kr.";if(g.classList.contains("saved"))saveGuess(g)}},true);
+  const b=e.target.closest(".bc");if(b){b.textContent=b.textContent==="e.Kr."?"f.Kr.":"e.Kr.";const i=g.querySelector("input");i.value=(b.textContent==="f.Kr."?"-":"")+i.value.replace(/\D/g,""); /* knappen sætter/fjerner minus i feltet (telefoner uden minustast) */if(g.classList.contains("saved"))saveGuess(g)}},true);
 document.addEventListener("keydown",e=>{const g=e.target.closest&&e.target.closest(".pc-guess");if(!g)return;e.stopPropagation();
   if(e.key==="Enter"){e.preventDefault();saveGuess(g);e.target.blur()}},true);
-document.addEventListener("input",e=>{const g=e.target.closest&&e.target.closest(".pc-guess");if(!g)return;const t=e.target;if(t.value.includes("-"))g.querySelector(".bc").textContent="f.Kr."; /* minus foran tallet = f.Kr. */const c=t.value.replace(/\D/g,"").slice(0,5);if(c!==t.value)t.value=c;g.classList.remove("saved")});
+document.addEventListener("input",e=>{const g=e.target.closest&&e.target.closest(".pc-guess");if(!g)return;const t=e.target,bc=t.value.includes("-"); /* minus foran tallet = f.Kr. og bliver stående i feltet */g.querySelector(".bc").textContent=bc?"f.Kr.":"e.Kr.";const c=(bc?"-":"")+t.value.replace(/\D/g,"").slice(0,5);if(c!==t.value)t.value=c;g.classList.remove("saved")});
 /* gættet hører kun til det kort, det blev skrevet på */
 const actBase=B;B=function(t){if(t&&t.a==="place"){const cid=t.id||(k&&k.ui.sel);if(H.id&&cid!==H.id)t={...t,guess:null};else if(H.id&&cid===H.id&&H.guess!=="")t={...t,guess:Number(H.guess)*(H.bc?-1:1)}}return actBase(t)};
 const renderBase=I;I=function(){renderBase();try{syncCards()}catch(e){}};
