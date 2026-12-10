@@ -356,3 +356,17 @@ test("Hvornår viser kun unikke besøgende i grafen, også pr. ugedag; tabellen 
   assert.ok(panel("spillere-uge-alt").includes("Unikke spillere"));
   assert.ok(panel("spil-uge-alt").includes("Alle spil, også flere fra samme person"));
 });
+
+test("Over tid kan vises pr. time: besøg og unikke i den time, de skete", async () => {
+  const m = nytMiljoe();
+  await m.send({type: "besoeg"});
+  await m.send({type: "besoeg"});
+  await m.send({type: "besoeg"}, {ip: "9.9.9.9"});
+  const html = await m.side("?periode=30");
+  assert.match(html, /class="panel p-besoeg-time"/);
+  assert.match(html, /class="panel p-spil-dag"/);
+  const t = String(Number(new Intl.DateTimeFormat("en-GB", {timeZone: "Europe/Copenhagen", hour: "numeric", hourCycle: "h23"}).format(Date.now())) % 24).padStart(2, "0");
+  const dato = iDag.slice(5).split("-").reverse().join("/");
+  assert.ok(html.includes("<title>" + dato + " kl. " + t + ": 3 besøg, 2 unikke besøgende</title>"));
+  assert.match(html, /Pr\. time viser de seneste 7 dage/);
+});

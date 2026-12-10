@@ -399,12 +399,39 @@ export class Statistik extends DurableObject {
         Object.entries(paneler).map(([noegle, indhold]) => '<div class="panel p-' + noegle + '">' + indhold + "</div>").join("") + "</section>";
     };
 
+    // Over tid pr. time: de seneste MAKS_TIMEDAGE dage af perioden, time for time, frem til timen lige nu.
+    // Unikke besøgende i en time = dem, der kom første gang den dag i netop den time ("nybes:19").
+    const MAKS_TIMEDAGE = 7;
+    const timeDage = alleDage.slice(-MAKS_TIMEDAGE).map(r => r.dag);
+    const timeNote = periodeDage > MAKS_TIMEDAGE ? '<p class="note">Pr. time viser de seneste ' + MAKS_TIMEDAGE + " dage.</p>" : "";
+    const nuTime = time(Date.now());
+    const timeTid = {};
+    const timeTidRaekke = (d, t) => timeTid[d + " " + toCifre(t)] ??= {besoeg: 0, unikke: 0, startet: 0, slut: 0};
+    for (const r of q("SELECT dag, hvad, antal FROM taelling WHERE dag BETWEEN ? AND ? AND (hvad LIKE 'time:%' OR hvad LIKE 'nybes:%')", timeDage[0], idag)) {
+      const [k, t] = r.hvad.split(":");
+      timeTidRaekke(r.dag, Number(t))[k === "time" ? "besoeg" : "unikke"] = r.antal;
+    }
+    for (const r of q("SELECT runde, slut FROM spil WHERE tilstand IS NOT NULL AND dag BETWEEN ? AND ?", timeDage[0], idag)) {
+      const rr = timeTidRaekke(dag(Number(r.runde)), time(Number(r.runde)));
+      rr.startet++;
+      rr.slut += r.slut ? 1 : 0;
+    }
+    const timeListe = timeDage.flatMap(d => Array.from({length: d === idag ? nuTime + 1 : 24}, (_, t) => ({
+      ...timeTidRaekke(d, t), tip: kortDato(d) + " kl. " + toCifre(t), etiket: t ? "" : kortDato(d)})));
+    const timeTabel = (kol, noegler) => visTal(["Tidspunkt", ...kol], timeListe.filter(r => noegler.some(k => r[k])).reverse().map(r => [r.tip, ...noegler.map(k => tal(r[k]))]));
+    const spilLinjer = [{navn: "Startede spil", noegle: "startet", farve: GROEN}, {navn: "Gennemført", noegle: "slut", farve: ORANGE}];
+
     // Over tid
-    const overTid = kortMedValg("overtid", "Over tid", [["hvad", "Vis", [["besoeg", "Besøg"], ["spil", "Spil"]]]], {
-      besoeg: forklaring([{navn: "Besøg", farve: GROEN}, {navn: "Unikke besøgende", farve: ORANGE}], true) +
-        linjer(alleDage, [{navn: "Besøg", noegle: "besoeg", farve: GROEN}, {navn: "Unikke besøgende", noegle: "unikke", farve: ORANGE}], kortDato) + grafNote +
+    const besoegLinjer = [{navn: "Besøg", noegle: "besoeg", farve: GROEN}, {navn: "Unikke besøgende", noegle: "unikke", farve: ORANGE}];
+    const overTid = kortMedValg("overtid", "Over tid", [["hvad", "Vis", [["besoeg", "Besøg"], ["spil", "Spil"]]], ["dim", "Fordelt på", [["dag", "Pr. dag"], ["time", "Pr. time"]]]], {
+      "besoeg-time": forklaring(besoegLinjer, true) + linjer(timeListe, besoegLinjer, kortDato) + timeNote +
+        timeTabel(["Besøg", "Unikke besøgende"], ["besoeg", "unikke"]),
+      "spil-time": forklaring(spilLinjer, true) + linjer(timeListe, spilLinjer, kortDato) + timeNote +
+        timeTabel(["Startede spil", "Gennemført"], ["startet", "slut"]),
+      "besoeg-dag": forklaring(besoegLinjer, true) +
+        linjer(alleDage, besoegLinjer, kortDato) + grafNote +
         visTal(["Dato", "Besøg", "Unikke besøgende", "Nye spillere"], dagListe.filter(r => r.besoeg || r.unikke || r.spillere).map(r => [r.dag, tal(r.besoeg), tal(r.unikke), tal(r.spillere)])),
-      spil: forklaring(spilSerier) +
+      "spil-dag": forklaring(spilSerier) +
         soejler(alleDage.map(r => ({...medOpgivet(r), etiket: kortDato(r.dag), tip: r.dag})), spilSerier, "spil") + grafNote +
         visTal(["Dato", "Startede spil", "Gennemført", "Opgivet"], dagListe.filter(r => r.startet).map(r => [r.dag, tal(r.startet), tal(r.slut), tal(opgivet(r))])),
     });
@@ -651,7 +678,8 @@ function vandret(raekker, serier, V = 210, B = 760) {
   return svg + "</svg>";
 }
 
-// Linjediagram over dage. raekker: [{dag, <noegle>: tal}], ældste først.
+// Linjediagram over tid. raekker: [{dag, <noegle>: tal}], ældste først. Har rækkerne tip og etiket
+// (pr. time), bruges de som tooltip og som tekst under aksen (tom etiket = ingen tekst).
 function linjer(raekker, serier, kortDato) {
   const B = 760, H = 230, V = 40, top0 = 10, bund = 26, hoejreLuft = 130, plotB = B - V - hoejreLuft, plotH = H - top0 - bund;
   const top = paenTop(Math.max(1, ...raekker.flatMap(r => serier.map(s => r[s.noegle] || 0))));
@@ -663,7 +691,7 @@ function linjer(raekker, serier, kortDato) {
   // Et usynligt felt pr. dag giver en tooltip med begge tal.
   const felt = n > 1 ? plotB / (n - 1) : plotB;
   raekker.forEach((r, i) => {
-    const tekst = r.dag + ": " + serier.map(s => tal(r[s.noegle] || 0) + " " + s.navn.toLowerCase()).join(", ");
+    const tekst = (r.tip ?? r.dag) + ": " + serier.map(s => tal(r[s.noegle] || 0) + " " + s.navn.toLowerCase()).join(", ");
     svg += `<rect class="hover" x="${x(i) - felt / 2}" y="${top0}" width="${felt}" height="${plotH}" fill="transparent"><title>${tekst}</title></rect>`;
   });
   for (const s of serier) {
@@ -677,7 +705,8 @@ function linjer(raekker, serier, kortDato) {
   for (const e of ender) svg += `<text class="vaerdi" x="${x(n - 1) + 10}" y="${e.y + 4}">${e.s.navn}</text>`;
   const hver = Math.max(1, Math.ceil(n / 8));
   raekker.forEach((r, i) => {
-    if (i % hver === 0) svg += `<text x="${x(i)}" y="${H - 8}" text-anchor="middle">${kortDato(r.dag)}</text>`;
+    const etiket = r.etiket ?? (i % hver === 0 ? kortDato(r.dag) : "");
+    if (etiket) svg += `<text x="${x(i)}" y="${H - 8}" text-anchor="middle">${etiket}</text>`;
   });
   return svg + "</svg>";
 }
