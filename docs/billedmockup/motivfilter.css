@@ -3,6 +3,23 @@
   opacity: var(--forsidefilter-styrke, 1);
 }
 
+:root[data-forsidemotiv][data-forsidefilteromraade="menuen"] #scr-home .hero-art::before {
+  filter: var(--forside-filter, none);
+}
+
+:root:not([data-spilmotiv]) #scr-game .table::before {
+  filter: var(--spil-filter, none);
+}
+
 #scr-game .table::after {
   opacity: var(--spilfilter-styrke, 1);
+}
+
+/* Rammen vokser fra sin indholdshøjde, mens hånden bliver nederst. */
+:root[data-tilpasset-tidslinjehoejde] #scr-game .tl-zone {
+  flex: var(--tidslinje-hoejde) 1 auto;
+}
+
+:root[data-tilpasset-tidslinjehoejde] #scr-game .my-zone {
+  margin-top: auto;
 }

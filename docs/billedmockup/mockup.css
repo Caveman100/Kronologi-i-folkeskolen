@@ -47,14 +47,14 @@ button[aria-pressed="true"] { color: #27190e; background: #dec28b; border-color:
 :is(button, select, input, a):focus-visible { outline: 2px solid #f3cb7e; outline-offset: 3px; }
 
 .visning {
-  width: 100%;
+  width: min(var(--visningsbredde, 100%), 100%);
   height: max(540px, calc(100dvh - 158px));
   margin-inline: auto;
   background: #0e0a09;
 }
 
 .visning.mobil {
-  width: min(390px, 100%);
+  width: min(var(--visningsbredde, 390px), 100%);
   height: min(844px, max(620px, calc(100dvh - 158px)));
   border-inline: 1px solid #73573b;
 }

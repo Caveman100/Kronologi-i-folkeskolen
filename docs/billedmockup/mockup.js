@@ -65,6 +65,10 @@ const billeder = [
 
 const visning = document.querySelector("#visning");
 const knapMobil = document.querySelector("#mobil");
+const tidslinjebredde = document.querySelector("#tidslinjebredde");
+const tidslinjebreddeTal = document.querySelector("#tidslinjebredde-tal");
+const tidslinjehøjde = document.querySelector("#tidslinjehoejde");
+const tidslinjehøjdeTal = document.querySelector("#tidslinjehoejde-tal");
 const kilde = document.querySelector("#kilde");
 const filterområde = document.querySelector("#forsidefilteromraade");
 const toning = document.querySelector("#tidslinjetoning");
@@ -94,33 +98,61 @@ const skærme = {
     vælger: document.querySelector("#forsidemotiv"),
     startmotiv: "storhed",
     oprindeligtBillede: "../../images/titel.jpg",
-    filterstyrke: document.querySelector("#forsidefilter")
+    filterstyrke: document.querySelector("#forsidefilter"),
+    lysstyrke: document.querySelector("#forsidelysstyrke")
   },
   spil: {
     ramme: document.querySelector("#spil"),
     vælger: document.querySelector("#spilmotiv"),
     startmotiv: "",
-    filterstyrke: document.querySelector("#spilfilter")
+    filterstyrke: document.querySelector("#spilfilter"),
+    lysstyrke: document.querySelector("#spillysstyrke")
   },
   menu: {
     ramme: document.querySelector("#menu")
   }
 };
 const spilAdresse = "../../index.html?relay=off&v=storhed";
-const motivfilterAdresse = new URL("motivfilter.css?v=faelles", location.href);
+const motivfilterAdresse = new URL("motivfilter.css?v=tidslinjehoejde", location.href);
 const ønsketVisning = new URLSearchParams(location.search).get("vis");
 let aktiv = Object.hasOwn(skærme, ønsketVisning) ? ønsketVisning : "spil";
+let valgtTidslinjebredde = null;
 
-function blandFilter([mætning, sepia, lys, kontrast = 1], styrke) {
-  if (styrke === 0) return "none";
-  return `saturate(${1 + (mætning - 1) * styrke}) sepia(${sepia * styrke})
-    brightness(${1 + (lys - 1) * styrke}) contrast(${1 + (kontrast - 1) * styrke})`;
+function opdaterTidslinjebredde() {
+  if (aktiv !== "spil") {
+    visning.style.removeProperty("--visningsbredde");
+    return;
+  }
+  const maks = visning.parentElement.clientWidth;
+  const min = Math.min(320, maks);
+  const standardbredde = visning.classList.contains("mobil") ? 390 : maks;
+  const bredde = Math.max(min, Math.min(valgtTidslinjebredde ?? standardbredde, maks));
+  tidslinjebredde.min = min;
+  tidslinjebredde.max = maks;
+  tidslinjebredde.value = bredde;
+  tidslinjebredde.disabled = min === maks;
+  tidslinjebreddeTal.textContent = bredde + " px";
+  tidslinjebredde.setAttribute("aria-valuetext", bredde + " pixels");
+  visning.style.setProperty("--visningsbredde", bredde + "px");
+}
+
+function blandFilter([mætning, sepia, lys, kontrast = 1], styrke, lysændring) {
+  const filtre = [];
+  if (styrke > 0) {
+    filtre.push(`saturate(${1 + (mætning - 1) * styrke}) sepia(${sepia * styrke})
+      brightness(${1 + (lys - 1) * styrke}) contrast(${1 + (kontrast - 1) * styrke})`);
+  }
+  if (lysændring < 0) filtre.push(`brightness(${1 + lysændring})`);
+  // Lysning mod hvid bevarer farvetonen ved at undgå klipning af enkelte RGB-kanaler.
+  if (lysændring > 0) filtre.push(`invert(1) brightness(${1 - lysændring}) invert(1)`);
+  return filtre.join(" ") || "none";
 }
 
 function anvendValg(skærm) {
-  const { ramme, vælger, filterstyrke, oprindeligtBillede } = skærme[skærm];
+  const { ramme, vælger, filterstyrke, lysstyrke, oprindeligtBillede } = skærme[skærm];
   const billede = billeder.find(({ id }) => id === vælger?.value);
   const styrke = (filterstyrke?.valueAsNumber ?? 0) / 100;
+  const lysændring = (lysstyrke?.valueAsNumber ?? 0) / 100;
   const visRammefilter = styrke > 0;
   if (skærm === "spil") {
     toning.disabled = !visRammefilter;
@@ -136,6 +168,9 @@ function anvendValg(skærm) {
     rod.dataset.tidslinjetoning = rammetoning;
     rod.dataset.menupapir = papir.value;
     if (skærm === "spil") {
+      const højde = tidslinjehøjde.valueAsNumber / 100;
+      rod.toggleAttribute("data-tilpasset-tidslinjehoejde", højde < 1);
+      rod.style.setProperty("--tidslinje-hoejde", højde);
       rod.style.setProperty("--tidslinje-daempning", visRammefilter ? dæmpning.valueAsNumber / 100 : 0);
       rod.style.setProperty("--tidslinje-flade", rammetoning === "intet" ? "transparent" : "");
     }
@@ -157,13 +192,13 @@ function anvendValg(skærm) {
         rod.dataset.forsidefilteromraade = filterområde.value;
         rod.style.setProperty("--forside-position", position);
         rod.style.setProperty("--forside-mobil", mobil);
-        rod.style.setProperty("--forside-filter", blandFilter(filter, omkringMenuen ? 0 : styrke));
+        rod.style.setProperty("--forside-filter", blandFilter(filter, omkringMenuen ? 0 : styrke, lysændring));
         rod.style.setProperty("--forside-toning", slør);
         rod.style.setProperty("--spejlvending", spejl);
-      } else if (billede) {
+      } else {
         const [position = "center bottom", filter = [.68, .10, .98, .92], opacitet = .90] = billede?.spil || [];
         rod.style.setProperty("--spil-position", position);
-        rod.style.setProperty("--spil-filter", blandFilter(filter, styrke));
+        rod.style.setProperty("--spil-filter", blandFilter(filter, billede ? styrke : 0, lysændring));
         rod.style.setProperty("--spil-styrke", 1 + (opacitet - 1) * styrke);
       }
     }
@@ -184,6 +219,7 @@ function visSkærm(skærm) {
     document.getElementById("valg-" + navn).hidden = navn !== skærm;
     document.getElementById("vis-" + navn).setAttribute("aria-pressed", navn === skærm);
   }
+  opdaterTidslinjebredde();
   const { ramme } = skærme[skærm];
   if (!ramme.hasAttribute("src")) ramme.src = spilAdresse;
   anvendValg(skærm);
@@ -202,7 +238,7 @@ function klargørSkærm(skærm) {
   else spil.screen("home");
 }
 
-for (const [skærm, { ramme, vælger, startmotiv, filterstyrke }] of Object.entries(skærme)) {
+for (const [skærm, { ramme, vælger, startmotiv, filterstyrke, lysstyrke }] of Object.entries(skærme)) {
   if (vælger) {
     vælger.add(new Option("Spillets baggrundsbillede", ""));
     for (const { id, titel, kortTitel } of billeder) vælger.add(new Option(kortTitel || titel, id));
@@ -211,6 +247,15 @@ for (const [skærm, { ramme, vælger, startmotiv, filterstyrke }] of Object.entr
     filterstyrke.addEventListener("input", () => {
       filterstyrke.labels[0].querySelector("[aria-hidden]").textContent = filterstyrke.value + " %";
       filterstyrke.setAttribute("aria-valuetext", filterstyrke.value + " procent");
+      anvendValg(skærm);
+    });
+    lysstyrke.addEventListener("input", () => {
+      const værdi = lysstyrke.valueAsNumber;
+      const fortegn = værdi > 0 ? "+" : værdi < 0 ? "−" : "";
+      lysstyrke.labels[0].querySelector("[aria-hidden]").textContent = fortegn + Math.abs(værdi) + " %";
+      lysstyrke.setAttribute("aria-valuetext", værdi === 0
+        ? "Oprindelig lysstyrke"
+        : `${Math.abs(værdi)} procent ${værdi < 0 ? "mørkere" : "lysere"}`);
       anvendValg(skærm);
     });
   }
@@ -259,7 +304,25 @@ dæmpning.addEventListener("input", () => {
 
 knapMobil.addEventListener("click", () => {
   knapMobil.setAttribute("aria-pressed", visning.classList.toggle("mobil"));
+  if (aktiv === "spil") valgtTidslinjebredde = null;
+  opdaterTidslinjebredde();
 });
+
+tidslinjebredde.addEventListener("input", () => {
+  valgtTidslinjebredde = tidslinjebredde.valueAsNumber;
+  opdaterTidslinjebredde();
+});
+
+tidslinjehøjde.addEventListener("input", () => {
+  const højde = tidslinjehøjde.valueAsNumber;
+  tidslinjehøjdeTal.textContent = højde + " %";
+  tidslinjehøjde.setAttribute("aria-valuetext", højde === 100
+    ? "Fuld højde"
+    : højde === 0 ? "Mindste højde" : højde + " procent");
+  anvendValg("spil");
+});
+
+window.addEventListener("resize", opdaterTidslinjebredde);
 
 if (location.protocol === "file:") {
   document.querySelector(".vaerktoej").hidden = true;

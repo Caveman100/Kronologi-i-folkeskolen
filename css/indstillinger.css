@@ -52,7 +52,7 @@
   --img-kortbagside: url('../images/kortbagside.jpg');    /* bagsiden af kortene */
   --img-bordplade: url('../images/bordplade.jpg');      /* bordpladen under tidslinjen */
   --img-aftenlandskab: url('../images/forside/aftenlandskab-lundbye.jpg');
-  --img-vildmark: url('../images/the-savage-state.jpg');
+  --img-vildmark: url('../images/the-savage-state.jpg?v=originalfarver');
   --img-lobby: url('../images/lobby.jpg');          /* baggrund i boksen med online-koden */
   --img-sejr: url('../images/sejr.jpg');           /* baggrund på slutskærmen */
 

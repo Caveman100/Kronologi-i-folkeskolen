@@ -18,12 +18,11 @@
 :root[data-spilmotiv="oedelaeggelse"] {
   --spilmotiv: url("../images/forside/destruction.jpg?v=originalfarver");
   --spil-position: 51% 13%;
-  --spil-filter:
-    saturate(calc(1 - .57 * var(--spilfilter-styrke)))
-    sepia(calc(.26 * var(--spilfilter-styrke)))
-    brightness(calc(1 - .31 * var(--spilfilter-styrke)))
-    contrast(calc(1 - .17 * var(--spilfilter-styrke)));
-  --spil-styrke: calc(1 - .29 * var(--spilfilter-styrke));
+  --spil-maetningstab: .57;
+  --spil-sepia: .26;
+  --spil-lystab: .31;
+  --spil-kontrasttab: .17;
+  --spil-opacitetstab: .29;
 }
 
 body:not(:has(#scr-game.show)) #bg {
@@ -79,9 +78,15 @@ body:not(:has(#scr-game.show)) #bg {
 }
 
 :root[data-spilmotiv] #scr-game .table::before {
+  --spil-toning: var(--spilfilter-styrke, 1);
   background: var(--spilmotiv, var(--img-vildmark)) var(--spil-position, 48% 31%) / cover;
-  filter: var(--spil-filter, saturate(.68) sepia(.10) brightness(.98) contrast(.92));
-  opacity: var(--spil-styrke, .90);
+  filter: var(--spil-filter,
+    saturate(calc(1 - var(--spil-maetningstab, .32) * var(--spil-toning)))
+    sepia(calc(var(--spil-sepia, .10) * var(--spil-toning)))
+    brightness(calc(1 - var(--spil-lystab, .02) * var(--spil-toning)))
+    contrast(calc(1 - var(--spil-kontrasttab, .08) * var(--spil-toning)))
+    var(--spil-lysfilter, brightness(1)));
+  opacity: var(--spil-styrke, calc(1 - var(--spil-opacitetstab, .10) * var(--spil-toning)));
 }
 
 /* Spillebordets grundtone er uafhængig af filteret inde i tidslinjen. */
@@ -89,9 +94,6 @@ body:not(:has(#scr-game.show)) #bg {
   background:
     radial-gradient(ellipse at 50% 52%, #1c140ec9 7%, #21170f70 34%, transparent 69%),
     linear-gradient(180deg, #271a1016 0%, #21160e28 25%, #1a130e55 52%, #1a140e49 79%, #100c08ac 100%);
-}
-
-:root[data-spilmotiv="oedelaeggelse"] #scr-game .table::after {
   opacity: var(--spilfilter-styrke, 1);
 }
 

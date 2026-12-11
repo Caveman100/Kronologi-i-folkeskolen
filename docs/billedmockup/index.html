@@ -6,8 +6,8 @@
   <title>Motiver og farver · Epoke</title>
   <link rel="icon" href="../../images/epoke-ikon-32.png">
   <link rel="stylesheet" href="../../css/skrifttyper.css">
-  <link rel="stylesheet" href="mockup.css?v=toning">
-  <script src="mockup.js?v=faelles" defer></script>
+  <link rel="stylesheet" href="mockup.css?v=visningsbredde">
+  <script src="mockup.js?v=tidslinjehoejde" defer></script>
 </head>
 <body>
   <header class="vaerktoej">
@@ -30,12 +30,28 @@
         <span class="daempning-etiket">Billedfilter <span aria-hidden="true">50 %</span></span>
         <input id="forsidefilter" type="range" min="0" max="100" value="50" aria-valuetext="50 procent">
       </label>
+      <label class="daempning">
+        <span class="daempning-etiket">Kun lysstyrke <span aria-hidden="true">0 %</span></span>
+        <input id="forsidelysstyrke" type="range" min="-100" max="100" value="0" aria-valuetext="Oprindelig lysstyrke">
+      </label>
     </div>
     <div class="billedvalg" id="valg-spil">
+      <label class="daempning">
+        <span class="daempning-etiket">Tidslinjens bredde <span id="tidslinjebredde-tal" aria-hidden="true"></span></span>
+        <input id="tidslinjebredde" type="range" min="320" max="1440" value="1440" aria-controls="spil">
+      </label>
+      <label class="daempning">
+        <span class="daempning-etiket">Tidslinjens højde <span id="tidslinjehoejde-tal" aria-hidden="true">100 %</span></span>
+        <input id="tidslinjehoejde" type="range" min="0" max="100" value="100" aria-valuetext="Fuld højde" aria-controls="spil">
+      </label>
       <label>Motiv på spillebordet<select id="spilmotiv"></select></label>
       <label class="daempning">
         <span class="daempning-etiket">Billedfilter <span aria-hidden="true">100 %</span></span>
         <input id="spilfilter" type="range" min="0" max="100" value="100" aria-valuetext="100 procent">
+      </label>
+      <label class="daempning">
+        <span class="daempning-etiket">Kun lysstyrke <span aria-hidden="true">0 %</span></span>
+        <input id="spillysstyrke" type="range" min="-100" max="100" value="0" aria-valuetext="Oprindelig lysstyrke">
       </label>
       <label>Filter inden for rammen<select id="tidslinjetoning">
         <option value="intet">Intet filter</option>

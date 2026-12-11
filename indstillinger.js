@@ -102,12 +102,13 @@ window.EPOKE_INDSTILLINGER = {
   // true = forsiden er en kollage af udklip fra kortbillederne på sort baggrund.
   kollageForside: false,
 
-  // Forsiden kan også vise "storhed" eller "lundbye", og spillebordet kan vise "vildmark".
+  // Forsiden kan også vise "storhed" eller "lundbye", og spillebordet kan vise "oedelaeggelse".
   // Vælg "oprindelig" for det tidligere titelbillede eller den tidligere bordplade.
   forsideMotiv: "oedelaeggelse",
   forsideFilterStyrke: 40, // Omkring menuen med "oedelaeggelse" eller "storhed", fra 0 til 100 procent.
-  spilMotiv: "oedelaeggelse",
-  spilFilterStyrke: 20, // Billedfilter på spillebordet med "oedelaeggelse", fra 0 til 100 procent.
+  spilMotiv: "vildmark",
+  spilFilterStyrke: 1, // Billedfilter på spillebordets maleri, fra 0 til 100 procent.
+  spilLysstyrke: -15, // Justerer kun maleriets lysstyrke, fra -100 til 100 procent.
 
   // Filter inden for tidslinjens guldramme: "jordtoner", "klassisk", "roeget-eg",
   // "blaagraat-glas", "mat-skifer", "brunt-skyggebaand", "blaasort-sloer",
@@ -115,7 +116,7 @@ window.EPOKE_INDSTILLINGER = {
   tidslinjeToning: "sortnet-bronze",
 
   // Ekstra dæmpning inden for guldrammen, fra 0 til 100 procent.
-  tidslinjeDaempning: 85,
+  tidslinjeDaempning: 75,
 
   // Menuflader: "klassisk", "knaekket-hvid", "varmt-pergament" eller "lyst-hoer".
   // De kan sammenlignes på den lokale forhåndsvisning i docs/billedmockup/.
@@ -248,9 +249,13 @@ window.EPOKE_INDSTILLINGER = {
     rod.dataset.forsidefilteromraade = "menuen";
     rod.style.setProperty("--forsidefilter-styrke", udseende.forsideFilterStyrke / 100);
   }
-  if (["vildmark", "oedelaeggelse"].includes(udseende.spilMotiv)) rod.dataset.spilmotiv = udseende.spilMotiv;
-  if (udseende.spilMotiv === "oedelaeggelse") {
+  if (["vildmark", "oedelaeggelse"].includes(udseende.spilMotiv)) {
+    rod.dataset.spilmotiv = udseende.spilMotiv;
     rod.style.setProperty("--spilfilter-styrke", udseende.spilFilterStyrke / 100);
+    var lys = udseende.spilLysstyrke / 100;
+    if (lys < 0) rod.style.setProperty("--spil-lysfilter", "brightness(" + (1 + lys) + ")");
+    // Lysning mod hvid undgår klipning af de enkelte farvekanaler.
+    if (lys > 0) rod.style.setProperty("--spil-lysfilter", "invert(1) brightness(" + (1 - lys) + ") invert(1)");
   }
   rod.dataset.tidslinjetoning = udseende.tidslinjeToning;
   rod.style.setProperty("--tidslinje-daempning", (udseende.tidslinjeDaempning ?? 0) + "%");
