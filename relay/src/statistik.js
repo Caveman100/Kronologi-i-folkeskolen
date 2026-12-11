@@ -24,6 +24,8 @@ import { DurableObject } from "cloudflare:workers";
 const TILSTANDE = {online: "Online Duel", lokal: "Duel på samme skærm", mestring: "Mestring", overlevelse: "Overlevelse", oev: "Øv fejl"};
 const SKAERME = {quiz: "Quiz", laer: "Lær", duel: "Duel", online: "Online", indstillinger: "Indstillinger"};
 const PERIODER = {"7": "7 dage", "30": "30 dage", "90": "90 dage", all: "Hele perioden"};
+// Baggrundsmaleriet hentes fra det udgivne spil.
+const STATISTIK_BAGGRUND = "https://kronologi.hebsgaard-per.workers.dev/images/the-savage-state.jpg";
 const MAKS_BYTES = 512; // en hændelse er altid lille
 // Danske regioner (ISO 3166-2-koder, som Cloudflare giver i cf.regionCode).
 const REGIONER = {"84": "Region Hovedstaden", "85": "Region Sjælland", "83": "Region Syddanmark", "82": "Region Midtjylland", "81": "Region Nordjylland"};
@@ -512,7 +514,12 @@ export class Statistik extends DurableObject {
 <style>
 *{box-sizing:border-box}
 :root{color-scheme:dark}
-body{margin:0;background:#121815;color:#e4ece7;font:15px/1.4 system-ui}
+body{margin:0;isolation:isolate;background:#100e0c;color:#e4ece7;font:15px/1.4 system-ui}
+body::before{
+  content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
+  background:linear-gradient(180deg,#100e0cd4,#100e0cdd 55%,#100e0cf2),
+    url("${STATISTIK_BAGGRUND}") center 40%/cover
+}
 .side{display:flex;flex-direction:column;gap:12px;padding:14px 20px;max-width:1700px;margin:auto}
 header{display:flex;align-items:center;gap:18px;flex-wrap:wrap}
 h1{font:bold 1.7rem Georgia;margin:0}
@@ -582,7 +589,7 @@ ${robot ? '<span class="robot">' + tal(robot) + " besøg fra robotter er sortere
 <div class="noegletal">${noegletal}</div>
 <main class="gitter">${overTid}${hvad}${hvornaar}${hvorfra}</main></div></html>`;
     return new Response(side, {headers: {...ingenCache, "Content-Type": "text/html; charset=utf-8",
-      "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'; frame-ancestors 'none'"}});
+      "Content-Security-Policy": `default-src 'none'; style-src 'unsafe-inline'; img-src ${STATISTIK_BAGGRUND}; frame-ancestors 'none'`}});
   }
 }
 

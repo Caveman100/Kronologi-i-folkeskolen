@@ -1375,24 +1375,6 @@ body.solo-mode .pc .by {
   border-bottom: 2px solid rgba(217,168,66,.45);
 }
 
-.tl-zone::before,
-.tl-zone::after {
-  content: "";
-  position: absolute;
-  left: 0;
-  right: 0;
-  height: 1px;
-  background: rgba(217,168,66,.25);
-}
-
-.tl-zone::before {
-  top: 4px;
-}
-
-.tl-zone::after {
-  bottom: 4px;
-}
-
 .tl-head {
   display: flex;
   justify-content: space-between;
@@ -2724,6 +2706,10 @@ body.solo-mode .pc .by {
   backdrop-filter: none;
 }
 
+.panel.setup {
+  background: var(--menupapir, var(--vellum)) !important;
+}
+
 .setup h2,
 .rules h2,
 #wiki-credits h2,
@@ -2811,6 +2797,10 @@ body.solo-mode .pc .by {
   border: 1px solid #937145;
   border-radius: 3px;
   box-shadow: inset 0 2px 5px #805d3626;
+}
+
+.setup input:is(:not([type]), [type=text]) {
+  background: var(--menu-felt, #fff6de);
 }
 
 .panel input::placeholder {
@@ -2971,7 +2961,7 @@ dialog::backdrop {
   width: min(440px,92vw);
   padding: 24px;
   color: #37271c;
-  background: var(--vellum);
+  background: var(--menupapir, var(--vellum));
   border: 4px double #937147;
   border-radius: 4px;
   box-shadow: var(--frame);
@@ -3602,14 +3592,21 @@ body.discarding #myhand {
   border: 18px solid transparent !important;
   border-image: var(--ramme-tidslinje) 24 round !important;
   border-radius: 0 !important;
-  background: radial-gradient(ellipse at 50% 50%,rgba(80,60,30,.30),transparent 70%),linear-gradient(180deg,rgba(12,17,30,.74),rgba(9,12,22,.84)) !important;
+  background: var(--tidslinje-flade, radial-gradient(ellipse at 50% 50%,rgba(80,60,30,.30),transparent 70%),linear-gradient(180deg,rgba(12,17,30,.74),rgba(9,12,22,.84))) !important;
   background-clip: padding-box !important;
   box-shadow: 0 6px 22px rgba(0,0,0,.55) !important;
 }
 
-.tl-zone::before,
-.tl-zone::after {
-  display: none !important;
+/* Laget starter ved rammens inderside og ligger bag linjen, teksten og kortene. */
+.tl-zone::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: rgb(var(--tidslinje-skygge, 26 19 14) / var(--tidslinje-daempning, 0));
+  -webkit-backdrop-filter: var(--tidslinje-filter, none);
+  backdrop-filter: var(--tidslinje-filter, none);
 }
 
 

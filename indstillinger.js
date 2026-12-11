@@ -96,11 +96,27 @@ window.EPOKE_INDSTILLINGER = {
   //   "overlevelse" = én fejl, og det er slut
   quizTilstand: "mestring",
 
-  /* ----- Forside ----- */
+  /* ----- Forside, spillebord og menuer ----- */
 
-  // false = den gamle forside med rammen og titelbilledet.
+  // false = forsiden med rammen og titelbilledet.
   // true = forsiden er en kollage af udklip fra kortbillederne på sort baggrund.
   kollageForside: false,
+
+  // Forsiden kan også vise "lundbye". Skriv "oprindelig" for det gamle motiv.
+  forsideMotiv: "oedelaeggelse",
+  spilMotiv: "vildmark",
+
+  // Filter inden for tidslinjens guldramme: "jordtoner", "klassisk", "roeget-eg",
+  // "blaagraat-glas", "mat-skifer", "brunt-skyggebaand", "blaasort-sloer",
+  // "sortnet-bronze", "skovskygge" eller "skumring".
+  tidslinjeToning: "sortnet-bronze",
+
+  // Ekstra dæmpning inden for guldrammen, fra 0 til 100 procent.
+  tidslinjeDaempning: 45,
+
+  // Menuflader: "klassisk", "knaekket-hvid", "varmt-pergament" eller "lyst-hoer".
+  // De kan sammenlignes på den lokale forhåndsvisning i docs/billedmockup/.
+  menuPapir: "varmt-pergament",
 
   /* ----- Kortsæt ----- */
 
@@ -219,9 +235,14 @@ window.EPOKE_INDSTILLINGER = {
   });
 })();
 
-// Forsiden: står kollageForside på true, vises kollagen (css/forside-kollage.css).
+/* Valgene sendes videre til CSS'en for forsiden, tidslinjen og menuerne. */
 (function () {
-  if (window.EPOKE_INDSTILLINGER.kollageForside === true) {
-    document.body.classList.add("kollage-forside");
-  }
+  var udseende = window.EPOKE_INDSTILLINGER;
+  var rod = document.documentElement;
+  if (udseende.kollageForside === true) document.body.classList.add("kollage-forside");
+  if (["oedelaeggelse", "lundbye"].includes(udseende.forsideMotiv)) rod.dataset.forsidemotiv = udseende.forsideMotiv;
+  if (udseende.spilMotiv === "vildmark") rod.dataset.spilmotiv = "vildmark";
+  rod.dataset.tidslinjetoning = udseende.tidslinjeToning;
+  rod.style.setProperty("--tidslinje-daempning", (udseende.tidslinjeDaempning ?? 0) + "%");
+  rod.dataset.menupapir = udseende.menuPapir;
 })();

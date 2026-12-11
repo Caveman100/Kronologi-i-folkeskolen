@@ -51,6 +51,8 @@
   --img-titel: url('../images/titel.jpg');          /* billedet på forsiden */
   --img-kortbagside: url('../images/kortbagside.jpg');    /* bagsiden af kortene */
   --img-bordplade: url('../images/bordplade.jpg');      /* bordpladen under tidslinjen */
+  --img-aftenlandskab: url('../images/forside/aftenlandskab-lundbye.jpg');
+  --img-vildmark: url('../images/the-savage-state.jpg');
   --img-lobby: url('../images/lobby.jpg');          /* baggrund i boksen med online-koden */
   --img-sejr: url('../images/sejr.jpg');           /* baggrund på slutskærmen */
 
@@ -77,4 +79,90 @@
   --ramme-moerk: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%22160%22 height=%22160%22 viewBox=%220 0 160 160%22%3E%3Cdefs%3E%3ClinearGradient id=%22b%22 x1=%220%22 y1=%220%22 x2=%220%22 y2=%221%22%3E%3Cstop offset=%220%22 stop-color=%22%23120d08%22/%3E%3Cstop offset=%22.5%22 stop-color=%22%232a1d12%22/%3E%3Cstop offset=%221%22 stop-color=%22%230f0a06%22/%3E%3C/linearGradient%3E%3Cg id=%22e%22%3E%3Crect width=%22160%22 height=%2224%22 fill=%22url(%23b)%22/%3E%3Cpath d=%22M24,3.5H136M24,20.5H136%22 stroke=%22%23c9a24a%22 stroke-width=%222%22 fill=%22none%22/%3E%3Cpath d=%22M24,17h3v-10h16v8h-8v-4h4 M52,17h3v-10h16v8h-8v-4h4 M80,17h3v-10h16v8h-8v-4h4 M108,17h3v-10h16v8h-8v-4h4 M24,17H136%22 fill=%22none%22 stroke=%22%23e3c277%22 stroke-width=%222.6%22 stroke-linejoin=%22miter%22/%3E%3C/g%3E%3Cg id=%22c%22%3E%3Crect width=%2224%22 height=%2224%22 fill=%22%23120d08%22/%3E%3Ccircle cx=%2212%22 cy=%2212%22 r=%229.5%22 fill=%22%230c0805%22 stroke=%22%23e3c277%22 stroke-width=%222.2%22/%3E%3Cpath d=%22M12,4L13.6,10.4L20,12L13.6,13.6L12,20L10.4,13.6L4,12L10.4,10.4Z%22 fill=%22%23f2d48a%22/%3E%3C/g%3E%3C/defs%3E%3Cuse href=%22%23e%22/%3E%3Cuse href=%22%23e%22 transform=%22rotate(90 80 80)%22/%3E%3Cuse href=%22%23e%22 transform=%22rotate(180 80 80)%22/%3E%3Cuse href=%22%23e%22 transform=%22rotate(270 80 80)%22/%3E%3Crect x=%221.25%22 y=%221.25%22 width=%22157.5%22 height=%22157.5%22 fill=%22none%22 stroke=%22%23b58e43%22 stroke-width=%222.5%22/%3E%3Crect x=%2223%22 y=%2223%22 width=%22114%22 height=%22114%22 fill=%22none%22 stroke=%22%23b58e43%22 stroke-width=%222%22/%3E%3Cuse href=%22%23c%22/%3E%3Cuse href=%22%23c%22 x=%22136%22/%3E%3Cuse href=%22%23c%22 y=%22136%22/%3E%3Cuse href=%22%23c%22 x=%22136%22 y=%22136%22/%3E%3C/svg%3E");
   /* Byt-ikonet nederst til højre i spillet */
   --ikon-byt: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 64 64%22%3E%3Cdefs%3E%3Cmarker id=%22a%22 viewBox=%220 0 8 8%22 refX=%224%22 refY=%224%22 markerWidth=%223.2%22 markerHeight=%223.2%22 orient=%22auto%22%3E%3Cpath d=%22M0,0L8,4L0,8L2,4Z%22 fill=%22%23f6d98f%22/%3E%3C/marker%3E%3C/defs%3E%3Ccircle cx=%2232%22 cy=%2232%22 r=%2229%22 fill=%22rgba(18,14,10,.22)%22 stroke=%22%23f3d27e%22 stroke-opacity=%22.6%22 stroke-width=%222%22/%3E%3Cg fill=%22none%22 stroke=%22%23f6d98f%22 stroke-width=%223.4%22 stroke-linecap=%22round%22 marker-end=%22url(%23a)%22%3E%3Cpath d=%22M17.9,37.1A15,15 0 0 1 35.6,17.4%22/%3E%3Cpath d=%22M46.1,26.9A15,15 0 0 1 28.4,46.6%22/%3E%3C/g%3E%3C/svg%3E");
+}
+
+/* Tidslinjens farver gælder kun fladen inden for guldrammen. */
+:root[data-tidslinjetoning="jordtoner"] {
+  --tidslinje-flade:
+    radial-gradient(ellipse at 50% 55%, #1c1510ed 8%, #201810b7 35%, #231a1333 77%),
+    linear-gradient(180deg, #31261c24, #1a130d65);
+}
+
+:root[data-tidslinjetoning="klassisk"] {
+  --tidslinje-skygge: 12 16 26;
+}
+
+:root[data-tidslinjetoning="skovskygge"] {
+  --tidslinje-skygge: 20 24 15;
+  --tidslinje-flade:
+    radial-gradient(ellipse at 50% 55%, #171a11f0 10%, #1e2418c7 37%, #26301955 77%),
+    linear-gradient(180deg, #28332222, #1519117a);
+}
+
+:root[data-tidslinjetoning="skumring"] {
+  --tidslinje-skygge: 20 23 29;
+  --tidslinje-flade:
+    radial-gradient(ellipse at 50% 54%, #171b21ec 8%, #192027a3 34%, #25293018 72%),
+    linear-gradient(180deg, #242a3024, #181b215e);
+}
+
+:root[data-tidslinjetoning="brunt-skyggebaand"] {
+  --tidslinje-flade:
+    linear-gradient(180deg, #412b1c59 0%, #28191296 20%, #201611f5 47%,
+      #211713ed 62%, #2b1d1678 82%, #2c201883 100%);
+}
+
+:root[data-tidslinjetoning="blaasort-sloer"] {
+  --tidslinje-skygge: 12 17 26;
+  --tidslinje-filter: blur(2px) saturate(.65);
+  --tidslinje-flade:
+    radial-gradient(ellipse at 50% 52%, #101820f2 4%, #131e2ad9 35%, #1b2733b4 65%, #20304076 100%),
+    linear-gradient(180deg, #1f2c395a, #10151cbc);
+}
+
+:root[data-tidslinjetoning="sortnet-bronze"] {
+  --tidslinje-flade:
+    radial-gradient(ellipse at 50% 32%, #211b1559 6%, #181511d9 61%, #161310ef 100%),
+    linear-gradient(180deg, #48342230, #100e0b98);
+}
+
+:root[data-tidslinjetoning="roeget-eg"] {
+  --tidslinje-skygge: 33 23 16;
+  --tidslinje-flade: radial-gradient(ellipse at 50% 46%, #33251bdb 5%, #271b13e5 56%, #1e150ff2 100%);
+}
+
+:root[data-tidslinjetoning="blaagraat-glas"] {
+  --tidslinje-skygge: 19 24 30;
+  --tidslinje-filter: blur(5px) saturate(.50);
+  --tidslinje-flade: linear-gradient(160deg, #303945a6, #222832c9 48%, #131921ed);
+}
+
+:root[data-tidslinjetoning="mat-skifer"] {
+  --tidslinje-skygge: 23 22 21;
+  --tidslinje-flade: linear-gradient(180deg, #302c27f0, #201e1af9 52%, #191817fa);
+}
+
+/* Lyse menuflader. Uden en valgt palet bruges det oprindelige pergament. */
+:root[data-menupapir="knaekket-hvid"] {
+  --menupapir: radial-gradient(ellipse at 45% 30%, #eee5d3, transparent 78%), linear-gradient(102deg, #c2ae91, #e6dbc5 7%, #e0d3bd 83%, #cbb79a);
+  --menu-raekke: #eee3cf88;
+  --menu-hover: #f0e5d1;
+  --menu-felt: #efe5d3;
+  --menu-fremgang: #9c846633;
+}
+
+:root[data-menupapir="varmt-pergament"] {
+  --menupapir: radial-gradient(ellipse at 45% 30%, #e7d8bd, transparent 78%), linear-gradient(102deg, #bba07b, #ddcbae 7%, #d7c3a3 83%, #c1a684);
+  --menu-raekke: #ebdcc18c;
+  --menu-hover: #ecddc3;
+  --menu-felt: #ebdcc1;
+  --menu-fremgang: #8f734d36;
+}
+
+:root[data-menupapir="lyst-hoer"] {
+  --menupapir: radial-gradient(ellipse at 45% 30%, #e8e2d4, transparent 78%), linear-gradient(102deg, #b9ad99, #ddd6c7 7%, #d6cebf 83%, #bdb1a0);
+  --menu-raekke: #efeade85;
+  --menu-hover: #ece7da;
+  --menu-felt: #eee9dd;
+  --menu-fremgang: #8075642e;
 }

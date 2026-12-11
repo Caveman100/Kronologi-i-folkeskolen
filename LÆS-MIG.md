@@ -27,6 +27,7 @@ css/
   indstillinger.css     ★ Farver, skrifttyper, billeder, kortstørrelser
   spil.css              Resten af designet, delt op i 23 afsnit
   quiz.css              Udseendet af Quiz-skærmene og fremgangen på forsiden
+  malerier.css          Maleriernes beskæring og toning på forsiden og spillebordet
   skrifttyper.css       Indlæser skrifttyperne fra fonts/
 fonts/                  Skrifttyperne (Cinzel, EB Garamond, IM Fell English)
 js/
@@ -66,7 +67,9 @@ python -m http.server
 
 Åbn derefter <http://localhost:8000> i browseren. Efter en ændring: gem filen og tryk **Ctrl+F5** i browseren.
 
-Forsiden kan også vises som en kollage af udklip fra kortbillederne på sort baggrund (`css/forside-kollage.css`). Den slås til med `kollageForside: true` i `indstillinger.js`; standarden er den gamle forside (`false`).
+Forsiden viser som standard Coles *Destruction*. Spillebordet viser *The Savage State*, som også ligger kraftigt nedtonet bag menuerne og statistiksiden. Vælg `forsideMotiv: "lundbye"` i `indstillinger.js` for at bruge Lundbyes *Aftenlandskab med får på en kæmpehøj*, eller vælg `kollageForside: true` for at vise en kollage af kortbilleder.
+
+Åbn [forhåndsvisningen af motiver og farver](http://localhost:8000/docs/billedmockup/) på den lokale webserver for at sammenligne billeder og farver. På fanen **Tidslinje** kan du vælge et filter inden for guldrammen og justere det med **Dæmp feltet**. På fanen **Menufarver** kan du sammenligne spillets varme pergament med de andre papirtyper. Spillets valg af motiv, toning og papir står samlet under **Forside, spillebord og menuer** i `indstillinger.js`.
 
 De andre forsideforslag kan åbnes med `index.html#tidslinjen`, `index.html#montren` eller `index.html#montren-midte`. Layoutet ligger i `css/forside-forslag.css`, og billederne og deres kilder ligger i `images/forside/forslag/`.
 
@@ -88,7 +91,8 @@ Går noget galt, så tryk **F12** og se fanen **Console**. Fejl står med rødt.
 | skrue op eller ned for musikken | `indstillinger.js` | `musikStyrke` (0 til 1) |
 | bestemme om lyden er slået til, første gang man åbner spillet | `indstillinger.js` | `lydTilSomStandard` (true/false) |
 | skrue op eller ned for forsidemusikken | `indstillinger.js` | `forsideMusikStyrke` (0 til 1) |
-| skifte mellem kollage-forsiden og den gamle forside | `indstillinger.js` | `kollageForside` (true/false) |
+| skifte mellem kollage-forsiden og forsiden med titelbillede | `indstillinger.js` | `kollageForside` (true/false) |
+| vælge motiv, toning og menupapir | `indstillinger.js` | `forsideMotiv`, `spilMotiv`, `tidslinjeToning`, `tidslinjeDaempning` (0–100), `menuPapir` |
 | ændre en farve | `css/indstillinger.css` | fx `--gold` |
 | gøre kortene større eller mindre | `indstillinger.js` | `kortStoerrelse` (procent; de præcise grænser står i `css/indstillinger.css`: `--hw`, `--tw`, `--ow`) |
 | skifte baggrund eller kortbagside | `css/indstillinger.css` | `--img-baggrund`, `--img-kortbagside` |

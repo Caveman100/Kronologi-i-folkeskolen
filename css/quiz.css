@@ -23,17 +23,17 @@
   align-items: center;
   gap: 12px;
   padding: 10px 14px;
-  background: #fff6de8c;
+  background: var(--menu-raekke, #fff6de8c);
   border: 1px solid #b69970;
   border-radius: 3px;
   cursor: pointer;
 }
-.settings-set:hover { background: #fff6de; }
+.settings-set:hover { background: var(--menu-hover, #fff6de); }
 .settings-set input { width: 22px; height: 22px; accent-color: #6a2119; flex: none; }
 .settings-set strong { display: block; font: 400 1.2rem/1.1 var(--fell); color: #4a2419; }
 .settings-set small { font: 500 .88rem var(--serif); color: #65503b; }
 /* Kort på hånden: − tal + */
-.settings-hand { display: flex; align-items: center; gap: 12px; margin-top: 8px; padding: 10px 14px; border: 1px solid #c9a24a88; border-radius: 6px; background: #fff6de66; }
+.settings-hand { display: flex; align-items: center; gap: 12px; margin-top: 8px; padding: 10px 14px; border: 1px solid #c9a24a88; border-radius: 6px; background: var(--menu-raekke, #fff6de66); }
 .settings-hand .sh-label { flex: 1; }
 .settings-hand .sh-label strong { display: block; font: 400 1.2rem/1.1 var(--fell); color: #4a2419; }
 .settings-hand .sh-label small { font: 500 .88rem var(--serif); color: #65503b; }
@@ -55,13 +55,13 @@
   padding: 12px 14px;
   text-align: left;
   color: #382719;
-  background: #fff6de8c;
+  background: var(--menu-raekke, #fff6de8c);
   border: 1px solid #b69970;
   border-radius: 3px;
   box-shadow: inset 0 0 16px 4px rgba(90,55,20,.3);   /* indre skygge som menuknapperne på forsiden, men lysere (spil.css DEL 31) */
   transition: background .15s,border-color .15s;
 }
-.quiz-row:hover { background: #fff6de; border-color: #8f6435; }
+.quiz-row:hover { background: var(--menu-hover, #fff6de); border-color: #8f6435; }
 
 .qr-seal {
   display: grid;
@@ -156,7 +156,7 @@
   align-items: center;
   gap: 12px;
   padding: 10px 14px;
-  background: #fff6de8c;
+  background: var(--menu-raekke, #fff6de8c);
   border: 1px solid #b69970;
   border-radius: 3px;
 }
@@ -193,7 +193,7 @@
   padding: 10px 14px;
   border: 1px solid #b69970;
   border-radius: 3px;
-  background: #c5a77d33;
+  background: var(--menu-fremgang, #c5a77d33);
 }
 .home-progress .hp-label { font: 700 .78rem/1.2 var(--display); letter-spacing: .06em; text-transform: uppercase; color: #6b3f28; }
 .home-progress .hp-nums { font: 500 .95rem/1.2 var(--serif); color: #453022; white-space: nowrap; }
@@ -251,7 +251,7 @@ body.quiz-mode #hand-label > small { display: none; }
   color: #382719;
   border-radius: 3px;
 }
-.learn-row:hover { background: #fff6de99; }
+.learn-row:hover { background: var(--menu-raekke, #fff6de99); }
 .learn-year { position: relative; left: -8px; font: 700 1rem/1.15 var(--display); color: #6a2119; text-align: right; }
 .learn-year small { display: block; font: italic 500 .8rem var(--serif); color: #65503b; }
 .learn-dot { width: 14px; height: 14px; border-radius: 50%; background: #6a2119; box-shadow: 0 0 0 3px #f3e1c2,0 0 0 4px #b69970; position: relative; z-index: 1; justify-self: center; }

@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="da">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Motiver og farver · Epoke</title>
+  <link rel="icon" href="../../images/epoke-ikon-32.png">
+  <link rel="stylesheet" href="../../css/skrifttyper.css">
+  <link rel="stylesheet" href="mockup.css?v=toning">
+  <script src="mockup.js?v=destruction" defer></script>
+</head>
+<body>
+  <header class="vaerktoej">
+    <div class="knapvalg">
+      <h1>Motiver og farver</h1>
+      <div class="skift" role="group" aria-label="Skærm">
+        <button type="button" id="vis-forside" aria-pressed="false">Startmenu</button>
+        <button type="button" id="vis-spil" aria-pressed="true">Tidslinje</button>
+        <button type="button" id="vis-menu" aria-pressed="false">Menufarver</button>
+      </div>
+      <button type="button" id="mobil" aria-pressed="false">Mobilvisning</button>
+    </div>
+    <div class="billedvalg" id="valg-forside" hidden>
+      <label>Motiv på startmenuen<select id="forsidemotiv"></select></label>
+    </div>
+    <div class="billedvalg" id="valg-spil">
+      <label>Motiv på spillebordet<select id="spilmotiv"></select></label>
+      <label>Filter inden for rammen<select id="tidslinjetoning">
+        <option value="jordtoner">Jordtoner</option>
+        <option value="klassisk">Oprindelig blåsort</option>
+        <optgroup label="Nye filtre">
+          <option value="roeget-eg">Røget eg</option>
+          <option value="blaagraat-glas">Blågråt glas</option>
+          <option value="mat-skifer">Mat skifer</option>
+        </optgroup>
+        <optgroup label="Flere filtre">
+          <option value="brunt-skyggebaand">Brunt skyggebånd</option>
+          <option value="blaasort-sloer">Blåsort slør</option>
+          <option value="sortnet-bronze" selected>Sortnet bronze</option>
+          <option value="skovskygge">Skovskygge</option>
+          <option value="skumring">Skumring</option>
+        </optgroup>
+      </select></label>
+      <label class="daempning">
+        <span class="daempning-etiket">Dæmp feltet <span id="daempning-tal" aria-hidden="true">45 %</span></span>
+        <input id="billeddaempning" type="range" min="0" max="100" step="5" value="45" aria-valuetext="45 procent">
+      </label>
+      <p class="farveforklaring" id="toning-forklaring" role="status"></p>
+    </div>
+    <div class="billedvalg" id="valg-menu" hidden>
+      <label>Menupapir<select id="menupapir">
+        <option value="varmt-pergament" selected>Varmt pergament</option>
+        <option value="knaekket-hvid">Knækket hvid</option>
+        <option value="lyst-hoer">Lyst hør</option>
+        <option value="klassisk">Oprindeligt pergament</option>
+      </select></label>
+      <p class="farveforklaring" id="papir-forklaring" role="status"></p>
+    </div>
+  </header>
+  <main>
+    <div id="visning" class="visning">
+      <iframe id="forside" title="Spillets startmenu" hidden></iframe>
+      <iframe id="spil" title="Spillets tidslinje med spillekort"></iframe>
+      <iframe id="menu" title="Quizmenuen Mester kronologien" hidden></iframe>
+    </div>
+    <p id="filvisning" hidden><a href="http://127.0.0.1:8765/docs/billedmockup/">Åbn den klikbare mockup</a></p>
+    <footer>
+      <a href="visninger/inden-for-rammen.png" target="_blank" rel="noopener">Sammenlign filtrene inden for rammen</a>
+      <a href="visninger/varmt-pergament.png" target="_blank" rel="noopener">Varmt pergament · før og efter</a>
+      <a href="visninger/farvevalg.png" target="_blank" rel="noopener">De tidligere toninger og papirtyper</a>
+      <a href="visninger/startmenuer.jpg" target="_blank" rel="noopener">Alle startmenuer</a>
+      <a href="visninger/tidslinjer.jpg" target="_blank" rel="noopener">Alle tidslinjer</a>
+      <a id="kilde" target="_blank" rel="noopener" hidden>Original og licens</a>
+    </footer>
+  </main>
+</body>
+</html>
