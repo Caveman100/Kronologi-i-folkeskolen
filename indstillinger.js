@@ -102,9 +102,12 @@ window.EPOKE_INDSTILLINGER = {
   // true = forsiden er en kollage af udklip fra kortbillederne på sort baggrund.
   kollageForside: false,
 
-  // Forsiden kan også vise "lundbye". Skriv "oprindelig" for det gamle motiv.
+  // Forsiden kan også vise "storhed" eller "lundbye", og spillebordet kan vise "vildmark".
+  // Vælg "oprindelig" for det tidligere titelbillede eller den tidligere bordplade.
   forsideMotiv: "oedelaeggelse",
-  spilMotiv: "vildmark",
+  forsideFilterStyrke: 40, // Omkring menuen med "oedelaeggelse" eller "storhed", fra 0 til 100 procent.
+  spilMotiv: "oedelaeggelse",
+  spilFilterStyrke: 20, // Billedfilter på spillebordet med "oedelaeggelse", fra 0 til 100 procent.
 
   // Filter inden for tidslinjens guldramme: "jordtoner", "klassisk", "roeget-eg",
   // "blaagraat-glas", "mat-skifer", "brunt-skyggebaand", "blaasort-sloer",
@@ -112,7 +115,7 @@ window.EPOKE_INDSTILLINGER = {
   tidslinjeToning: "sortnet-bronze",
 
   // Ekstra dæmpning inden for guldrammen, fra 0 til 100 procent.
-  tidslinjeDaempning: 45,
+  tidslinjeDaempning: 85,
 
   // Menuflader: "klassisk", "knaekket-hvid", "varmt-pergament" eller "lyst-hoer".
   // De kan sammenlignes på den lokale forhåndsvisning i docs/billedmockup/.
@@ -240,8 +243,15 @@ window.EPOKE_INDSTILLINGER = {
   var udseende = window.EPOKE_INDSTILLINGER;
   var rod = document.documentElement;
   if (udseende.kollageForside === true) document.body.classList.add("kollage-forside");
-  if (["oedelaeggelse", "lundbye"].includes(udseende.forsideMotiv)) rod.dataset.forsidemotiv = udseende.forsideMotiv;
-  if (udseende.spilMotiv === "vildmark") rod.dataset.spilmotiv = "vildmark";
+  if (["storhed", "oedelaeggelse", "lundbye"].includes(udseende.forsideMotiv)) rod.dataset.forsidemotiv = udseende.forsideMotiv;
+  if (["storhed", "oedelaeggelse"].includes(udseende.forsideMotiv)) {
+    rod.dataset.forsidefilteromraade = "menuen";
+    rod.style.setProperty("--forsidefilter-styrke", udseende.forsideFilterStyrke / 100);
+  }
+  if (["vildmark", "oedelaeggelse"].includes(udseende.spilMotiv)) rod.dataset.spilmotiv = udseende.spilMotiv;
+  if (udseende.spilMotiv === "oedelaeggelse") {
+    rod.style.setProperty("--spilfilter-styrke", udseende.spilFilterStyrke / 100);
+  }
   rod.dataset.tidslinjetoning = udseende.tidslinjeToning;
   rod.style.setProperty("--tidslinje-daempning", (udseende.tidslinjeDaempning ?? 0) + "%");
   rod.dataset.menupapir = udseende.menuPapir;

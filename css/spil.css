@@ -4438,9 +4438,8 @@ body.set-snow #scr-game .table>#set-snow {
 
 /* ========================================================================
    DEL 30 · FULDSKÆRM OG LYD I MENUERNE
-   De to knapper øverst til højre på forsiden og alle menuskærme
-   (index.html, #menu-knapper). Samme udseende og placering som spillets
-   knapper (DEL 14). I spillet skjules de, for der har spillet sine egne.
+   Knapperne sidder inden for rammen på forsiden og øverst til højre
+   på de øvrige menuskærme. Spillet har sine egne knapper (DEL 14).
    ======================================================================== */
 
 .menu-knapper {
@@ -4451,6 +4450,18 @@ body.set-snow #scr-game .table>#set-snow {
   display: flex;
   align-items: center;
   gap: 8px;
+}
+
+#scr-home .hero > .menu-knapper {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+}
+
+@media (max-width: 425px) {
+  :where(body:not(:has(.forside-valg:target))) #scr-home .hero {
+    padding-top: 54px;
+  }
 }
 
 body:has(#scr-game.show) .menu-knapper {

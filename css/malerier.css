@@ -1,11 +1,29 @@
 /* De historiske malerier og deres beskæring. Forhåndsvisningen bruger de samme regler. */
 
+:root[data-forsidemotiv="storhed"] {
+  --forsidemotiv: url("../images/forside/storhed.jpg");
+  --forside-position: 50% 13%;
+  --forside-mobil: 58% 10%;
+  --forside-filter: none;
+}
+
 :root[data-forsidemotiv="oedelaeggelse"] {
-  --forsidemotiv: url("../images/forside/destruction.jpg");
+  --forsidemotiv: url("../images/forside/destruction.jpg?v=originalfarver");
   --forside-position: 54% 17%;
   --forside-mobil: 74% 12%;
   --forside-filter: saturate(.83) sepia(.11) brightness(.94) contrast(.95);
   --forside-toning: #75452312;
+}
+
+:root[data-spilmotiv="oedelaeggelse"] {
+  --spilmotiv: url("../images/forside/destruction.jpg?v=originalfarver");
+  --spil-position: 51% 13%;
+  --spil-filter:
+    saturate(calc(1 - .57 * var(--spilfilter-styrke)))
+    sepia(calc(.26 * var(--spilfilter-styrke)))
+    brightness(calc(1 - .31 * var(--spilfilter-styrke)))
+    contrast(calc(1 - .17 * var(--spilfilter-styrke)));
+  --spil-styrke: calc(1 - .29 * var(--spilfilter-styrke));
 }
 
 body:not(:has(#scr-game.show)) #bg {
@@ -39,6 +57,23 @@ body:not(:has(#scr-game.show)) #bg {
     var(--forside-toning, #8052250c);
 }
 
+:root[data-forsidemotiv][data-forsidefilteromraade="menuen"]:where(:not(:has(.kollage-forside, .forside-valg:target))) #scr-home .hero-art::before {
+  filter: none;
+}
+
+:root[data-forsidemotiv][data-forsidefilteromraade="menuen"]:where(:not(:has(.kollage-forside, .forside-valg:target))) #scr-home .hero-art::after {
+  background: linear-gradient(90deg, #150e0bf7, #18100dec 31%, #2016119e 42%, transparent 62%);
+  box-shadow: none;
+  opacity: var(--forsidefilter-styrke, .5);
+}
+
+:root[data-forsidefilteromraade]:where(:not(:has(.kollage-forside, .forside-valg:target))) #scr-home .logo-title {
+  color: #ffebc1;
+  paint-order: stroke fill;
+  -webkit-text-stroke: 1px #281a10;
+  text-shadow: 0 2px 3px #140b06, 0 0 12px #140b06b3;
+}
+
 :root[data-spilmotiv] #scr-game .table {
   background: #1a130e;
 }
@@ -56,6 +91,10 @@ body:not(:has(#scr-game.show)) #bg {
     linear-gradient(180deg, #271a1016 0%, #21160e28 25%, #1a130e55 52%, #1a140e49 79%, #100c08ac 100%);
 }
 
+:root[data-spilmotiv="oedelaeggelse"] #scr-game .table::after {
+  opacity: var(--spilfilter-styrke, 1);
+}
+
 @media (max-width: 600px) {
   :root[data-forsidemotiv]:where(:not(:has(.kollage-forside, .forside-valg:target))) #scr-home .hero-art::before {
     background-position: var(--forside-mobil, 72% 20%);
@@ -65,6 +104,10 @@ body:not(:has(#scr-game.show)) #bg {
     background:
       linear-gradient(180deg, #1a110c16 0%, #1a110c26 22%, #1d140ec9 52%, #1d140ef5 100%),
       var(--forside-toning, #8052250c);
+  }
+
+  :root[data-forsidemotiv][data-forsidefilteromraade="menuen"]:where(:not(:has(.kollage-forside, .forside-valg:target))) #scr-home .hero-art::after {
+    background: linear-gradient(0deg, #150e0bf7, #18100de8 52%, #2016119e 70%, transparent 88%);
   }
 
   :root[data-forsidemotiv]:where(:not(:has(.kollage-forside, .forside-valg:target))) #scr-home .hero {

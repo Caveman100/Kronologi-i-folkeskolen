@@ -3,68 +3,74 @@ const billeder = [
   {
     id: "katedral", titel: "Gotischer Dom am Wasser", kunstner: "Karl Friedrich Schinkel",
     fil: "1813_Schinkel_Gotischer_Dom_am_Wasser_anagoria.JPG",
-    forside: ["51% 47%", "54% 18%", "saturate(.77) sepia(.17) brightness(.93)", "#80522918", -1],
-    spil: ["44% 34%", "saturate(.64) sepia(.18) brightness(.80)", .84]
+    forside: ["51% 47%", "54% 18%", [.77, .17, .93], "#80522918", -1],
+    spil: ["44% 34%", [.64, .18, .80], .84]
   },
   {
     id: "maane", titel: "Mondaufgang am Meer", kunstner: "Caspar David Friedrich",
     fil: "Caspar_David_Friedrich_-_Mondaufgang_am_Meer_-_Google_Art_Project.jpg",
-    forside: ["56% 65%", "55% 26%", "saturate(.90) sepia(.12) brightness(1.05)", "#7750230f"],
-    spil: ["50% 67%", "saturate(.83) sepia(.10) brightness(1.04)", .92]
+    forside: ["56% 65%", "55% 26%", [.90, .12, 1.05], "#7750230f"],
+    spil: ["50% 67%", [.83, .10, 1.04], .92]
   },
   {
     id: "arkitekt", titel: "The Architect’s Dream", kunstner: "Thomas Cole",
     fil: "Thomas_Cole_-_Architect’s_Dream_-_Google_Art_Project.jpg",
-    forside: ["50% 46%", "68% 15%", "saturate(.80) sepia(.12) brightness(.87)", "#69482014"],
-    spil: ["52% 39%", "saturate(.57) sepia(.20) brightness(.71)", .77]
+    forside: ["50% 46%", "68% 15%", [.80, .12, .87], "#69482014"],
+    spil: ["52% 39%", [.57, .20, .71], .77]
   },
   {
     id: "danmark", titel: "Dania Regnum", kunstner: "Willem og Joan Blaeu",
     fil: "Blaeu_1645_-_Dania_Regnum.jpg",
-    forside: ["50% 30%", "70% 8%", "saturate(.52) sepia(.24) brightness(.67)", "#63381b30"],
-    spil: ["52% 30%", "saturate(.45) sepia(.32) brightness(.70)", .67]
+    forside: ["50% 30%", "70% 8%", [.52, .24, .67], "#63381b30"],
+    spil: ["52% 30%", [.45, .32, .70], .67]
   },
   {
     id: "lundbye", titel: "Aftenlandskab med får på en kæmpehøj", kortTitel: "Aftenlandskab med får", kunstner: "Johan Thomas Lundbye",
     fil: "Johan_Thomas_Lundbye,_Aftenlandskab_med_får_på_en_kæmpehøj,_1845,_KMS504,_Statens_Museum_for_Kunst.jpg",
-    spil: ["49% 45%", "saturate(.72) sepia(.15) brightness(.95)", .87],
+    forside: ["49% 45%", "72% 20%"],
+    spil: ["49% 45%", [.72, .15, .95], .87],
     licens: "CC0"
   },
   {
     id: "oedelaeggelse", titel: "Destruction", kunstner: "Thomas Cole",
     fil: "Cole_Thomas_The_Course_of_Empire_Destruction_1836.jpg",
-    spil: ["51% 13%", "saturate(.43) sepia(.26) brightness(.69) contrast(.83)", .71]
+    forside: ["54% 17%", "74% 12%", [.83, .11, .94, .95], "#75452312"],
+    spil: ["51% 13%", [.43, .26, .69, .83], .71]
   },
   {
     id: "vildmark", titel: "The Savage State", kunstner: "Thomas Cole",
     fil: "Cole_Thomas_The_Course_of_Empire_The_Savage_State_1836.jpg",
-    forside: ["49% 42%", "61% 10%", "saturate(.74) sepia(.13) brightness(.96) contrast(.95)", "#7b4c2114"]
+    forside: ["49% 42%", "61% 10%", [.74, .13, .96, .95], "#7b4c2114"],
+    spil: ["48% 31%"]
   },
   {
     id: "arkadien", titel: "The Arcadian or Pastoral State", kunstner: "Thomas Cole",
     fil: "Cole_Thomas_The_Course_of_Empire_The_Arcadian_or_Pastoral_State_1836.jpg",
-    forside: ["51% 47%", "58% 10%", "saturate(.67) sepia(.19) brightness(.89)", "#8053241b"],
-    spil: ["47% 41%", "saturate(.52) sepia(.24) brightness(.78)", .80]
+    forside: ["51% 47%", "58% 10%", [.67, .19, .89], "#8053241b"],
+    spil: ["47% 41%", [.52, .24, .78], .80]
   },
   {
     id: "storhed", titel: "The Consummation of Empire", kunstner: "Thomas Cole",
     fil: "Cole_Thomas_The_Consummation_The_Course_of_the_Empire_1836.jpg",
-    forside: ["50% 13%", "58% 10%", "saturate(.61) sepia(.19) brightness(.77)", "#70461e26"],
-    spil: ["50% 12%", "saturate(.43) sepia(.27) brightness(.64)", .70]
+    forside: ["50% 13%", "58% 10%", [.61, .19, .77], "#70461e26"],
+    spil: ["50% 12%", [.43, .27, .64], .70]
   },
   {
     id: "ruiner", titel: "Desolation", kunstner: "Thomas Cole",
     fil: "Cole_Thomas_The_Course_of_Empire_Desolation_1836.jpg",
-    forside: ["50% 46%", "38% 13%", "saturate(.77) sepia(.13) brightness(.91)", "#6f4a2217"],
-    spil: ["50% 46%", "saturate(.65) sepia(.18) brightness(.85)", .86]
+    forside: ["50% 46%", "38% 13%", [.77, .13, .91], "#6f4a2217"],
+    spil: ["50% 46%", [.65, .18, .85], .86]
   }
 ];
 
 const visning = document.querySelector("#visning");
 const knapMobil = document.querySelector("#mobil");
 const kilde = document.querySelector("#kilde");
+const filterområde = document.querySelector("#forsidefilteromraade");
 const toning = document.querySelector("#tidslinjetoning");
+const toningForklaring = document.querySelector("#toning-forklaring");
 const papir = document.querySelector("#menupapir");
+const papirForklaring = document.querySelector("#papir-forklaring");
 const dæmpning = document.querySelector("#billeddaempning");
 const dæmpningTal = document.querySelector("#daempning-tal");
 const beskrivelser = {
@@ -86,48 +92,79 @@ const skærme = {
   forside: {
     ramme: document.querySelector("#forside"),
     vælger: document.querySelector("#forsidemotiv"),
-    startmotiv: "oedelaeggelse"
+    startmotiv: "storhed",
+    oprindeligtBillede: "../../images/titel.jpg",
+    filterstyrke: document.querySelector("#forsidefilter")
   },
   spil: {
     ramme: document.querySelector("#spil"),
     vælger: document.querySelector("#spilmotiv"),
-    startmotiv: "vildmark"
+    startmotiv: "",
+    filterstyrke: document.querySelector("#spilfilter")
   },
   menu: {
     ramme: document.querySelector("#menu")
   }
 };
-const spilAdresse = "../../index.html?relay=off&v=destruction";
+const spilAdresse = "../../index.html?relay=off&v=storhed";
+const motivfilterAdresse = new URL("motivfilter.css?v=faelles", location.href);
 const ønsketVisning = new URLSearchParams(location.search).get("vis");
 let aktiv = Object.hasOwn(skærme, ønsketVisning) ? ønsketVisning : "spil";
 
+function blandFilter([mætning, sepia, lys, kontrast = 1], styrke) {
+  if (styrke === 0) return "none";
+  return `saturate(${1 + (mætning - 1) * styrke}) sepia(${sepia * styrke})
+    brightness(${1 + (lys - 1) * styrke}) contrast(${1 + (kontrast - 1) * styrke})`;
+}
+
 function anvendValg(skærm) {
-  const { ramme, vælger } = skærme[skærm];
+  const { ramme, vælger, filterstyrke, oprindeligtBillede } = skærme[skærm];
   const billede = billeder.find(({ id }) => id === vælger?.value);
+  const styrke = (filterstyrke?.valueAsNumber ?? 0) / 100;
+  const visRammefilter = styrke > 0;
+  if (skærm === "spil") {
+    toning.disabled = !visRammefilter;
+    dæmpning.disabled = !visRammefilter;
+    toningForklaring.textContent = visRammefilter
+      ? beskrivelser[toning.value] || ""
+      : "Ved 0 % vises billedets farver også inden for rammen.";
+    toningForklaring.hidden = !toningForklaring.textContent;
+  }
   const rod = ramme.contentDocument?.documentElement;
   if (rod) {
-    rod.dataset.tidslinjetoning = toning.value;
+    const rammetoning = skærm === "spil" && !visRammefilter ? "intet" : toning.value;
+    rod.dataset.tidslinjetoning = rammetoning;
     rod.dataset.menupapir = papir.value;
-    if (skærm === "spil") rod.style.setProperty("--tidslinje-daempning", dæmpning.valueAsNumber / 100);
+    if (skærm === "spil") {
+      rod.style.setProperty("--tidslinje-daempning", visRammefilter ? dæmpning.valueAsNumber / 100 : 0);
+      rod.style.setProperty("--tidslinje-flade", rammetoning === "intet" ? "transparent" : "");
+    }
     if (vælger) {
       const { id: nøgle } = vælger;
-      const beskæring = billede?.[skærm];
-      if (billede) rod.dataset[nøgle] = billede.id;
-      else delete rod.dataset[nøgle];
-      const fil = beskæring ? new URL("motiver/" + billede.id + ".jpg", location.href) : null;
-      rod.style.setProperty("--" + nøgle, fil ? `url("${fil}")` : "");
+      rod.style.setProperty(`--${skærm}filter-styrke`, styrke);
+      if (billede || oprindeligtBillede) {
+        const fil = new URL(billede ? `motiver/${billede.id}.jpg?v=originalfarver` : oprindeligtBillede, location.href);
+        rod.dataset[nøgle] = billede?.id || "oprindeligt";
+        rod.style.setProperty("--" + nøgle, `url("${fil}")`);
+      } else {
+        // Spillets egen bordplade og dens filter bruges direkte.
+        delete rod.dataset[nøgle];
+        rod.style.removeProperty("--" + nøgle);
+      }
       if (skærm === "forside") {
-        const [position = "", mobil = "", filter = "", slør = "", spejl = ""] = beskæring || [];
+        const [position = "center", mobil = "63% center", filter = [.87, .09, 1.07], slør = "", spejl = ""] = billede?.forside || [];
+        const omkringMenuen = filterområde.value === "menuen";
+        rod.dataset.forsidefilteromraade = filterområde.value;
         rod.style.setProperty("--forside-position", position);
         rod.style.setProperty("--forside-mobil", mobil);
-        rod.style.setProperty("--forside-filter", filter);
+        rod.style.setProperty("--forside-filter", blandFilter(filter, omkringMenuen ? 0 : styrke));
         rod.style.setProperty("--forside-toning", slør);
         rod.style.setProperty("--spejlvending", spejl);
-      } else {
-        const [position = "", filter = "", styrke = ""] = beskæring || [];
+      } else if (billede) {
+        const [position = "center bottom", filter = [.68, .10, .98, .92], opacitet = .90] = billede?.spil || [];
         rod.style.setProperty("--spil-position", position);
-        rod.style.setProperty("--spil-filter", filter);
-        rod.style.setProperty("--spil-styrke", styrke);
+        rod.style.setProperty("--spil-filter", blandFilter(filter, styrke));
+        rod.style.setProperty("--spil-styrke", 1 + (opacitet - 1) * styrke);
       }
     }
   }
@@ -165,32 +202,54 @@ function klargørSkærm(skærm) {
   else spil.screen("home");
 }
 
-for (const [skærm, { ramme, vælger, startmotiv }] of Object.entries(skærme)) {
+for (const [skærm, { ramme, vælger, startmotiv, filterstyrke }] of Object.entries(skærme)) {
   if (vælger) {
-    vælger.add(new Option("Oprindeligt billede", ""));
+    vælger.add(new Option("Spillets baggrundsbillede", ""));
     for (const { id, titel, kortTitel } of billeder) vælger.add(new Option(kortTitel || titel, id));
     vælger.value = startmotiv;
     vælger.addEventListener("change", () => visSkærm(skærm));
+    filterstyrke.addEventListener("input", () => {
+      filterstyrke.labels[0].querySelector("[aria-hidden]").textContent = filterstyrke.value + " %";
+      filterstyrke.setAttribute("aria-valuetext", filterstyrke.value + " procent");
+      anvendValg(skærm);
+    });
   }
   document.getElementById("vis-" + skærm).addEventListener("click", () => visSkærm(skærm));
   ramme.addEventListener("load", () => {
+    if (filterstyrke) {
+      const dokument = ramme.contentDocument;
+      const stylesheet = dokument.createElement("link");
+      stylesheet.rel = "stylesheet";
+      stylesheet.href = motivfilterAdresse.href;
+      dokument.head.append(stylesheet);
+    }
     anvendValg(skærm);
     klargørSkærm(skærm);
   });
 }
 
-for (const [vælger, id] of [[toning, "toning-forklaring"], [papir, "papir-forklaring"]]) {
-  const forklaring = document.getElementById(id);
-  const visForklaring = () => {
-    forklaring.textContent = beskrivelser[vælger.value] || "";
-    forklaring.hidden = !forklaring.textContent;
-  };
-  visForklaring();
-  vælger.addEventListener("change", () => {
-    visForklaring();
-    anvendValg(aktiv);
-  });
+filterområde.addEventListener("change", () => {
+  const skyder = skærme.forside.filterstyrke;
+  if (filterområde.value === "menuen" && skyder.valueAsNumber === 0) {
+    skyder.value = skyder.defaultValue;
+    skyder.dispatchEvent(new Event("input"));
+  } else {
+    anvendValg("forside");
+  }
+});
+
+toning.addEventListener("change", () => anvendValg("spil"));
+
+function visPapirForklaring() {
+  papirForklaring.textContent = beskrivelser[papir.value] || "";
+  papirForklaring.hidden = !papirForklaring.textContent;
 }
+
+visPapirForklaring();
+papir.addEventListener("change", () => {
+  visPapirForklaring();
+  anvendValg("menu");
+});
 
 dæmpning.addEventListener("input", () => {
   dæmpningTal.textContent = dæmpning.value + " %";

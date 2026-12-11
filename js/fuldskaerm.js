@@ -3,6 +3,17 @@
    Browsere uden fuldskærm (fx Safari på iPhone) får ikke knapperne at se.
    CSS: css/spil.css DEL 27. */
 (function () {
+  // Flyt den samme knapgruppe mellem forsidens ramme og vinduets hjørne.
+  var forside = document.getElementById("scr-home");
+  var ramme = forside.querySelector(".hero");
+  var menuKnapper = document.getElementById("menu-knapper");
+  function placerMenuKnapper() {
+    var placering = forside.classList.contains("show") ? ramme : document.body;
+    if (menuKnapper.parentElement !== placering) placering.append(menuKnapper);
+  }
+  placerMenuKnapper();
+  new MutationObserver(placerMenuKnapper).observe(forside, { attributes: true, attributeFilter: ["class"] });
+
   var knapper = document.querySelectorAll(".fuldskaerm-knap");
   // "Tilbage til fuld skærm" i spillet: kun på telefoner/tablets, når browseren selv forlod fuld skærm
   var igen = document.getElementById("btn-fuld-igen");

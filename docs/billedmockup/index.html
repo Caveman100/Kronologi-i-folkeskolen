@@ -7,7 +7,7 @@
   <link rel="icon" href="../../images/epoke-ikon-32.png">
   <link rel="stylesheet" href="../../css/skrifttyper.css">
   <link rel="stylesheet" href="mockup.css?v=toning">
-  <script src="mockup.js?v=destruction" defer></script>
+  <script src="mockup.js?v=faelles" defer></script>
 </head>
 <body>
   <header class="vaerktoej">
@@ -22,12 +22,25 @@
     </div>
     <div class="billedvalg" id="valg-forside" hidden>
       <label>Motiv på startmenuen<select id="forsidemotiv"></select></label>
+      <label>Filterområde<select id="forsidefilteromraade">
+        <option value="hele-billedet">Hele billedet</option>
+        <option value="menuen" selected>Omkring menuen</option>
+      </select></label>
+      <label class="daempning">
+        <span class="daempning-etiket">Billedfilter <span aria-hidden="true">50 %</span></span>
+        <input id="forsidefilter" type="range" min="0" max="100" value="50" aria-valuetext="50 procent">
+      </label>
     </div>
     <div class="billedvalg" id="valg-spil">
       <label>Motiv på spillebordet<select id="spilmotiv"></select></label>
+      <label class="daempning">
+        <span class="daempning-etiket">Billedfilter <span aria-hidden="true">100 %</span></span>
+        <input id="spilfilter" type="range" min="0" max="100" value="100" aria-valuetext="100 procent">
+      </label>
       <label>Filter inden for rammen<select id="tidslinjetoning">
+        <option value="intet">Intet filter</option>
         <option value="jordtoner">Jordtoner</option>
-        <option value="klassisk">Oprindelig blåsort</option>
+        <option value="klassisk" selected>Oprindelig blåsort</option>
         <optgroup label="Nye filtre">
           <option value="roeget-eg">Røget eg</option>
           <option value="blaagraat-glas">Blågråt glas</option>
@@ -36,14 +49,14 @@
         <optgroup label="Flere filtre">
           <option value="brunt-skyggebaand">Brunt skyggebånd</option>
           <option value="blaasort-sloer">Blåsort slør</option>
-          <option value="sortnet-bronze" selected>Sortnet bronze</option>
+          <option value="sortnet-bronze">Sortnet bronze</option>
           <option value="skovskygge">Skovskygge</option>
           <option value="skumring">Skumring</option>
         </optgroup>
       </select></label>
       <label class="daempning">
-        <span class="daempning-etiket">Dæmp feltet <span id="daempning-tal" aria-hidden="true">45 %</span></span>
-        <input id="billeddaempning" type="range" min="0" max="100" step="5" value="45" aria-valuetext="45 procent">
+        <span class="daempning-etiket">Dæmp feltet <span id="daempning-tal" aria-hidden="true">0 %</span></span>
+        <input id="billeddaempning" type="range" min="0" max="100" step="5" value="0" aria-valuetext="0 procent">
       </label>
       <p class="farveforklaring" id="toning-forklaring" role="status"></p>
     </div>
