@@ -175,10 +175,28 @@ window.TimelineSets = (function () {
     if (!menu.length) box.innerHTML = '<p>Der er ingen aktive kortsæt.</p>';
   }
 
-  // Skifter udseende efter sættet: klasserne set-<id>, set-bg og set-snow på <body>
-  // og CSS-variablen --set-bg med sættets baggrundsbillede.
+  function anvendSpillebord(id) {
+    var rod = document.documentElement;
+    if (rod.hasAttribute("data-tidslinjemockup")) return;
+    var indstillinger = window.EPOKE_INDSTILLINGER || {};
+    var motiv = indstillinger.spilMotivEfterKortsaet?.[id] ?? indstillinger.spilMotiv;
+    var filtre = indstillinger.spilMotivFiltre?.[motiv];
+    if (["vildmark", "oedelaeggelse"].includes(motiv)) rod.dataset.spilmotiv = motiv;
+    else delete rod.dataset.spilmotiv;
+    rod.style.setProperty("--spilfilter-styrke", (filtre?.billedfilter ?? 0) / 100);
+    var lys = (filtre?.lysstyrke ?? 0) / 100;
+    var lysfilter = "brightness(" + (1 + lys) + ")";
+    // Lysning mod hvid undgår klipning af de enkelte farvekanaler.
+    if (lys > 0) lysfilter = "invert(1) brightness(" + (1 - lys) + ") invert(1)";
+    rod.style.setProperty("--spil-lysfilter", lysfilter);
+    rod.dataset.tidslinjetoning = filtre?.toning ?? "klassisk";
+    rod.style.setProperty("--tidslinje-daempning", (filtre?.daempning ?? 0) + "%");
+  }
+
+  // Skifter spillebordets udseende og særregler for baggrund og sne efter kortsættet.
   function applyLook(id) {
     var b = document.body, def = id ? get(id) : null;
+    anvendSpillebord(def?.id);
     sets.forEach(function (d) { b.classList.remove("set-" + d.id); });
     if (def) b.classList.add("set-" + def.id);
     b.classList.toggle("set-bg", !!(def && def.background));

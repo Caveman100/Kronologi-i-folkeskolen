@@ -168,6 +168,7 @@ function anvendValg(skærm) {
     rod.dataset.tidslinjetoning = rammetoning;
     rod.dataset.menupapir = papir.value;
     if (skærm === "spil") {
+      rod.setAttribute("data-tidslinjemockup", "");
       const højde = tidslinjehøjde.valueAsNumber / 100;
       rod.toggleAttribute("data-tilpasset-tidslinjehoejde", højde < 1);
       rod.style.setProperty("--tidslinje-hoejde", højde);

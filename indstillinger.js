@@ -102,21 +102,26 @@ window.EPOKE_INDSTILLINGER = {
   // true = forsiden er en kollage af udklip fra kortbillederne på sort baggrund.
   kollageForside: false,
 
-  // Forsiden kan også vise "storhed" eller "lundbye", og spillebordet kan vise "oedelaeggelse".
-  // Vælg "oprindelig" for det tidligere titelbillede eller den tidligere bordplade.
+  // Forsiden kan også vise "storhed", "lundbye" eller "oprindelig".
   forsideMotiv: "oedelaeggelse",
   forsideFilterStyrke: 40, // Omkring menuen med "oedelaeggelse" eller "storhed", fra 0 til 100 procent.
+
+  // Standard for kortsæt, som ikke har deres eget motiv nedenfor. "oprindelig" bruger den tidligere bordplade.
   spilMotiv: "vildmark",
-  spilFilterStyrke: 1, // Billedfilter på spillebordets maleri, fra 0 til 100 procent.
-  spilLysstyrke: -15, // Justerer kun maleriets lysstyrke, fra -100 til 100 procent.
-
-  // Filter inden for tidslinjens guldramme: "jordtoner", "klassisk", "roeget-eg",
-  // "blaagraat-glas", "mat-skifer", "brunt-skyggebaand", "blaasort-sloer",
-  // "sortnet-bronze", "skovskygge" eller "skumring".
-  tidslinjeToning: "sortnet-bronze",
-
-  // Ekstra dæmpning inden for guldrammen, fra 0 til 100 procent.
-  tidslinjeDaempning: 75,
+  spilMotivEfterKortsaet: {
+    "kanon-del2": "oedelaeggelse",
+    "kanon-del3": "oedelaeggelse",
+    "tidsaldre-del2": "oedelaeggelse",
+    "tidsaldre-del3": "oedelaeggelse",
+    "koldkrig-del1": "oedelaeggelse",
+    "koldkrig-del2": "oedelaeggelse",
+    koldkrig: "oedelaeggelse",
+  },
+  // Billedfilter og feltdæmpning står i procent (0–100), lysstyrke i procent (−100 til 100).
+  spilMotivFiltre: {
+    vildmark: { billedfilter: 1, lysstyrke: -15, toning: "sortnet-bronze", daempning: 75 },
+    oedelaeggelse: { billedfilter: 1, lysstyrke: -34, toning: "sortnet-bronze", daempning: 80 },
+  },
 
   // Menuflader: "klassisk", "knaekket-hvid", "varmt-pergament" eller "lyst-hoer".
   // De kan sammenlignes på den lokale forhåndsvisning i docs/billedmockup/.
@@ -239,7 +244,7 @@ window.EPOKE_INDSTILLINGER = {
   });
 })();
 
-/* Valgene sendes videre til CSS'en for forsiden, tidslinjen og menuerne. */
+/* Valgene for forsiden og menuerne sendes videre til CSS'en. */
 (function () {
   var udseende = window.EPOKE_INDSTILLINGER;
   var rod = document.documentElement;
@@ -249,15 +254,5 @@ window.EPOKE_INDSTILLINGER = {
     rod.dataset.forsidefilteromraade = "menuen";
     rod.style.setProperty("--forsidefilter-styrke", udseende.forsideFilterStyrke / 100);
   }
-  if (["vildmark", "oedelaeggelse"].includes(udseende.spilMotiv)) {
-    rod.dataset.spilmotiv = udseende.spilMotiv;
-    rod.style.setProperty("--spilfilter-styrke", udseende.spilFilterStyrke / 100);
-    var lys = udseende.spilLysstyrke / 100;
-    if (lys < 0) rod.style.setProperty("--spil-lysfilter", "brightness(" + (1 + lys) + ")");
-    // Lysning mod hvid undgår klipning af de enkelte farvekanaler.
-    if (lys > 0) rod.style.setProperty("--spil-lysfilter", "invert(1) brightness(" + (1 - lys) + ") invert(1)");
-  }
-  rod.dataset.tidslinjetoning = udseende.tidslinjeToning;
-  rod.style.setProperty("--tidslinje-daempning", (udseende.tidslinjeDaempning ?? 0) + "%");
   rod.dataset.menupapir = udseende.menuPapir;
 })();

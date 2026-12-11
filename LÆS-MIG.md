@@ -67,7 +67,7 @@ python -m http.server
 
 Åbn derefter <http://localhost:8000> i browseren. Efter en ændring: gem filen og tryk **Ctrl+F5** i browseren.
 
-Coles *Destruction* vises på forsiden med 40 % dæmpning omkring menuen. Spillebordet viser Coles *The Savage State* med 1 % billedfilter og −15 % lysstyrke. Inden for guldrammen bruges Sortnet bronze med 75 % dæmpning. *The Savage State* ligger også bag menuerne og statistiksiden. Vælg `forsideMotiv: "lundbye"` i `indstillinger.js` for at bruge Lundbyes *Aftenlandskab med får på en kæmpehøj*, eller vælg `kollageForside: true` for at vise en kollage af kortbilleder.
+Coles *Destruction* vises på forsiden med 40 % dæmpning omkring menuen. På spillebordet bruger Historiekanon del 1, Hele Historiekanon, Danmarks perioder del 1 og Danmarks perioder samlet *The Savage State*. De nyere dele og alle kortsæt i Den kolde krig bruger *Destruction*. Begge bruger 1 % billedfilter og Sortnet bronze. *The Savage State* har −15 % lysstyrke og 75 % ekstra feltdæmpning. *Destruction* har −34 % lysstyrke og 80 % ekstra feltdæmpning. Vælg `forsideMotiv: "lundbye"` i `indstillinger.js` for at bruge Lundbyes *Aftenlandskab med får på en kæmpehøj*, eller vælg `kollageForside: true` for at vise en kollage af kortbilleder.
 
 Åbn [forhåndsvisningen af motiver og farver](http://localhost:8000/docs/billedmockup/) på den lokale webserver for at sammenligne billeder og farver. På fanen **Tidslinje** kan du vælge et filter inden for guldrammen og justere det med **Dæmp feltet**. På fanen **Menufarver** kan du sammenligne spillets varme pergament med de andre papirtyper. Spillets valg af motiv, toning og papir står samlet under **Forside, spillebord og menuer** i `indstillinger.js`.
 
@@ -92,7 +92,7 @@ Går noget galt, så tryk **F12** og se fanen **Console**. Fejl står med rødt.
 | bestemme om lyden er slået til, første gang man åbner spillet | `indstillinger.js` | `lydTilSomStandard` (true/false) |
 | skrue op eller ned for forsidemusikken | `indstillinger.js` | `forsideMusikStyrke` (0 til 1) |
 | skifte mellem kollage-forsiden og forsiden med titelbillede | `indstillinger.js` | `kollageForside` (true/false) |
-| vælge motiv, toning og menupapir | `indstillinger.js` | `forsideMotiv`, `forsideFilterStyrke` (0–100), `spilMotiv`, `spilFilterStyrke` (0–100), `spilLysstyrke` (−100 til 100), `tidslinjeToning`, `tidslinjeDaempning` (0–100), `menuPapir` |
+| vælge motiv, toning og menupapir | `indstillinger.js` | `forsideMotiv`, `forsideFilterStyrke` (0–100), `spilMotiv`, `spilMotivEfterKortsaet`, `spilMotivFiltre`, `menuPapir` |
 | ændre en farve | `css/indstillinger.css` | fx `--gold` |
 | gøre kortene større eller mindre | `indstillinger.js` | `kortStoerrelse` (procent; de præcise grænser står i `css/indstillinger.css`: `--hw`, `--tw`, `--ow`) |
 | skifte baggrund eller kortbagside | `css/indstillinger.css` | `--img-baggrund`, `--img-kortbagside` |
