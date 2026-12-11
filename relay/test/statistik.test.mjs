@@ -65,7 +65,7 @@ test("Hændelser tælles: besøg, unikke pr. dag, skærme, spil og gennemførte"
   assert.match(html, /&lt;b&gt;Klassisk&lt;\/b&gt;/, "kortsættets navn skal escapes");
   assert.doesNotMatch(html, /<b>Klassisk/);
   assert.match(html, /<svg /);
-  assert.ok(html.includes(iDag + ": 2 spil (1 gennemført, 1 opgivet)"), "tooltip for dagens søjle");
+  assert.ok(html.includes(iDag + ": 2 startede spil, 1 gennemført, 1 duel på samme skærm, 1 mestring"), "tooltip for dagens spil, også pr. spiltype");
   assert.ok(html.includes("Mestring: 1 (1 gennemført, 0 opgivet)"), "tooltip for spiltilstand");
   assert.ok(html.includes("<polyline"), "linjediagram over besøg");
 });
@@ -277,15 +277,48 @@ test("Et kortsæt, der har skiftet navn, står én gang med det nyeste navn", as
   assert.doesNotMatch(html, /Historiekanon – del 1|Zzz gammelt navn/);
 });
 
-test("Hele perioden over 400 dage viser stadig de nyeste dage", async () => {
+test("Over tid har sit eget tidsrum, uafhængigt af perioden øverst", async () => {
   const m = nytMiljoe();
   await m.send({type: "besoeg"});
-  m.db.exec("INSERT INTO taelling VALUES ('2020-01-05', 'besoeg', 7)");
-  const html = await m.side("?periode=all");
-  assert.ok(html.includes("<th scope=\"row\">" + iDag + "</th>"), "dagens besøg står i tabellen");
-  assert.ok(html.includes("<th scope=\"row\">2020-01-05</th>"), "den gamle dag står også i tabellen");
-  assert.match(html, /Grafen viser de seneste 400 dage/);
-  assert.doesNotMatch(await m.side("?periode=30"), /Grafen viser de seneste/);
+  const dagFor = n => new Date(Date.parse(iDag) - n * 86400000).toISOString().slice(0, 10);
+  m.db.exec(`INSERT INTO taelling VALUES ('${dagFor(100)}', 'besoeg', 7), ('2020-01-05', 'besoeg', 9)`);
+  const html = await m.side("?periode=7");
+  const panel = navn => html.split('class="panel p-' + navn + '"')[1].split('class="panel ')[0];
+  assert.match(html, /id="overtid-tid-30" checked/, "1 måned er valgt fra start");
+  assert.match(html, /<strong>1<\/strong>Besøg/, "nøgletallene følger stadig perioden");
+  assert.ok(panel("besoeg-dag-183").includes('<th scope="row">' + dagFor(100) + "</th><td>7</td>"), "6 måneder når 100 dage tilbage");
+  assert.ok(!panel("besoeg-dag-30").includes(dagFor(100)), "1 måned gør ikke");
+  assert.ok(!html.includes("2020-01-05"), "ældre end 1 år vises ikke");
+  const punkter = navn => panel(navn).match(/<rect class="hover"/g).length;
+  assert.equal(punkter("besoeg-dag-365"), 365);
+  assert.equal(punkter("spil-time-1"), 24, "1 dag pr. time = de seneste 24 timer");
+  assert.equal(punkter("besoeg-time-3"), 72);
+  assert.equal(punkter("besoeg-time-365"), 7 * 24, "pr. time højst 7 dage");
+  assert.match(panel("besoeg-time-365"), /Pr\. time viser højst de seneste 7 dage/);
+  assert.doesNotMatch(panel("besoeg-time-7"), /viser højst/);
+});
+
+test("Vælg linjer: startede og gennemførte fra start, spiltyperne kan tilvælges, og aksen følger den største valgte", async () => {
+  const m = nytMiljoe();
+  const nu = Date.now();
+  for (let i = 0; i < 30; i++) await m.send({type: "start", runde: nu - i, tilstand: "mestring", saet: "kanon", saetNavn: "H", pladser: 1});
+  await m.send({type: "start", runde: nu - 100, tilstand: "online", saet: "kanon", saetNavn: "H", pladser: 2});
+  await m.send({type: "slut", runde: nu - 100});
+  const html = await m.side("?periode=1");
+  assert.match(html, /<a aria-current="page" href="\?periode=1">I dag<\/a>/);
+  assert.match(html, /id="overtid-serie-startet" checked/);
+  assert.match(html, /id="overtid-serie-slut" checked/);
+  assert.match(html, /id="overtid-serie-mestring">/, "spiltyperne er fravalgt fra start");
+  assert.match(html, /#overtid:not\(:has\(#overtid-serie-online:checked\)\) \.s-online\{display:none\}/);
+  const panel = html.split('class="panel p-spil-dag-30"')[1].split('class="panel ')[0];
+  assert.ok(panel.includes(": 31 startede spil, 1 gennemført, 1 online duel, 30 mestring</title>"));
+  // Toppe: startet og mestring 50, resten 1. Kun linjer med top 1 valgt: aksen går til 1 (50 gange større).
+  assert.ok(html.includes("#overtid:not(:has(#overtid-serie-startet:checked,#overtid-serie-mestring:checked)):has(#overtid-serie-slut:checked,#overtid-serie-online:checked,#overtid-serie-lokal:checked,#overtid-serie-overlevelse:checked,#overtid-serie-oev:checked) .p-spil-dag-30 .linjer{transform:scaleY(50)}"));
+  assert.match(html, /Vis tal.*<th>Startede spil<\/th><th>Gennemført<\/th><th>Opgivet<\/th><th>Online Duel<\/th>/s);
+  // Kun sidens eget script må køre.
+  const res = await statsRoute(new Request("https://test/statistik", {headers: {Authorization: "Basic " + btoa("admin:test")}}), m.env);
+  const nonce = res.headers.get("Content-Security-Policy").match(/'nonce-([^']+)'/)[1];
+  assert.ok((await res.text()).includes('<script nonce="' + nonce + '">'));
 });
 
 test("Robotter tælles kun som et samlet antal: browsertype eller datacenter", async () => {
@@ -363,10 +396,10 @@ test("Over tid kan vises pr. time: besøg og unikke i den time, de skete", async
   await m.send({type: "besoeg"});
   await m.send({type: "besoeg"}, {ip: "9.9.9.9"});
   const html = await m.side("?periode=30");
-  assert.match(html, /class="panel p-besoeg-time"/);
-  assert.match(html, /class="panel p-spil-dag"/);
+  assert.match(html, /class="panel p-besoeg-time-30"/);
+  assert.match(html, /class="panel p-spil-dag-30"/);
   const t = String(Number(new Intl.DateTimeFormat("en-GB", {timeZone: "Europe/Copenhagen", hour: "numeric", hourCycle: "h23"}).format(Date.now())) % 24).padStart(2, "0");
   const dato = iDag.slice(5).split("-").reverse().join("/");
   assert.ok(html.includes("<title>" + dato + " kl. " + t + ": 3 besøg, 2 unikke besøgende</title>"));
-  assert.match(html, /Pr\. time viser de seneste 7 dage/);
+  assert.match(html, /Pr\. time viser højst de seneste 7 dage/);
 });

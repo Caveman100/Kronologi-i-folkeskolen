@@ -23,7 +23,9 @@ import { DurableObject } from "cloudflare:workers";
 // Spiltilstande og skærme, der må registreres (nøgle → tekst på dashboardet).
 const TILSTANDE = {online: "Online Duel", lokal: "Duel på samme skærm", mestring: "Mestring", overlevelse: "Overlevelse", oev: "Øv fejl"};
 const SKAERME = {quiz: "Quiz", laer: "Lær", duel: "Duel", online: "Online", indstillinger: "Indstillinger"};
-const PERIODER = {"7": "7 dage", "30": "30 dage", "90": "90 dage", all: "Hele perioden"};
+const PERIODER = {"1": "I dag", "7": "7 dage", "30": "30 dage", "90": "90 dage", all: "Hele perioden"};
+// Grafen "Over tid" har sit eget tidsrum, talt tilbage fra i dag (nøgle = antal dage). Uafhængigt af perioden øverst.
+const TIDSRUM = {"1": "1 dag", "3": "3 dage", "7": "1 uge", "30": "1 måned", "183": "6 måneder", "365": "1 år"};
 // Baggrundsmaleriet hentes fra det udgivne spil.
 const STATISTIK_BAGGRUND = "https://kronologi.hebsgaard-per.workers.dev/images/the-savage-state.jpg";
 const MAKS_BYTES = 512; // en hændelse er altid lille
@@ -277,7 +279,9 @@ export class Statistik extends DurableObject {
 
   dashboard(valg, idag) {
     const periode = valg && Object.hasOwn(PERIODER, valg) ? valg : "30";
-    const fra = periode === "all" ? "0000" : new Date(Date.parse(idag) - (Number(periode) - 1) * 86400000).toISOString().slice(0, 10);
+    // Datoen n dage tilbage, når i dag tæller som den første.
+    const dagFra = n => new Date(Date.parse(idag) - (n - 1) * 86400000).toISOString().slice(0, 10);
+    const fra = periode === "all" ? "0000" : dagFra(Number(periode));
     const q = (sql, ...args) => this.sql.exec(sql, ...args).toArray();
     const spilTal = "count(*) AS startet, coalesce(sum(slut), 0) AS slut, coalesce(sum(pladser), 0) AS pladser";
 
@@ -294,16 +298,23 @@ export class Statistik extends DurableObject {
     const nyesteNavn = "(SELECT s2.saet_navn FROM spil s2 WHERE s2.saet = spil.saet AND s2.saet_navn IS NOT NULL ORDER BY CAST(s2.runde AS INTEGER) DESC LIMIT 1)";
     const saet = q("SELECT saet, " + nyesteNavn + " AS navn, " + spilTal + " FROM spil WHERE tilstand IS NOT NULL AND dag BETWEEN ? AND ? GROUP BY saet ORDER BY startet DESC, saet LIMIT 20", fra, idag);
 
-    // Én række pr. dag med aktivitet.
+    // Én række pr. dag med aktivitet, i perioden og mindst så langt tilbage som det længste tidsrum i "Over tid".
+    // dagListe har kun periodens dage.
     const dage = {};
     const tomDag = d => ({dag: d, besoeg: 0, unikke: 0, spillere: 0, startet: 0, slut: 0});
     const dagRaekke = d => dage[d] ??= tomDag(d);
-    for (const r of q("SELECT dag, hvad, antal FROM taelling WHERE dag BETWEEN ? AND ? AND hvad IN ('besoeg', 'unikke')", fra, idag)) dagRaekke(r.dag)[r.hvad] = r.antal;
-    for (const r of q("SELECT dag, sum(antal) AS n FROM taelling WHERE dag BETWEEN ? AND ? AND hvad LIKE 'nyspil:%' GROUP BY dag", fra, idag)) dagRaekke(r.dag).spillere = r.n;
+    const fraDage = [fra, dagFra(Math.max(...Object.keys(TIDSRUM)))].sort()[0];
+    for (const r of q("SELECT dag, hvad, antal FROM taelling WHERE dag BETWEEN ? AND ? AND hvad IN ('besoeg', 'unikke')", fraDage, idag)) dagRaekke(r.dag)[r.hvad] = r.antal;
+    for (const r of q("SELECT dag, sum(antal) AS n FROM taelling WHERE dag BETWEEN ? AND ? AND hvad LIKE 'nyspil:%' GROUP BY dag", fraDage, idag)) dagRaekke(r.dag).spillere = r.n;
     if (unikkeIdag) dagRaekke(idag).unikke = unikkeIdag;
-    for (const r of q("SELECT dag, count(*) AS startet, sum(slut) AS slut FROM spil WHERE tilstand IS NOT NULL AND dag BETWEEN ? AND ? GROUP BY dag", fra, idag))
-      Object.assign(dagRaekke(r.dag), {startet: r.startet, slut: r.slut});
-    const dagListe = Object.values(dage).sort((a, b) => b.dag.localeCompare(a.dag));
+    // Spil pr. dag, i alt og pr. spiltype (fx mestring: 3).
+    for (const r of q("SELECT dag, tilstand, count(*) AS startet, sum(slut) AS slut FROM spil WHERE tilstand IS NOT NULL AND dag BETWEEN ? AND ? GROUP BY dag, tilstand", fraDage, idag)) {
+      const d = dagRaekke(r.dag);
+      d.startet += r.startet;
+      d.slut += r.slut;
+      if (Object.hasOwn(TILSTANDE, r.tilstand)) d[r.tilstand] = r.startet;
+    }
+    const dagListe = Object.values(dage).filter(r => r.dag >= fra).sort((a, b) => b.dag.localeCompare(a.dag));
 
     const opgivet = r => r.startet - r.slut;
     const tabel = (hoveder, raekker) => raekker.length
@@ -316,17 +327,10 @@ export class Statistik extends DurableObject {
     const spilCeller = r => [tal(r.startet), tal(r.slut), tal(opgivet(r)), tal(r.pladser)];
     const tom = {startet: 0, slut: 0, pladser: 0};
 
-    // Alle dage i perioden (også dage uden aktivitet), ældste først. Graferne viser højst de seneste
-    // MAKS_GRAFDAGE dage (så "Hele perioden" altid har de nyeste dage med); tabellerne viser alle dage.
-    const MAKS_GRAFDAGE = 400;
-    const tidligst = new Date(Date.parse(idag) - (MAKS_GRAFDAGE - 1) * 86400000).toISOString().slice(0, 10);
     const foerste = fra === "0000" ? (dagListe.at(-1)?.dag || idag) : fra;
-    const start = foerste < tidligst ? tidligst : foerste;
-    const grafNote = foerste < tidligst ? '<p class="note">Grafen viser de seneste ' + MAKS_GRAFDAGE + " dage. Alle dage står under &quot;Vis tal&quot;.</p>" : "";
+    // Alle datoer fra d0 til d1, ældste først.
     const dageFra = (d0, d1 = idag) => { const ud = []; for (let t = Date.parse(d0); t <= Date.parse(d1); t += 86400000) ud.push(new Date(t).toISOString().slice(0, 10)); return ud; };
-    const alleDage = dageFra(start).map(d => dage[d] || tomDag(d));
     const kortDato = d => d.slice(5).split("-").reverse().join("/");
-    const periodeDage = dageFra(foerste).length;
 
     // Gennemsnit pr. dag: hver serie deles med antal dage fra dens første registrering i perioden
     // (besøg pr. time og nye spillere tælles først fra december 2026, så ældre dage tæller ikke med).
@@ -390,22 +394,25 @@ export class Statistik extends DurableObject {
 
     // Faneblade uden JavaScript: radioknapper, og CSS viser det panel, der passer til de valgte knapper.
     const regler = [];
+    // Færdige CSS-regler til linjer, der kan til- og fravælges (se linjer()).
+    const valgRegler = [];
+    // grupper: [navn, etiket, valg, valgt fra start (ellers det første)]. En tekst i listen er færdig HTML (fx en dropdown).
     const kortMedValg = (id, titel, grupper, paneler) => {
-      const knapper = grupper.map(([navn, etiket, valg]) => '<div class="valg" role="radiogroup" aria-label="' + etiket + '">' +
-        valg.map(([v, tekst], i) => '<input type="radio" name="' + id + "-" + navn + '" id="' + id + "-" + navn + "-" + v + '"' + (i ? "" : " checked") + '>' +
-          '<label for="' + id + "-" + navn + "-" + v + '">' + tekst + "</label>").join("") + "</div>").join("");
+      const radioer = ([navn, etiket, valg, std = valg[0][0]]) => '<div class="valg" role="radiogroup" aria-label="' + etiket + '">' +
+        valg.map(([v, tekst]) => '<input type="radio" name="' + id + "-" + navn + '" id="' + id + "-" + navn + "-" + v + '"' + (v === std ? " checked" : "") + '>' +
+          '<label for="' + id + "-" + navn + "-" + v + '">' + tekst + "</label>").join("") + "</div>";
+      const knapper = grupper.map(g => typeof g === "string" ? g : radioer(g)).join("");
       // Én CSS-regel pr. kombination af valg, fx #hvornaar:has(#hvornaar-hvad-spil:checked):has(...) .p-spil-time-snit
-      const kombi = grupper.reduce((acc, [navn, , valg]) => acc.flatMap(a => valg.map(([v]) => [...a, [navn, v]])), [[]]);
+      const kombi = grupper.filter(g => typeof g !== "string").reduce((acc, [navn, , valg]) => acc.flatMap(a => valg.map(([v]) => [...a, [navn, v]])), [[]]);
       for (const k of kombi) regler.push("#" + id + k.map(([navn, v]) => ":has(#" + id + "-" + navn + "-" + v + ":checked)").join("") + " .p-" + k.map(([, v]) => v).join("-"));
       return '<section class="kort" id="' + id + '"><div class="kort-top"><h2>' + titel + "</h2>" + knapper + "</div>" +
         Object.entries(paneler).map(([noegle, indhold]) => '<div class="panel p-' + noegle + '">' + indhold + "</div>").join("") + "</section>";
     };
 
-    // Over tid pr. time: de seneste MAKS_TIMEDAGE dage af perioden, time for time, frem til timen lige nu.
+    // Over tid pr. time: time for time frem til timen lige nu, højst de seneste MAKS_TIMEDAGE døgn.
     // Unikke besøgende i en time = dem, der kom første gang den dag i netop den time ("nybes:19").
     const MAKS_TIMEDAGE = 7;
-    const timeDage = alleDage.slice(-MAKS_TIMEDAGE).map(r => r.dag);
-    const timeNote = periodeDage > MAKS_TIMEDAGE ? '<p class="note">Pr. time viser de seneste ' + MAKS_TIMEDAGE + " dage.</p>" : "";
+    const timeDage = dageFra(dagFra(MAKS_TIMEDAGE + 1)); // én dag ekstra, så 7 × 24 timer når tilbage fra timen nu
     const nuTime = time(Date.now());
     const timeTid = {};
     const timeTidRaekke = (d, t) => timeTid[d + " " + toCifre(t)] ??= {besoeg: 0, unikke: 0, startet: 0, slut: 0};
@@ -413,30 +420,48 @@ export class Statistik extends DurableObject {
       const [k, t] = r.hvad.split(":");
       timeTidRaekke(r.dag, Number(t))[k === "time" ? "besoeg" : "unikke"] = r.antal;
     }
-    for (const r of q("SELECT runde, slut FROM spil WHERE tilstand IS NOT NULL AND dag BETWEEN ? AND ?", timeDage[0], idag)) {
+    for (const r of q("SELECT runde, slut, tilstand FROM spil WHERE tilstand IS NOT NULL AND dag BETWEEN ? AND ?", timeDage[0], idag)) {
       const rr = timeTidRaekke(dag(Number(r.runde)), time(Number(r.runde)));
       rr.startet++;
       rr.slut += r.slut ? 1 : 0;
+      if (Object.hasOwn(TILSTANDE, r.tilstand)) rr[r.tilstand] = (rr[r.tilstand] || 0) + 1;
     }
     const timeListe = timeDage.flatMap(d => Array.from({length: d === idag ? nuTime + 1 : 24}, (_, t) => ({
-      ...timeTidRaekke(d, t), tip: kortDato(d) + " kl. " + toCifre(t), etiket: t ? "" : kortDato(d)})));
-    const timeTabel = (kol, noegler) => visTal(["Tidspunkt", ...kol], timeListe.filter(r => noegler.some(k => r[k])).reverse().map(r => [r.tip, ...noegler.map(k => tal(r[k]))]));
+      ...timeTidRaekke(d, t), d, t, tip: kortDato(d) + " kl. " + toCifre(t)})));
+    const timeTabel = (tl, kol, noegler) => visTal(["Tidspunkt", ...kol], tl.filter(r => noegler.some(k => r[k])).reverse().map(r => [r.tip, ...noegler.map(k => tal(r[k] || 0))]));
     const spilLinjer = [{navn: "Startede spil", noegle: "startet", farve: GROEN}, {navn: "Gennemført", noegle: "slut", farve: ORANGE}];
 
-    // Over tid
+    // Spil over tid: "Vælg linjer" slår startede, gennemførte og hver spiltype til og fra (kun CSS, ingen genindlæsning).
+    // Spiltyperne er stiplede, så de ikke forveksles med de to samlede linjer.
+    const spilTyper = Object.entries(TILSTANDE).map(([noegle, navn]) => ({navn, noegle, farve: SPILTYPE_FARVER[noegle], stiplet: true}));
+    const alleSpilLinjer = [...spilLinjer, ...spilTyper];
+    const afkryds = s => '<label><input type="checkbox" id="overtid-serie-' + s.noegle + '"' + (spilLinjer.includes(s) ? " checked" : "") + ">" + streg(s) + s.navn + "</label>";
+    const linjeValg = '<details class="linjevalg"><summary>Vælg linjer</summary><div class="menu" role="group" aria-label="Linjer i grafen">' +
+      "<b>Alle spil</b>" + spilLinjer.map(afkryds).join("") + "<b>Spiltyper</b>" + spilTyper.map(afkryds).join("") + "</div></details>";
+    for (const s of alleSpilLinjer) valgRegler.push("#overtid:not(:has(#overtid-serie-" + s.noegle + ":checked)) .s-" + s.noegle + "{display:none}");
+    const spilKol = [{navn: "Startede spil", noegle: "startet"}, {navn: "Gennemført", noegle: "slut"}, {navn: "Opgivet", noegle: "opgivet"}, ...spilTyper];
+
+    // Over tid: ét panel pr. kombination af Vis, Fordelt på og Tidsrum.
     const besoegLinjer = [{navn: "Besøg", noegle: "besoeg", farve: GROEN}, {navn: "Unikke besøgende", noegle: "unikke", farve: ORANGE}];
-    const overTid = kortMedValg("overtid", "Over tid", [["hvad", "Vis", [["besoeg", "Besøg"], ["spil", "Spil"]]], ["dim", "Fordelt på", [["dag", "Pr. dag"], ["time", "Pr. time"]]]], {
-      "besoeg-time": forklaring(besoegLinjer, true) + linjer(timeListe, besoegLinjer, kortDato) + timeNote +
-        timeTabel(["Besøg", "Unikke besøgende"], ["besoeg", "unikke"]),
-      "spil-time": forklaring(spilLinjer, true) + linjer(timeListe, spilLinjer, kortDato) + timeNote +
-        timeTabel(["Startede spil", "Gennemført"], ["startet", "slut"]),
-      "besoeg-dag": forklaring(besoegLinjer, true) +
-        linjer(alleDage, besoegLinjer, kortDato) + grafNote +
-        visTal(["Dato", "Besøg", "Unikke besøgende", "Nye spillere"], dagListe.filter(r => r.besoeg || r.unikke || r.spillere).map(r => [r.dag, tal(r.besoeg), tal(r.unikke), tal(r.spillere)])),
-      "spil-dag": forklaring(spilSerier) +
-        soejler(alleDage.map(r => ({...medOpgivet(r), etiket: kortDato(r.dag), tip: r.dag})), spilSerier, "spil") + grafNote +
-        visTal(["Dato", "Startede spil", "Gennemført", "Opgivet"], dagListe.filter(r => r.startet).map(r => [r.dag, tal(r.startet), tal(r.slut), tal(opgivet(r))])),
-    });
+    const overTidPaneler = {};
+    for (const n of Object.keys(TIDSRUM)) {
+      const dageI = dageFra(dagFra(Number(n))).map(d => dage[d] || tomDag(d));
+      const nyesteFoerst = [...dageI].reverse();
+      // Pr. time: de seneste n døgn (højst MAKS_TIMEDAGE). Ved 1 og 3 dage står der også klokkeslæt under aksen.
+      const trin = {1: 3, 3: 6}[n] || 24;
+      const tl = timeListe.slice(-24 * Math.min(n, MAKS_TIMEDAGE)).map(r => ({...r, etiket: r.t % trin ? "" : r.t ? toCifre(r.t) : kortDato(r.d)}));
+      const timeNote = n > MAKS_TIMEDAGE ? '<p class="note">Pr. time viser højst de seneste ' + MAKS_TIMEDAGE + " dage.</p>" : "";
+      overTidPaneler["besoeg-time-" + n] = forklaring(besoegLinjer, true) + linjer(tl, besoegLinjer, kortDato) + timeNote +
+        timeTabel(tl, ["Besøg", "Unikke besøgende"], ["besoeg", "unikke"]);
+      overTidPaneler["spil-time-" + n] = forklaring(alleSpilLinjer, true) + linjer(tl, alleSpilLinjer, kortDato, {id: "overtid", panel: "spil-time-" + n, regler: valgRegler}) + timeNote +
+        timeTabel(tl.map(medOpgivet), spilKol.map(k => k.navn), spilKol.map(k => k.noegle));
+      overTidPaneler["besoeg-dag-" + n] = forklaring(besoegLinjer, true) + linjer(dageI, besoegLinjer, kortDato) +
+        visTal(["Dato", "Besøg", "Unikke besøgende", "Nye spillere"], nyesteFoerst.filter(r => r.besoeg || r.unikke || r.spillere).map(r => [r.dag, tal(r.besoeg), tal(r.unikke), tal(r.spillere)]));
+      overTidPaneler["spil-dag-" + n] = forklaring(alleSpilLinjer, true) + linjer(dageI, alleSpilLinjer, kortDato, {id: "overtid", panel: "spil-dag-" + n, regler: valgRegler}) +
+        visTal(["Dato", ...spilKol.map(k => k.navn)], nyesteFoerst.filter(r => r.startet).map(medOpgivet).map(r => [r.dag, ...spilKol.map(k => tal(r[k.noegle] || 0))]));
+    }
+    const overTid = kortMedValg("overtid", "Over tid", [["hvad", "Vis", [["besoeg", "Besøg"], ["spil", "Spil"]]], linjeValg, ["dim", "Fordelt på", [["dag", "Pr. dag"], ["time", "Pr. time"]]],
+      ["tid", "Tidsrum", Object.entries(TIDSRUM), "30"]], overTidPaneler);
 
     // Hvornår: pr. time eller pr. ugedag, for besøg, spillere eller spil, i alt eller i gennemsnit pr. dag.
     const snit = (n, dage) => dage ? Math.round(n / dage * 10) / 10 : 0;
@@ -510,6 +535,8 @@ export class Statistik extends DurableObject {
       [total.startet ? Math.round(100 * total.slut / total.startet) + " %" : "–", "Gennemført", tal(total.slut) + " af " + tal(total.startet) + " spil"],
     ].map(([v, t, u]) => "<div><strong>" + v + "</strong>" + t + "<small>" + u + "</small></div>").join("");
 
+    // Engangskode, så kun sidens eget lille script må køre (Content-Security-Policy nedenfor).
+    const nonce = crypto.randomUUID();
     const side = `<!doctype html><html lang="da"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Spilstatistik · Epoke</title>
 <style>
 *{box-sizing:border-box}
@@ -545,6 +572,23 @@ h2{font:bold 1.1rem Georgia;margin:0 auto 0 0}
 .valg input:focus-visible+label{outline:2px solid #f2a65a;outline-offset:1px}
 .panel{display:none;flex-direction:column;flex:1;min-height:0}
 ${regler.join(",\n")}{display:flex}
+${valgRegler.join("\n")}
+.linjevalg{position:relative}
+#overtid:has(#overtid-hvad-besoeg:checked) .linjevalg{display:none}
+.linjevalg summary{list-style:none;cursor:pointer;background:#121815;border-radius:6px;padding:3px 10px;font-size:.82rem;color:#e4ece7;white-space:nowrap}
+.linjevalg summary::-webkit-details-marker{display:none}
+.linjevalg summary::after{content:" ▾";color:#8fd1b0}
+.linjevalg[open] summary{background:#2f7a57;color:#fff}.linjevalg[open] summary::after{content:" ▴";color:#fff}
+.linjevalg summary:focus-visible{outline:2px solid #f2a65a;outline-offset:1px}
+.linjevalg .menu{position:absolute;left:0;top:calc(100% + 4px);z-index:6;display:grid;gap:1px;padding:6px 8px 8px;background:#1f2925;border:1px solid #34413b;border-radius:8px;box-shadow:0 8px 24px #0008;white-space:nowrap;font-size:.85rem}
+.linjevalg .menu b{font-size:.72rem;font-weight:600;text-transform:uppercase;letter-spacing:.04em;color:#859890;margin:6px 4px 2px}
+.linjevalg .menu b:first-child{margin-top:0}
+.linjevalg label{display:flex;align-items:center;gap:8px;padding:3px 6px;border-radius:4px;cursor:pointer}
+.linjevalg label:hover{background:#2a3530}
+.linjevalg input{accent-color:#2f7a57;margin:0}
+.linjevalg i.linje{display:inline-block;height:3px;width:1.1rem;flex:none}
+svg .niv{display:none}
+svg .linjer{transition:transform .3s}
 .panel>svg{flex:1;min-height:0;width:100%}
 svg{display:block;overflow:visible}
 svg text{font:12px system-ui;fill:#93a69b}svg .vaerdi{fill:#e4ece7}
@@ -585,18 +629,27 @@ ${robot ? '<span class="robot">' + tal(robot) + " besøg fra robotter er sortere
 <p>Snit pr. dag: tallene deles med antal dage (eller antal af den ugedag) siden første registrering i perioden. Besøg pr. time og spillere tælles fra december 2026; land, region og henvisning også.</p>
 <p>Besøg fra robotter (søgemaskiner, forhåndsvisninger og servere i datacentre) tælles ikke med, kun som antallet øverst. Det gælder fra december 2026.</p>
 <p>Land og region slås op ud fra netadressen; skolers net kan gå gennem en udbyder i en anden region. Henvisning er den side, man klikkede sig ind fra (mange sider, fx Aula, skjuler den). Klokkeslæt er dansk tid. Hold musen over graferne for at se tallene.</p>
+<p>Over tid har sit eget tidsrum (talt tilbage fra i dag) og følger ikke perioden øverst. Pr. time viser højst de seneste ${MAKS_TIMEDAGE} dage. Under Spil kan "Vælg linjer" også vise hver spiltype (stiplet); aksen følger den største valgte linje.</p>
 </div></details></header>
 <div class="noegletal">${noegletal}</div>
-<main class="gitter">${overTid}${hvad}${hvornaar}${hvorfra}</main></div></html>`;
+<main class="gitter">${overTid}${hvad}${hvornaar}${hvorfra}</main></div>
+<script nonce="${nonce}">
+// Lukker "Vælg linjer" ved klik uden for menuen eller med Esc. Resten af siden virker uden JavaScript.
+const luk = e => { for (const d of document.querySelectorAll(".linjevalg[open]")) if (e.key === "Escape" || !d.contains(e.target)) d.open = false; };
+addEventListener("click", luk);
+addEventListener("keydown", luk);
+</script></html>`;
     return new Response(side, {headers: {...ingenCache, "Content-Type": "text/html; charset=utf-8",
-      "Content-Security-Policy": `default-src 'none'; style-src 'unsafe-inline'; img-src ${STATISTIK_BAGGRUND}; frame-ancestors 'none'`}});
+      "Content-Security-Policy": `default-src 'none'; script-src 'nonce-${nonce}'; style-src 'unsafe-inline'; img-src ${STATISTIK_BAGGRUND}; frame-ancestors 'none'`}});
   }
 }
 
-/* ---------- Grafer (SVG, tegnet på serveren; ingen JavaScript i browseren) ----------
+/* ---------- Grafer (SVG, tegnet på serveren; valg og skift klares med CSS) ----------
    Mørkt tema: grøn og orange har forskellig lysstyrke, så de også kan skelnes af farveblinde.
    Hold musen over en søjle eller en dag for at se tallene (SVG <title>). */
 const GROEN = "#36b38a", ORANGE = "#f2a65a", GITTER = "#2c3833";
+// Spiltyperne i "Over tid", i samme rækkefølge som TILSTANDE. Tjekket for farveblindhed og kontrast mod kortets mørke baggrund.
+const SPILTYPE_FARVER = {online: "#338ced", lokal: "#e24d8b", mestring: "#d28e05", overlevelse: "#9887ef", oev: "#eb6263"};
 const tal = n => Number(n).toLocaleString("da-DK");
 
 // Pæn øverste værdi for en akse: 1, 2, 5, 10, 20, 50 ...
@@ -604,10 +657,13 @@ function paenTop(maks) {
   for (let m = 1; ; m *= 10) for (const b of [1, 2, 5]) if (b * m >= maks) return b * m;
 }
 
-// Farveforklaring over en graf.
+// Lille streg i linjens farve (stiplet for spiltyperne), til forklaringer og "Vælg linjer".
+const streg = s => '<i class="linje" style="background:' + (s.stiplet ? "repeating-linear-gradient(90deg," + s.farve + " 0 5px,transparent 5px 8px)" : s.farve) + '"></i>';
+
+// Farveforklaring over en graf. Hver del har klassen s-<noegle>, så en fravalgt linje også forsvinder herfra.
 function forklaring(serier, somLinjer = false) {
-  return '<div class="forklaring">' + serier.map(s => '<span><i' + (somLinjer ? ' class="linje"' : "") +
-    ' style="background:' + s.farve + '"></i><b style="color:' + s.farve + '">' + s.navn + "</b></span>").join("") + "</div>";
+  return '<div class="forklaring">' + serier.map(s => '<span class="s-' + s.noegle + '">' + (somLinjer ? streg(s) : '<i style="background:' + s.farve + '"></i>') +
+    '<b style="color:' + s.farve + '">' + s.navn + "</b></span>").join("") + "</div>";
 }
 
 // Søjle med afrundet ende (4 px) væk fra aksen. retning: "op" eller "hoejre".
@@ -687,27 +743,50 @@ function vandret(raekker, serier, V = 210, B = 760) {
 
 // Linjediagram over tid. raekker: [{dag, <noegle>: tal}], ældste først. Har rækkerne tip og etiket
 // (pr. time), bruges de som tooltip og som tekst under aksen (tom etiket = ingen tekst).
-function linjer(raekker, serier, kortDato) {
-  const B = 760, H = 230, V = 40, top0 = 10, bund = 26, hoejreLuft = 130, plotB = B - V - hoejreLuft, plotH = H - top0 - bund;
-  const top = paenTop(Math.max(1, ...raekker.flatMap(r => serier.map(s => r[s.noegle] || 0))));
+// valg = {id, panel, regler}: linjerne kan slås til og fra med afkrydsningsfelterne #<id>-serie-<noegle>.
+// Aksen følger da den største valgte linje: linjerne tegnes efter den største af dem alle og strækkes op
+// med CSS (scaleY), og tallene på aksen findes i én udgave pr. mulig top. CSS-reglerne lægges i valg.regler.
+function linjer(raekker, serier, kortDato, valg) {
+  const B = 760, H = 230, V = 40, top0 = 10, bund = 26, hoejreLuft = valg ? 12 : 130, plotB = B - V - hoejreLuft, plotH = H - top0 - bund;
+  // Hver linjes egen top på aksen; den største gælder, når alle linjer vises.
+  const toppe = serier.map(s => paenTop(Math.max(1, ...raekker.map(r => r[s.noegle] || 0))));
+  const top = Math.max(...toppe);
   const n = raekker.length;
   const x = i => V + (n > 1 ? i / (n - 1) * plotB : plotB / 2);
   const y = v => top0 + plotH - v / top * plotH;
   let svg = `<svg viewBox="0 0 ${B} ${H}" role="img" aria-label="Linjediagram. Tallene kan ses under Vis tal.">`;
-  for (const v of [0, top / 2, top]) svg += `<line x1="${V}" x2="${V + plotB}" y1="${y(v)}" y2="${y(v)}" stroke="${GITTER}"/><text x="${V - 6}" y="${y(v) + 4}" text-anchor="end">${tal(v)}</text>`;
-  // Et usynligt felt pr. dag giver en tooltip med begge tal.
+  for (const v of [0, top / 2, top]) svg += `<line x1="${V}" x2="${V + plotB}" y1="${y(v)}" y2="${y(v)}" stroke="${GITTER}"/>` +
+    (valg && v ? "" : `<text x="${V - 6}" y="${y(v) + 4}" text-anchor="end">${tal(v)}</text>`);
+  if (valg) {
+    // Én udgave af aksens tal pr. top. Den vises, når en linje med netop den top er valgt, og ingen med en større top er.
+    const felter = noegler => noegler.map(k => "#" + valg.id + "-serie-" + k + ":checked").join(",");
+    [...new Set(toppe)].sort((a, b) => b - a).forEach((t, j) => {
+      svg += `<g class="niv n${j}">` + [1, 2].map(del => `<text x="${V - 6}" y="${y(top / 2 * del) + 4}" text-anchor="end">${tal(t / 2 * del)}</text>`).join("") + "</g>";
+      const stoerre = serier.filter((s, i) => toppe[i] > t).map(s => s.noegle);
+      const vaelg = "#" + valg.id + (stoerre.length ? ":not(:has(" + felter(stoerre) + "))" : "") +
+        ":has(" + felter(serier.filter((s, i) => toppe[i] === t).map(s => s.noegle)) + ") .p-" + valg.panel;
+      valg.regler.push(vaelg + " .n" + j + "{display:inline}" + (t < top ? vaelg + " .linjer{transform:scaleY(" + top / t + ")}" : ""));
+    });
+  }
+  // Et usynligt felt pr. dag giver en tooltip med tallene (med valg kun dem, der ikke er 0).
   const felt = n > 1 ? plotB / (n - 1) : plotB;
   raekker.forEach((r, i) => {
-    const tekst = (r.tip ?? r.dag) + ": " + serier.map(s => tal(r[s.noegle] || 0) + " " + s.navn.toLowerCase()).join(", ");
+    const vis = valg ? serier.filter(s => r[s.noegle]) : serier;
+    const tekst = (r.tip ?? r.dag) + ": " + (vis.length ? vis.map(s => tal(r[s.noegle] || 0) + " " + s.navn.toLowerCase()).join(", ") : "ingen");
     svg += `<rect class="hover" x="${x(i) - felt / 2}" y="${top0}" width="${felt}" height="${plotH}" fill="transparent"><title>${tekst}</title></rect>`;
   });
+  // Med valg ligger linjerne i en gruppe, der strækkes fra 0-linjen. Stregen holder sin tykkelse (non-scaling-stroke).
+  if (valg) svg += `<g class="linjer" style="transform-origin:0 ${y(0)}px">`;
   for (const s of serier) {
-    const punkter = raekker.map((r, i) => x(i).toFixed(1) + "," + y(r[s.noegle] || 0).toFixed(1)).join(" ");
-    svg += `<polyline points="${punkter}" fill="none" stroke="${s.farve}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" pointer-events="none"/>`;
-    if (n) svg += `<circle cx="${x(n - 1)}" cy="${y(raekker.at(-1)[s.noegle] || 0)}" r="4" fill="${s.farve}" stroke="#1b2420" stroke-width="2" pointer-events="none"/>`;
+    const punkter = raekker.map((r, i) => x(i).toFixed(1) + "," + y(r[s.noegle] || 0).toFixed(1));
+    if (n === 1) punkter.push(punkter[0]); // ét punkt tegnes som en prik
+    svg += `<polyline class="s-${s.noegle}" points="${punkter.join(" ")}" fill="none" stroke="${s.farve}" stroke-width="${n === 1 ? 8 : valg ? 2.5 : 2}"` +
+      (s.stiplet ? ' stroke-dasharray="6 4"' : "") + (valg ? ' vector-effect="non-scaling-stroke"' : "") + ` stroke-linejoin="round" stroke-linecap="round" pointer-events="none"/>`;
+    if (n && !valg) svg += `<circle cx="${x(n - 1)}" cy="${y(raekker.at(-1)[s.noegle] || 0)}" r="4" fill="${s.farve}" stroke="#1b2420" stroke-width="2" pointer-events="none"/>`;
   }
-  // Navne for enden af linjerne; skubbes fra hinanden, hvis de ligger for tæt.
-  const ender = serier.map(s => ({s, y: y(raekker.at(-1)?.[s.noegle] || 0)})).sort((a, b) => a.y - b.y);
+  if (valg) svg += "</g>";
+  // Navne for enden af linjerne; skubbes fra hinanden, hvis de ligger for tæt. Med valg står navnene i forklaringen.
+  const ender = valg ? [] : serier.map(s => ({s, y: y(raekker.at(-1)?.[s.noegle] || 0)})).sort((a, b) => a.y - b.y);
   for (let i = 1; i < ender.length; i++) if (ender[i].y - ender[i - 1].y < 14) ender[i].y = ender[i - 1].y + 14;
   for (const e of ender) svg += `<text class="vaerdi" x="${x(n - 1) + 10}" y="${e.y + 4}">${e.s.navn}</text>`;
   const hver = Math.max(1, Math.ceil(n / 8));
