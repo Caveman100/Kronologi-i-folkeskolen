@@ -60,7 +60,32 @@ const billeder = [
     fil: "Cole_Thomas_The_Course_of_Empire_Desolation_1836.jpg",
     forside: ["50% 46%", "38% 13%", [.77, .13, .91], "#6f4a2217"],
     spil: ["50% 46%", [.65, .18, .85], .86]
-  }
+  },
+  // Vejle-udgaven (forslag til Vejle Stadsarkiv). Uden forside/spil bruges standardværdierne.
+  { id: "vejle-boesen", gruppe: "Vejle", kortTitel: "Udsigt til Vejle og fjorden (ca. 1850)", titel: "Udsigt til Vejle og Vejle Fjord", kunstner: "August Wilhelm Boesen",
+    fil: "August_Wilhelm_Boesen_-_Udsigt_til_Vejle_og_Vejle_Fjord.png" },
+  { id: "vejle-skovgaard", gruppe: "Vejle", kortTitel: "Udsigt over Vejle (1852)", titel: "Udsigt over Vejle", kunstner: "P. C. Skovgaard",
+    fil: "Udsigt_over_Vejle_(1852).jpg" },
+  { id: "vejle-norr", gruppe: "Vejle", kortTitel: "Vejle set fra nord, træsnit (1875)", titel: "Utsigt af staden Veile, från norr", kunstner: "Ukendt kunstner",
+    fil: "Utsigt_af_staden_Veile,_från_norr_-_Nordiska_taflor_-_no-nb_digibok_2014031428011-194.jpg" },
+  { id: "vejle-soya", gruppe: "Vejle", kortTitel: "Sommermorgen ved Vejle Fjord (1887)", titel: "Sommermorgen ved Vejle Fjord", kunstner: "C. M. Soya-Jensen",
+    fil: "C.M._Soya-Jensen_-_Sommermorgen_ved_Vejle_Fjord_-_1887.png" },
+  { id: "vejle-torvegade", gruppe: "Vejle", kortTitel: "Torvegade, foto (1888)", titel: "Torvegade, Vejle", kunstner: "Peter Lorents Fangel",
+    fil: "Torvegade,_Vejle,_1888.jpg" },
+  { id: "vejle-slottmoller", gruppe: "Vejle", kortTitel: "Sankt Hans aften ved Vejle Fjord (1904)", titel: "Sankt Hans aften ved Vejle Fjord", kunstner: "Harald Slott-Møller",
+    fil: "Harald_Slott-Moller_Sankt_Hans_aften_ved_Vejle_Fjord_1904.jpg", licens: "CC0" },
+  { id: "vejle-1909", gruppe: "Vejle", kortTitel: "Vejle, foto (1909)", titel: "Vejle, 1909", kunstner: "Peter Elfert",
+    fil: "Vejle,_1909.jpg", licens: "CC BY-SA 4.0" },
+  { id: "vejle-elbe", gruppe: "Vejle", kortTitel: "Byparti fra Gl. Havn (1912)", titel: "Byparti fra Gl. Havn i Vejle", kunstner: "Lili Elbe",
+    fil: "Lili_Elbe_-_Byparti_fra_Gl._Havn_i_Vejle_-_1912.png" },
+  { id: "vejle-langer", gruppe: "Vejle", kortTitel: "Gademotiv, Blegbanken (1912)", titel: "Gademotiv fra Vejle, Blegbanken", kunstner: "Viggo Langer",
+    fil: "Viggo_Langer_-_Gademotiv_fra_Vejle,_Blegbanken_-_1912.png" },
+  { id: "vejle-fjordbro", gruppe: "Vejle", kortTitel: "Vejlefjordbroen, foto (2006)", titel: "Vejle Fjord Bridge", kunstner: "Elgaard",
+    fil: "VejleFjordBridge.jpg", licens: "CC BY-SA 3.0" },
+  { id: "vejle-skyline", gruppe: "Vejle", kortTitel: "Vejle i dag, foto", titel: "Vejle Skyline 01", kunstner: "Hjart",
+    fil: "Vejle_Skyline_01.jpg", licens: "CC BY-SA 4.0" },
+  { id: "vejle-brejning", gruppe: "Vejle", kortTitel: "Vejle Fjord fra Brejning, foto (2024)", titel: "Vejle fjord set fra Brejning", kunstner: "Laura122131",
+    fil: "Vejle_fjord_set_fra_Brejning_(cropped).jpg", licens: "CC BY-SA 4.0" }
 ];
 
 const visning = document.querySelector("#visning");
@@ -242,7 +267,15 @@ function klargørSkærm(skærm) {
 for (const [skærm, { ramme, vælger, startmotiv, filterstyrke, lysstyrke }] of Object.entries(skærme)) {
   if (vælger) {
     vælger.add(new Option("Spillets baggrundsbillede", ""));
-    for (const { id, titel, kortTitel } of billeder) vælger.add(new Option(kortTitel || titel, id));
+    for (const { id, titel, kortTitel, gruppe } of billeder) {
+      // Billeder med "gruppe" samles under en overskrift i listen (fx Vejle).
+      let mål = vælger;
+      if (gruppe) {
+        mål = [...vælger.querySelectorAll("optgroup")].find(g => g.label === gruppe);
+        if (!mål) mål = vælger.appendChild(Object.assign(document.createElement("optgroup"), { label: gruppe }));
+      }
+      mål.append(new Option(kortTitel || titel, id));
+    }
     vælger.value = startmotiv;
     vælger.addEventListener("change", () => visSkærm(skærm));
     filterstyrke.addEventListener("input", () => {
