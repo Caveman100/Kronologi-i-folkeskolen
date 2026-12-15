@@ -6,8 +6,8 @@
   <title>Motiver og farver · Epoke</title>
   <link rel="icon" href="../../images/epoke-ikon-32.png">
   <link rel="stylesheet" href="../../css/skrifttyper.css">
-  <link rel="stylesheet" href="mockup.css?v=visningsbredde">
-  <script src="mockup.js?v=vejle" defer></script>
+  <link rel="stylesheet" href="mockup.css?v=tekstredigering">
+  <script src="mockup.js?v=tekstredigering" defer></script>
 </head>
 <body>
   <header class="vaerktoej">
@@ -34,6 +34,10 @@
         <span class="daempning-etiket">Kun lysstyrke <span aria-hidden="true">0 %</span></span>
         <input id="forsidelysstyrke" type="range" min="-100" max="100" value="0" aria-valuetext="Oprindelig lysstyrke">
       </label>
+      <details class="tekstvalg">
+        <summary>Redigér tekst</summary>
+        <div class="billedvalg" id="tekst-forside"></div>
+      </details>
     </div>
     <div class="billedvalg" id="valg-spil">
       <label class="daempning">
@@ -75,6 +79,10 @@
         <input id="billeddaempning" type="range" min="0" max="100" step="5" value="0" aria-valuetext="0 procent">
       </label>
       <p class="farveforklaring" id="toning-forklaring" role="status"></p>
+      <details class="tekstvalg">
+        <summary>Redigér tekst</summary>
+        <div class="billedvalg" id="tekst-spil"></div>
+      </details>
     </div>
     <div class="billedvalg" id="valg-menu" hidden>
       <label>Menupapir<select id="menupapir">

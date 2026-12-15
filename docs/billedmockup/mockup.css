@@ -31,7 +31,7 @@ label { display: grid; flex: 0 1 16rem; gap: .12rem; font-size: .9rem; min-width
 .daempning-etiket { display: flex; justify-content: space-between; gap: .5rem; }
 .daempning input { width: 100%; min-width: 0; height: 2rem; margin: 0; accent-color: #dec28b; cursor: pointer; }
 
-select, button {
+select, button, .tekstvalg input {
   min-width: 0;
   min-height: 2rem;
   border: 1px solid #846a4c;
@@ -43,8 +43,11 @@ select, button {
 }
 
 select, button { cursor: pointer; }
+.tekstvalg { flex: 1 1 100%; }
+.tekstvalg summary { cursor: pointer; width: fit-content; }
+.tekstvalg .billedvalg { margin-top: .5rem; }
 button[aria-pressed="true"] { color: #27190e; background: #dec28b; border-color: #dec28b; }
-:is(button, select, input, a):focus-visible { outline: 2px solid #f3cb7e; outline-offset: 3px; }
+:is(button, select, input, a, summary):focus-visible { outline: 2px solid #f3cb7e; outline-offset: 3px; }
 
 .visning {
   width: min(var(--visningsbredde, 100%), 100%);

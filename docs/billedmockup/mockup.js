@@ -264,6 +264,58 @@ function klargørSkærm(skærm) {
   else spil.screen("home");
 }
 
+const tekster = {
+  forside: [
+    ["overskrift", "Overskrift", ".logo-title span"],
+    ["start", "Startknap", '[data-screen="quiz"]', true],
+    ["start-undertitel", "Under startknappen", '[data-screen="quiz"] small'],
+    ["indstillinger", "Indstillinger", '[data-screen="settings"]'],
+    ["duel", "Duelknap", "#home-play", true],
+    ["opret", "Opret spil", '[data-go="host"]', true],
+    ["opret-undertitel", "Under Opret spil", '[data-go="host"] small'],
+    ["deltag", "Deltag med kode", '[data-go="join"]', true],
+    ["deltag-undertitel", "Under Deltag med kode", '[data-go="join"] small'],
+  ],
+  spil: [
+    ["overskrift", "Overskrift i rammen", ".tl-title"],
+  ],
+};
+
+function klargørTekstfelter(skærm, dokument) {
+  const feltgruppe = document.getElementById("tekst-" + skærm);
+  if (!feltgruppe) return;
+  const skærmelement = dokument.querySelector(skærm === "forside" ? "#scr-home" : "#scr-game");
+  if (!skærmelement) return;
+  feltgruppe.replaceChildren();
+
+  for (const [id, navn, selektor, direkteTekst] of tekster[skærm]) {
+    const element = skærmelement.querySelector(selektor);
+    const mål = direkteTekst
+      ? [...(element?.childNodes ?? [])].find(node => node.nodeType === Node.TEXT_NODE && node.textContent.trim())
+      : element;
+    if (!mål) continue;
+
+    const nøgle = `mockup-tekst-${skærm}-${id}`;
+    const input = document.createElement("input");
+    input.type = "text";
+    input.defaultValue = mål.textContent.trim();
+    try { input.value = localStorage.getItem(nøgle) ?? input.defaultValue; } catch {}
+
+    function visTekst() {
+      mål.textContent = direkteTekst ? " " + input.value : input.value;
+    }
+    visTekst();
+    input.addEventListener("input", () => {
+      visTekst();
+      try { localStorage.setItem(nøgle, input.value); } catch {}
+    });
+
+    const label = document.createElement("label");
+    label.append(navn, input);
+    feltgruppe.append(label);
+  }
+}
+
 for (const [skærm, { ramme, vælger, startmotiv, filterstyrke, lysstyrke }] of Object.entries(skærme)) {
   if (vælger) {
     vælger.add(new Option("Spillets baggrundsbillede", ""));
@@ -304,6 +356,7 @@ for (const [skærm, { ramme, vælger, startmotiv, filterstyrke, lysstyrke }] of 
     }
     anvendValg(skærm);
     klargørSkærm(skærm);
+    klargørTekstfelter(skærm, ramme.contentDocument);
   });
 }
 
