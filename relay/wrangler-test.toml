@@ -1,0 +1,34 @@
+# Test-relayen: samme kode som epoke-relay, men til testudgaven af spillet (grenen "test"),
+# så online-spil, statistik og feedback fra test aldrig blandes med lærernes.
+# Udgiv fra relay/ med:  npx wrangler deploy --config wrangler-test.toml
+# Der skal stå "Deployed epoke-relay-test" til sidst.
+name = "epoke-relay-test"
+main = "src/index.js"
+compatibility_date = "2025-09-01"
+
+[vars]
+ALLOWED_ORIGINS = "https://test-kronologi.hebsgaard-per.workers.dev,null"
+STATISTIK_ORIGIN = "https://test-kronologi.hebsgaard-per.workers.dev"
+STATISTIK_KILDER = "nyhedsbrev,facebook,linkedin,instagram,emu,aula,mail,qr,foredrag"
+
+# namespace_id skal være unikt i kontoen (den offentlige relay bruger 1001).
+[[ratelimits]]
+name = "ROOM_LIMIT"
+namespace_id = "1002"
+simple = { limit = 300, period = 60 }
+
+[[durable_objects.bindings]]
+name = "ROOMS"
+class_name = "Room"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Room"]
+
+[[durable_objects.bindings]]
+name = "STATS"
+class_name = "Statistik"
+
+[[migrations]]
+tag = "v2"
+new_sqlite_classes = ["Statistik"]

@@ -202,6 +202,15 @@ Spillet ligger to steder, og begge opdateres af sig selv, når du pusher til Git
 
 Efter et push kan der gå et par minutter, før ændringen ses. Tryk **Ctrl+F5**, hvis browseren viser den gamle udgave.
 
+### Testudgaven (grenen `test`)
+
+Du arbejder til daglig på grenen `test`. Den udgives af sig selv på **https://test-kronologi.hebsgaard-per.workers.dev**, når den pushes, og linket kan sendes til testspillere. Grenen `main` er den udgave, lærerne bruger.
+
+- **Udgiv til lærerne:** flet `test` ind i `main` og push `main`.
+- **Nødrettelse:** ret direkte på `main`, push, og flet derefter `main` ind i `test`.
+- På testadressen bruger spillet sin egen relay, `epoke-relay-test` (`testAdresse` og `testRelay` i `indstillinger.js`). Online-spil og statistik fra test blandes derfor ikke med lærernes. Test-relayen udgives fra mappen `relay` med `npx.cmd wrangler deploy --config wrangler-test.toml`, og dens statistik ligger på https://epoke-relay-test.hebsgaard-per.workers.dev/statistik.
+- GitHub Pages viser kun `main`.
+
 Kommer der en ny adresse til (fx et eget domæne), skal den skrives tre steder, og relayen skal udgives igen (`npx.cmd wrangler deploy --config wrangler.toml` i mappen `relay`):
 - `statistikKunFra` i `indstillinger.js`
 - `ALLOWED_ORIGINS` og `STATISTIK_ORIGIN` i `relay/wrangler.toml`

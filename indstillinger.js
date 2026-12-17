@@ -216,8 +216,24 @@ window.EPOKE_INDSTILLINGER = {
   statistikKunFra: [
     "https://kronologi.hebsgaard-per.workers.dev",  // Cloudflare (linket, der deles)
     "https://caveman100.github.io",                // GitHub Pages
+    "https://test-kronologi.hebsgaard-per.workers.dev",  // testudgaven (tæller kun i test-relayen)
   ],
+
+  /* ----- Testudgaven ----- */
+
+  // Grenen "test" udgives automatisk på testAdresse. Dér bruger spillet test-relayen
+  // (relay/wrangler-test.toml), så online-spil og statistik fra test holdes adskilt.
+  testAdresse: "test-kronologi.hebsgaard-per.workers.dev",
+  testRelay: "epoke-relay-test.hebsgaard-per.workers.dev",
 };
+
+/* Åbnet fra testadressen: brug test-relayen til online-spil og statistik. */
+(function () {
+  var I = window.EPOKE_INDSTILLINGER;
+  if (location.hostname !== I.testAdresse) return;
+  I.relayAdresse = "wss://" + I.testRelay + "/room";
+  I.statistikAdresse = "https://" + I.testRelay + "/haendelse";
+})();
 
 
 /* Online-forbindelsen kan skiftes via adressen, når spillet åbnes på localhost:
