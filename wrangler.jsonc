@@ -9,5 +9,8 @@
   "compatibility_date": "2025-09-01",
   "assets": {
     "directory": "."
-  }
+  },
+  // Testudgaven: andre grene end main (fx "test") udgives som en Preview på
+  // https://<gren>-kronologi.hebsgaard-per.workers.dev. Tom blok = samme opsætning som ovenfor.
+  "previews": {}
 }
