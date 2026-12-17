@@ -63,6 +63,16 @@ Udgiv relayen **før** de ændrede spilfiler pushes til GitHub Pages.
 
 Åbn `https://<din-relay>.workers.dev/statistik` (samme adresse som `relayAdresse` i `indstillinger.js`, men med `https://` og `/statistik`) i et privat browservindue. Skriv `admin` som brugernavn og koden fra trin 1 som adgangskode. Datoer følger dansk tid.
 
+### Læsekode til Claude (valgfri)
+
+Så Claude kan læse statistikken uden din egen kode:
+
+1. Lav en ny tilfældig kode i din adgangskodeadministrator (fx **Epoke statistik – Claude**).
+2. I Cloudflare (**epoke-relay → Settings → Variables and Secrets → Add → Secret**): navn `STATISTIK_KODE_CLAUDE`, værdi = koden. Klik **Deploy**.
+3. På din PC: søg på "miljøvariabler" i Start → **Rediger miljøvariabler for din konto** → **Ny**: navn `STATISTIK_KODE_CLAUDE`, værdi = samme kode. Brug ikke `setx` i en terminal (koden havner i terminalens historik). Genstart VS Code.
+
+Claude henter så med brugernavnet `claude` og ser kun variablens navn. Adgangen lukkes ved at slette secret'en i Cloudflare; din `admin`-login er uberørt.
+
 ### Hvad tælles, og hvad gemmes?
 
 Spillet sender kun, når det er åbnet fra en af adresserne i `statistikKunFra` i `indstillinger.js` (det udgivne spil; de samme adresser skal stå i `STATISTIK_ORIGIN` i `wrangler.toml`), så test på din egen computer tæller ikke med. Det kan slås fra med `statistik: false`.

@@ -134,7 +134,11 @@ export async function statsRoute(req, env) {
 
   if (url.pathname === "/statistik") {
     if (!env.STATISTIK_KODE) return new Response("Statistik er ikke sat op.", {status: 503, headers: ingenCache});
-    if (!ens(req.headers.get("Authorization") || "", "Basic " + btoa("admin:" + env.STATISTIK_KODE)))
+    // Ekstra læsekode til Claude (STATISTIK_KODE_CLAUDE, bruger "claude"), så den kan lukkes uden at røre admin-koden.
+    const login = req.headers.get("Authorization") || "";
+    const okAdmin = ens(login, "Basic " + btoa("admin:" + env.STATISTIK_KODE));
+    const okClaude = !!env.STATISTIK_KODE_CLAUDE && ens(login, "Basic " + btoa("claude:" + env.STATISTIK_KODE_CLAUDE));
+    if (!okAdmin && !okClaude)
       return new Response("Log ind for at se statistik.", {status: 401, headers: {...ingenCache, "WWW-Authenticate": 'Basic realm="Epoke"'}});
     if (req.method !== "GET") return new Response(null, {status: 405});
     return lager().fetch(req);
@@ -224,7 +228,9 @@ export class Statistik extends DurableObject {
 
   async fetch(req) {
     const idag = dag(Date.now());
-    this.rydOp(idag);
+    // Ryd kun op, når dagens salt mangler (døgnets første kald). Før skete det ved hvert kald,
+    // og oprydningen læser alle gemte spil, så Cloudflares grænse for læste rækker blev næsten nået.
+    if (!this.sql.exec("SELECT 1 FROM salt WHERE dag = ?", idag).toArray().length) this.rydOp(idag);
     if (req.method === "POST") return this.gem(await req.json(), idag);
     return this.dashboard(new URL(req.url).searchParams.get("periode"), idag);
   }

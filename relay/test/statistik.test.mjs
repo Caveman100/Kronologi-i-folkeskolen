@@ -93,6 +93,13 @@ test("Forkerte hændelser, forkert afsender og manglende login afvises", async (
   assert.equal((await statsRoute(new Request("https://test/statistik"), m.env)).status, 401);
   const forkert = await statsRoute(new Request("https://test/statistik", {headers: {Authorization: "Basic " + btoa("admin:forkert")}}), m.env);
   assert.equal(forkert.status, 401);
+  // Claudes læsekode: virker kun, når den er sat, og kun med brugernavnet "claude".
+  const claude = (bruger, kode) => statsRoute(new Request("https://test/statistik", {headers: {Authorization: "Basic " + btoa(bruger + ":" + kode)}}), m.env);
+  assert.equal((await claude("claude", "undefined")).status, 401);
+  m.env.STATISTIK_KODE_CLAUDE = "laes";
+  assert.equal((await claude("claude", "laes")).status, 200);
+  assert.equal((await claude("admin", "laes")).status, 401);
+  assert.equal((await claude("claude", "test")).status, 401);
 });
 
 test("Gårsdagens besøgende lægges sammen, og hashes og salt slettes", async () => {
@@ -182,7 +189,7 @@ test("Slut før start: spillet tæller stadig som gennemført", async () => {
   // Slut-rækker, hvis start aldrig kom, slettes efter to døgn.
   await m.send({type: "slut", runde: runde - 1});
   m.db.exec("UPDATE spil SET dag = '2020-01-02' WHERE tilstand IS NULL");
-  await m.send({type: "besoeg"});
+  await m.stats.alarm(); // oprydningen kører ved døgnskiftet, ikke ved hvert kald
   assert.equal(m.db.prepare("SELECT count(*) AS n FROM spil").get().n, 1);
 });
 
