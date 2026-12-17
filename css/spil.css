@@ -4805,7 +4805,7 @@ body:has(#scr-game.show) .menu-knapper {
 
 /* ==========================================================================
    DEL 38 · FEEDBACK OG KONTAKT
-   Feedbackboksen (rød/gul/grøn + tekstfelt), kontaktboksen og knapperne
+   Feedbackboksen (tekstfelt), kontaktboksen og knapperne
    "Ændringsforslag" i kortets (i)-boks og "Giv feedback" på resultatet.
    js/feedback.js. Samme papir og ramme som de andre dialoger.
    ========================================================================== */
@@ -4843,51 +4843,6 @@ body:has(#scr-game.show) .menu-knapper {
   color: #77362a;
   font-weight: 700;
   overflow-wrap: anywhere;
-}
-
-/* Tre runde farveknapper */
-.feedback-farver {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  border: 0;
-  padding: 0;
-  margin: 4px 0 12px;
-}
-
-.feedback-farver legend {
-  float: left;
-  margin-right: 4px;
-  font: 600 1rem var(--serif);
-}
-
-.feedback-farver label {
-  width: 2.4rem;
-  height: 2.4rem;
-  border-radius: 50%;
-  cursor: pointer;
-  border: 3px solid #fff8;
-  box-shadow: 0 1px 4px #0006;
-}
-
-.feedback-farver input {
-  position: absolute;
-  opacity: 0;
-  pointer-events: none;
-}
-
-.feedback-farver .roed { background: #c9443c; }
-.feedback-farver .gul { background: #e8b923; }
-.feedback-farver .groen { background: #3e9a5c; }
-
-.feedback-farver label:has(input:checked) {
-  border-color: #382719;
-  transform: scale(1.12);
-}
-
-.feedback-farver label:has(input:focus-visible) {
-  outline: 3px solid #774421;
-  outline-offset: 2px;
 }
 
 #feedback-dialog label[for="feedback-tekst"] {

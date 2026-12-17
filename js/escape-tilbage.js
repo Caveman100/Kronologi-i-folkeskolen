@@ -50,12 +50,12 @@
     if (knap && !knap.hidden && !knap.disabled) knap.click();
   });
 
-  /* Klik på det mørke uden for kortets info-boks (i) eller "Kilder"-boksen
+  /* Klik på det mørke uden for kortets info-boks (i), "Kilder", "Feedback" eller "Kontakt"
      lukker boksen, ligesom Esc. Klikket på det mørke rammer selve <dialog>,
      så vi tjekker, at både tryk og slip lå uden for boksens kant.
      Gælder ikke "Vælg kortsæt" og årstalsboksen, hvor et fejlklik ville
      afbryde et valg. */
-  var lukVedKlik = ["info-dialog", "wiki-credits"];
+  var lukVedKlik = ["info-dialog", "wiki-credits", "feedback-dialog", "kontakt-dialog"];
   function udenforBoksen(dialog, x, y) {
     var r = dialog.getBoundingClientRect();
     return x < r.left || x > r.right || y < r.top || y > r.bottom;

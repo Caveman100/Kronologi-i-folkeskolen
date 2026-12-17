@@ -1,5 +1,5 @@
 /* Feedback og kontakt.
-   Feedbackboksen (#feedback-dialog i index.html) har tre farver (rød, gul, grøn) og et tekstfelt.
+   Feedbackboksen (#feedback-dialog i index.html) har et tekstfelt.
    Den åbnes fra tre steder:
      - forsiden: knappen "Feedback"
      - kortets (i)-boks: knappen "Ændringsforslag" under kortet (kortets id og titel sendes med)
@@ -35,10 +35,9 @@
 
   form.addEventListener("submit", function (e) {
     e.preventDefault();
-    var farve = (form.querySelector('input[name="farve"]:checked') || {}).value;
     var besked = tekst.value.trim();
-    if (!farve && !besked) { status.textContent = "Vælg en farve eller skriv et forslag."; return; }
-    var data = {sted: aktuel.sted, farve: farve, tekst: besked};
+    if (!besked) { status.textContent = "Skriv dit forslag først."; return; }
+    var data = {sted: aktuel.sted, tekst: besked};
     if (aktuel.kort) { data.kort = aktuel.kort.id; data.kortTitel = String(aktuel.kort.title || "").replace(/\u00AD/g, ""); }
     send.disabled = true;
     status.textContent = "Sender …";
