@@ -72,6 +72,8 @@ Coles *Destruction* vises på forsiden med 40 % dæmpning omkring menuen. På sp
 
 Åbn [forhåndsvisningen af motiver og farver](http://localhost:8000/docs/billedmockup/) på den lokale webserver for at sammenligne billeder og farver. På fanen **Tidslinje** kan du vælge et filter inden for guldrammen og justere det med **Dæmp feltet**. På fanen **Menufarver** kan du sammenligne spillets varme pergament med de andre papirtyper. Spillets valg af motiv, toning og papir står samlet under **Forside, spillebord og menuer** i `indstillinger.js`.
 
+I selve spillet kan du justere dæmpningen via **Indstillinger → Tidslinjen → Dæmp feltet · Destruction**. Spillet gemmer dit valg i browseren. Standardværdien står i `spilMotivFiltre.oedelaeggelse.daempning` i `indstillinger.js`.
+
 De andre forsideforslag kan åbnes med `index.html#tidslinjen`, `index.html#montren` eller `index.html#montren-midte`. Layoutet ligger i `css/forside-forslag.css`, og billederne og deres kilder ligger i `images/forside/forslag/`.
 
 Går noget galt, så tryk **F12** og se fanen **Console**. Fejl står med rødt.

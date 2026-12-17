@@ -326,7 +326,20 @@
     setHandSize(b.dataset.hand, handSize(b.dataset.hand) + Number(b.dataset.d));
     renderHand(b.dataset.hand);
   });
+  var destructionSkyder = $("#settings-destruction-daempning");
+  function renderDestructionDaempning() {
+    var procent = Sets.destructionDaempning();
+    destructionSkyder.value = procent;
+    destructionSkyder.setAttribute("aria-valuetext", procent + " procent");
+    $("#settings-destruction-procent").textContent = procent + " %";
+  }
+  destructionSkyder.addEventListener("input", function () {
+    Sets.setDestructionDaempning(destructionSkyder.valueAsNumber);
+    renderDestructionDaempning();
+  });
+
   function renderSettings() {
+    renderDestructionDaempning();
     renderHand("duel"); renderHand("quiz");
     var cur = quizMode();
     $("#settings-quizmode").innerHTML = Object.keys(MODES).map(function (m) {

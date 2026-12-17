@@ -119,8 +119,8 @@ window.EPOKE_INDSTILLINGER = {
   },
   // Billedfilter og feltdæmpning står i procent (0–100), lysstyrke i procent (−100 til 100).
   spilMotivFiltre: {
-    vildmark: { billedfilter: 1, lysstyrke: -15, toning: "sortnet-bronze", daempning: 75 },
-    oedelaeggelse: { billedfilter: 1, lysstyrke: -34, toning: "sortnet-bronze", daempning: 80 },
+    vildmark: { billedfilter: 1, lysstyrke: -15, toning: "sortnet-bronze", daempning: 75 },//urtilstands billedet
+    oedelaeggelse: { billedfilter: 1, lysstyrke: -34, toning: "sortnet-bronze", daempning: 80 },//destruction billedet
   },
 
   // Menuflader: "klassisk", "knaekket-hvid", "varmt-pergament" eller "lyst-hoer".

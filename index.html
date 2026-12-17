@@ -28,7 +28,7 @@
 <link rel="stylesheet" href="css/skrifttyper.css">
 <link rel="stylesheet" href="css/indstillinger.css?v=vildmark">
 <link rel="stylesheet" href="css/spil.css?v=menuknapper">
-<link rel="stylesheet" href="css/quiz.css?v=malerier">
+<link rel="stylesheet" href="css/quiz.css?v=destruction-indstillinger">
 <link rel="stylesheet" href="css/malerier.css?v=vildmark">
 <link rel="stylesheet" href="css/forside-kollage.css">
 <link rel="stylesheet" href="css/forside-forslag.css">
@@ -80,6 +80,15 @@
     <div class="label">Mester kronologien</div>
     <div class="settings-sets" id="settings-quizmode"></div>
     <div class="settings-hand" id="settings-hand-quiz"></div>
+    <div class="label">Tidslinjen</div>
+    <div class="settings-hand settings-range">
+      <label class="sh-label" for="settings-destruction-daempning">
+        <strong>Dæmp feltet · Destruction</strong>
+        <small>Gælder inden for guldrammen på tidslinjer med Destruction.</small>
+      </label>
+      <output id="settings-destruction-procent" for="settings-destruction-daempning" aria-hidden="true"></output>
+      <input id="settings-destruction-daempning" type="range" min="0" max="100">
+    </div>
     <div class="label" id="settings-sets-label">Ekstra kortsæt</div>
     <div class="settings-sets" id="settings-sets"></div>
   </div>
@@ -305,7 +314,7 @@
      Hvert kortsæt ligger i sin egen fil i mappen sets/.
      Nyt sæt: læg filen i sets/ og tilføj en linje herunder (se LÆS-MIG.md).
      Rækkefølgen her er rækkefølgen i menuen "Vælg kortsæt". -->
-<script src="js/kortsaet.js?v=kortsaetmotiver"></script>
+<script src="js/kortsaet.js?v=destruction-indstillinger"></script>
 <!-- Historiekanon i dele (kun i Quiz, ikke i "Vælg kortsæt"); står før kanon.js, så delene kommer først i Quiz -->
 <script src="sets/anker.js"></script>
 <script src="sets/kanon-del1.js"></script>
@@ -341,7 +350,7 @@
 <script src="js/video.js"></script>
 <script src="js/resultat-boks.js"></script>
 <script src="js/feedback.js"></script>
-<script src="js/quiz.js"></script>
+<script src="js/quiz.js?v=destruction-indstillinger"></script>
 <script src="js/fuldskaerm.js?v=menuknapper"></script>
 <script src="js/installer-app.js"></script>
 <script src="js/escape-tilbage.js"></script>

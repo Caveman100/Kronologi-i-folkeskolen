@@ -175,6 +175,24 @@ window.TimelineSets = (function () {
     if (!menu.length) box.innerHTML = '<p>Der er ingen aktive kortsæt.</p>';
   }
 
+  var destructionDaempningNoegle = "htl-destruction-daempning";
+  var valgtDestructionDaempning;
+  try {
+    var gemtDaempning = localStorage.getItem(destructionDaempningNoegle);
+    if (/^\d{1,3}$/.test(gemtDaempning) && Number(gemtDaempning) <= 100) {
+      valgtDestructionDaempning = Number(gemtDaempning);
+    }
+  } catch (e) {}
+
+  function destructionDaempning() {
+    return valgtDestructionDaempning ?? window.EPOKE_INDSTILLINGER?.spilMotivFiltre?.oedelaeggelse?.daempning ?? 0;
+  }
+
+  function setDestructionDaempning(procent) {
+    valgtDestructionDaempning = procent;
+    try { localStorage.setItem(destructionDaempningNoegle, String(procent)); } catch (e) {}
+  }
+
   function anvendSpillebord(id) {
     var rod = document.documentElement;
     if (rod.hasAttribute("data-tidslinjemockup")) return;
@@ -190,7 +208,8 @@ window.TimelineSets = (function () {
     if (lys > 0) lysfilter = "invert(1) brightness(" + (1 - lys) + ") invert(1)";
     rod.style.setProperty("--spil-lysfilter", lysfilter);
     rod.dataset.tidslinjetoning = filtre?.toning ?? "klassisk";
-    rod.style.setProperty("--tidslinje-daempning", (filtre?.daempning ?? 0) + "%");
+    var daempning = motiv === "oedelaeggelse" ? destructionDaempning() : filtre?.daempning ?? 0;
+    rod.style.setProperty("--tidslinje-daempning", daempning + "%");
   }
 
   // Skifter spillebordets udseende og særregler for baggrund og sne efter kortsættet.
@@ -237,7 +256,8 @@ window.TimelineSets = (function () {
     register: registerSet, list: function () { return sets.slice(); }, get: get,
     shown: shown, inMenu: inMenu, anchors: anchors, optionalIds: optionalIds, isOn: isOn, setOn: setOn, firstId: function () { var d = get(); return d ? d.id : "kanon"; },
     allCards: allCards, deckCards: deckCards, startCards: startCards, pickStartCards: pickStartCards, buildMenu: buildMenu, applyLook: applyLook,
-    musicFor: musicFor, allMusic: allMusic, pauseAllMusic: pauseAllMusic, emojis: emojis, wikiTitles: wikiTitles
+    musicFor: musicFor, allMusic: allMusic, pauseAllMusic: pauseAllMusic, emojis: emojis, wikiTitles: wikiTitles,
+    destructionDaempning: destructionDaempning, setDestructionDaempning: setDestructionDaempning
   };
 })();
 
