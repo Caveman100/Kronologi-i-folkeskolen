@@ -20,6 +20,8 @@ så spillet også virker på skolenet og bag firewalls, der blokerer WebRTC.
 
 Ændringer i `src/index.js` lægges op med `npx wrangler deploy --config wrangler.toml` igen. Der skal stå `Deployed epoke-relay` til sidst; står der `kronologi`, er det spillet, der blev udgivet.
 
+**Test-relayen** (`epoke-relay-test`, til testudgaven på grenen `test`) har samme kode men sin egen database. Den udgives med `npx wrangler deploy --config wrangler-test.toml`; der skal stå `Deployed epoke-relay-test`. Udgiv begge, når koden i `src/` ændres.
+
 I Windows PowerShell skal man skrive `npx.cmd` i stedet for `npx` (ellers blokerer PowerShell kommandoen).
 
 ## Test lokalt
