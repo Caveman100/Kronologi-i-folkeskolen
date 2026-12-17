@@ -222,7 +222,8 @@ window.EPOKE_INDSTILLINGER = {
   /* ----- Feedback og kontakt ----- */
 
   // Feedbackknapperne (forsiden, kortets (i)-boks og resultatet) sender hertil (samme relay
-  // som statistikken). Svarene læses på /feedback med statistikkens login. js/feedback.js.
+  // som statistikken). Svarene står under "Feedback" på /statistik. Testudgaven sender også
+  // hertil; dens forslag er markeret "Test". js/feedback.js.
   feedbackAdresse: "https://epoke-relay.hebsgaard-per.workers.dev/feedback",
 
   // E-mailen, der vises under "Kontakt" på forsiden. Tom = knappen skjules.
@@ -242,7 +243,6 @@ window.EPOKE_INDSTILLINGER = {
   if (location.hostname !== I.testAdresse) return;
   I.relayAdresse = "wss://" + I.testRelay + "/room";
   I.statistikAdresse = "https://" + I.testRelay + "/haendelse";
-  I.feedbackAdresse = "https://" + I.testRelay + "/feedback";
 })();
 
 

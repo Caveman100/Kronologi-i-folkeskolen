@@ -167,7 +167,9 @@ export async function statsRoute(req, env) {
   // /haendelse: kun fra det udgivne spil (STATISTIK_ORIGIN i wrangler.toml, kommasepareret).
   const origin = req.headers.get("Origin") || "";
   const tilladte = (env.STATISTIK_ORIGIN || "").split(",").map((s) => s.trim()).filter(Boolean);
-  if (!tilladte.includes(origin) || req.method !== "POST") return new Response(null, {status: 403});
+  // Testudgaven (FEEDBACK_TEST_ORIGIN) må kun sende feedback hertil; den markeres som "test".
+  const fraTest = url.pathname === "/feedback" && !!env.FEEDBACK_TEST_ORIGIN && origin === env.FEEDBACK_TEST_ORIGIN.trim();
+  if ((!tilladte.includes(origin) && !fraTest) || req.method !== "POST") return new Response(null, {status: 403});
   const svarHoveder = {"Access-Control-Allow-Origin": origin};
   if (url.pathname === "/feedback") {
     const f = tjekFeedback(await laesKrop(req, MAKS_FEEDBACK_BYTES));
@@ -175,6 +177,7 @@ export async function statsRoute(req, env) {
     // Robotter: lad som om det lykkedes, men gem intet.
     if (ROBOT_BROWSER.test(req.headers.get("User-Agent") || "") || DATACENTRE.has(Number(req.cf?.asn))) return new Response(null, {status: 204, headers: svarHoveder});
     f.ip = req.headers.get("CF-Connecting-IP") || ""; // kun til dagens hash; gemmes aldrig
+    f.udgave = fraTest ? "test" : null;
     const svar = await lager().fetch("https://internal/feedback", {method: "POST", body: JSON.stringify(f)});
     return new Response(null, {status: svar.status, headers: svarHoveder});
   }
@@ -215,6 +218,8 @@ export class Statistik extends DurableObject {
     this.sql.exec("CREATE INDEX IF NOT EXISTS spil_dag ON spil(dag)");
     // Feedback fra spillet (uden netadresse) og dagens antal pr. netværk (hash; slettes, når døgnet er gået).
     this.sql.exec("CREATE TABLE IF NOT EXISTS feedback (id INTEGER PRIMARY KEY, tid INTEGER, sted TEXT, farve TEXT, kort TEXT, kort_titel TEXT, tekst TEXT)");
+    // udgave = "test" for feedback fra testudgaven (kolonnen kom til senere, så den tilføjes, hvis den mangler).
+    try { this.sql.exec("ALTER TABLE feedback ADD COLUMN udgave TEXT"); } catch {}
     this.sql.exec("CREATE TABLE IF NOT EXISTS feedback_net (dag TEXT, hash TEXT, antal INTEGER, PRIMARY KEY(dag, hash))");
   }
 
@@ -286,25 +291,32 @@ export class Statistik extends DurableObject {
     const antal = this.sql.exec("SELECT antal FROM feedback_net WHERE dag = ? AND hash = ?", idag, hash).toArray()[0]?.antal || 0;
     if (antal >= FEEDBACK_PR_NET) return new Response(null, {status: 429});
     this.sql.exec("INSERT INTO feedback_net VALUES (?, ?, 1) ON CONFLICT(dag, hash) DO UPDATE SET antal = antal + 1", idag, hash);
-    this.sql.exec("INSERT INTO feedback (tid, sted, farve, kort, kort_titel, tekst) VALUES (?, ?, ?, ?, ?, ?)",
-      Date.now(), f.sted, f.farve, f.kort, f.kortTitel, f.tekst);
+    this.sql.exec("INSERT INTO feedback (tid, sted, farve, kort, kort_titel, tekst, udgave) VALUES (?, ?, ?, ?, ?, ?, ?)",
+      Date.now(), f.sted, f.farve, f.kort, f.kortTitel, f.tekst, f.udgave ?? null);
     return new Response(null, {status: 204});
+  }
+
+  // De nyeste forslag som HTML-felter: tid, (Test), hvorfra, kort og teksten.
+  feedbackListe(antal) {
+    const tidFormat = new Intl.DateTimeFormat("da-DK", {timeZone: "Europe/Copenhagen", dateStyle: "short", timeStyle: "short"});
+    return this.sql.exec("SELECT * FROM feedback ORDER BY id DESC LIMIT ?", antal).toArray().map(r => [
+      tidFormat.format(r.tid) + (r.udgave === "test" ? ' <span class="test">Test</span>' : ""),
+      STEDER[r.sted] || "",
+      r.kort ? html(r.kort_titel || "") + " <code>" + html(r.kort) + "</code>" : "",
+      html(r.tekst || (r.farve ? FARVER[r.farve] : "")),
+    ]);
   }
 
   // Siden med feedback, nyeste først (højst 500).
   feedbackSide() {
-    const tidFormat = new Intl.DateTimeFormat("da-DK", {timeZone: "Europe/Copenhagen", dateStyle: "short", timeStyle: "short"});
-    const raekker = this.sql.exec("SELECT * FROM feedback ORDER BY id DESC LIMIT 500").toArray().map(r =>
-      "<tr><td>" + tidFormat.format(r.tid) + "</td><td>" + (r.farve ? '<i class="' + r.farve + '" title="' + FARVER[r.farve] + '"></i>' : "") +
-      "</td><td>" + STEDER[r.sted] + "</td><td>" + (r.kort ? html(r.kort_titel || "") + " <code>" + html(r.kort) + "</code>" : "") +
-      "</td><td>" + html(r.tekst) + "</td></tr>").join("");
+    const raekker = this.feedbackListe(500).map(c => "<tr><td>" + c.join("</td><td>") + "</td></tr>").join("");
     const side = `<!DOCTYPE html><html lang="da"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Feedback</title>
 <style>body{margin:0;padding:16px 24px;background:#141b18;color:#e4ece7;font:15px/1.45 system-ui}h1{font:bold 1.6rem Georgia;margin:0 0 4px}
 a{color:#8fd1b0}table{width:100%;border-collapse:collapse;margin-top:12px}th,td{text-align:left;vertical-align:top;border-bottom:1px solid #2a3530;padding:6px 8px}
 th{color:#b9cbc0}td:first-child{white-space:nowrap;color:#93a69b}td:last-child{white-space:pre-wrap;overflow-wrap:anywhere}code{color:#f2c08a;font-size:.85em}
-i{display:inline-block;width:1rem;height:1rem;border-radius:50%}.roed{background:#d9534f}.gul{background:#f0c24b}.groen{background:#4caf6e}</style>
+.test{background:#f2a65a;color:#141b18;border-radius:4px;padding:0 5px;font-size:.75rem;font-weight:700}</style>
 <h1>Feedback</h1><a href="/statistik">← Spilstatistik</a>
-${raekker ? "<table><thead><tr><th>Tid</th><th>Farve</th><th>Fra</th><th>Kort</th><th>Forslag</th></tr></thead><tbody>" + raekker + "</tbody></table>" : "<p>Ingen feedback endnu.</p>"}
+${raekker ? "<table><thead><tr><th>Tid</th><th>Fra</th><th>Kort</th><th>Forslag</th></tr></thead><tbody>" + raekker + "</tbody></table>" : "<p>Ingen feedback endnu.</p>"}
 </html>`;
     return new Response(side, {headers: {...ingenCache, "Content-Type": "text/html; charset=utf-8",
       "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'; frame-ancestors 'none'"}});
@@ -600,6 +612,9 @@ ${raekker ? "<table><thead><tr><th>Tid</th><th>Farve</th><th>Fra</th><th>Kort</t
     const nav = Object.entries(PERIODER).map(([v, navn]) => "<a " + (v === periode ? 'aria-current="page" ' : "") + 'href="?periode=' + v + '">' + navn + "</a>").join("");
     const prDag = (n, d) => "≈ " + tal(snit(n, antalDage(d))) + " pr. dag";
     const robot = taellinger.robot || 0;
+    // Feedback fra både den offentlige udgave og testudgaven (markeret "Test"); de nyeste 100.
+    const feedbackAntal = q("SELECT count(*) AS n FROM feedback")[0].n;
+    const feedback = this.feedbackListe(100);
     const noegletal = [
       [tal(taellinger.besoeg || 0), "Besøg", prDag(taellinger.besoeg || 0, fraDag.besoeg)],
       [tal(unikke), "Unikke besøgende*", prDag(unikke, fraDag.besoeg)],
@@ -629,6 +644,11 @@ nav a[aria-current]{background:#2f7a57;color:#fff}
 .robot{font-size:.85rem;color:#8a9c92}
 .om{margin-left:auto;position:relative}
 .om summary{cursor:pointer;color:#8fd1b0;font-size:.9rem}
+.om.feedback+.om{margin-left:0}
+.feedback[open] div{max-height:75vh;overflow:auto}
+.fb{white-space:pre-wrap;overflow-wrap:anywhere;border-bottom:1px solid #34413b;padding-bottom:8px}
+.fb small{display:block;color:#93a69b;white-space:normal}.fb code{color:#f2c08a}.feedback a{color:#8fd1b0}
+.test{background:#f2a65a;color:#141b18;border-radius:4px;padding:0 5px;font-size:.75rem;font-weight:700}
 .om[open] div{position:absolute;right:0;top:1.8rem;z-index:5;width:min(34rem,90vw);background:#1f2925;border:1px solid #34413b;border-radius:8px;padding:4px 16px;box-shadow:0 8px 24px #0008;font-size:.88rem}
 .noegletal{display:grid;grid-template-columns:repeat(5,1fr);gap:12px}
 .noegletal div{background:#1b2420;border:1px solid #2a3530;border-radius:10px;padding:9px 14px;font-size:.9rem;color:#b9cbc0}
@@ -695,8 +715,11 @@ code{color:#f2c08a}
   .panel>svg{flex:none;height:auto}.kort{min-height:0}.tabel{position:static;max-height:60vh}.panel:has(.tal[open])>:not(.tal){display:none}
 }
 </style>
-<div class="side"><header><h1>Spilstatistik</h1><a href="/feedback" style="color:#8fd1b0;font-size:.9rem">Feedback</a><nav aria-label="Periode">${nav}</nav>
+<div class="side"><header><h1>Spilstatistik</h1><nav aria-label="Periode">${nav}</nav>
 ${robot ? '<span class="robot">' + tal(robot) + " besøg fra robotter er sorteret fra</span>" : ""}
+<details class="om feedback"><summary>Feedback (${tal(feedbackAntal)})</summary><div>
+${feedback.length ? feedback.map(c => '<p class="fb"><small>' + c[0] + " · " + c[1] + (c[2] ? " · " + c[2] : "") + "</small>" + c[3] + "</p>").join("") : "<p>Ingen feedback endnu.</p>"}
+<p><a href="/feedback">Se alle som tabel</a></p></div></details>
 <details class="om"><summary>Om tallene</summary><div>
 <p>* Unikke besøgende og spillere tælles pr. dag og lægges sammen, så samme person tæller én gang for hver dag, de kommer. Flere elever bag samme skolenet med samme slags computer kan tælle som én. Opgivet omfatter også spil, der stadig er i gang.</p>
 <p>Snit pr. dag: tallene deles med antal dage (eller antal af den ugedag) siden første registrering i perioden. Besøg pr. time og spillere tælles fra december 2026; land, region og henvisning også.</p>

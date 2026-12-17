@@ -439,4 +439,14 @@ test("Feedback gemmes uden netadresse, vises med login og begrænses pr. netvær
   await m.stats.alarm();
   assert.equal(m.db.prepare("SELECT count(*) AS n FROM feedback_net").get().n, 0);
   assert.equal(m.db.prepare("SELECT count(*) AS n FROM feedback").get().n, 4);
+  // Testudgaven må sende feedback (markeres "Test" og vises på statistiksiden), men ikke statistik.
+  const TEST = "https://test-kronologi.example";
+  assert.equal((await fb({sted: "forside", tekst: "fra test"}, {origin: TEST})).status, 403);
+  m.env.FEEDBACK_TEST_ORIGIN = TEST;
+  assert.equal((await fb({sted: "forside", tekst: "fra test"}, {origin: TEST, ip: "192.0.2.1"})).status, 204);
+  assert.equal((await m.send({type: "besoeg"}, {origin: TEST})).status, 403);
+  const stat = await m.side();
+  assert.match(stat, /Feedback \(5\)/);
+  assert.match(stat, /<span class="test">Test<\/span> · Forsiden<\/small>fra test/);
+  assert.match(stat, /&lt;b&gt;Forkert&lt;\/b&gt; kilde/);
 });

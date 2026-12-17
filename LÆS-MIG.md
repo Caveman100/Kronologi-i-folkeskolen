@@ -194,7 +194,7 @@ Online-spil går via en lille server (en "relay") hos Cloudflare, som ligger i m
 
 **Spilstatistik.** `js/statistik.js` sender anonyme tal (besøg, land og dansk region, hvilken side folk kom fra, `?kilde=` i dine egne links, skærme, startede og gennemførte spil og hvilket kortsæt) til relayen, som viser dem på et dashboard med login på `/statistik`. Intet gemmes i elevernes browser. Statistikken slås til og fra med `statistik` i `indstillinger.js`. Dine egne besøg og test tælles ikke med, hvis du én gang åbner spillet med `?statistik=fra` i adressen (fx `https://kronologi.hebsgaard-per.workers.dev/?statistik=fra`). Det skal gøres i hver browser og på hver enhed, du bruger; `?statistik=til` slår det til igen. Opsætning og hvad der tælles: se `relay/README.md`.
 
-**Feedback og kontakt.** `js/feedback.js` sender forslag (en tekst) til relayen; de læses på `/feedback` med samme login som statistikken (der er et link fra statistiksiden). Intet gemmes i browseren, og relayen tager højst 300 forslag pr. døgn fra samme netværk. Adressen står i `feedbackAdresse`, og e-mailen under Kontakt i `kontaktEmail` (`indstillinger.js`).
+**Feedback og kontakt.** `js/feedback.js` sender forslag (en tekst) til relayen; de står under **Feedback** øverst på `/statistik` (og som tabel på `/feedback`). Testudgaven sender til samme sted, og dens forslag er markeret **Test**. Intet gemmes i browseren, og relayen tager højst 300 forslag pr. døgn fra samme netværk. Adressen står i `feedbackAdresse`, og e-mailen under Kontakt i `kontaktEmail` (`indstillinger.js`).
 
 ## Udgivelse
 

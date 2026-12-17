@@ -11,6 +11,8 @@ ALLOWED_ORIGINS = "https://kronologi.hebsgaard-per.workers.dev,https://caveman10
 STATISTIK_ORIGIN = "https://kronologi.hebsgaard-per.workers.dev,https://caveman100.github.io"
 # De ?kilde=-værdier, der tælles (kommasepareret, små bogstaver). Andre tælles som "andet",
 # så et delt link ikke kan gemme fx et skole- eller elevnavn. Tilføj nye kilder her og deploy.
+# Testudgaven må sende feedback hertil (markeres "Test" på /statistik), men ikke statistik.
+FEEDBACK_TEST_ORIGIN = "https://test-kronologi.hebsgaard-per.workers.dev"
 STATISTIK_KILDER = "nyhedsbrev,facebook,linkedin,instagram,emu,aula,mail,qr,foredrag"
 
 # Loft over nye online-forbindelser (opret og deltag) pr. netadresse: højst 300 pr. minut.
