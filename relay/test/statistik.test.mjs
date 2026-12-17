@@ -410,3 +410,33 @@ test("Over tid kan vises pr. time: besøg og unikke i den time, de skete", async
   assert.ok(html.includes("<title>" + dato + " kl. " + t + ": 3 besøg, 2 unikke besøgende</title>"));
   assert.match(html, /Pr\. time viser højst de seneste 7 dage/);
 });
+
+test("Feedback gemmes uden netadresse, vises med login og begrænses pr. netværk", async () => {
+  const m = nytMiljoe();
+  const fb = (f, {ip = "198.51.100.7", origin = ORIGIN} = {}) => statsRoute(new Request("https://test/feedback",
+    {method: "POST", headers: {Origin: origin, "CF-Connecting-IP": ip, "User-Agent": "Edge"}, body: JSON.stringify(f)}), m.env);
+  assert.equal((await fb({sted: "kort", farve: "roed", tekst: "<b>Forkert</b> kilde", kort: "kanon-01", kortTitel: "Guldhornene"})).status, 204);
+  assert.equal((await fb({sted: "forside", farve: "groen"})).status, 204);
+  // Ugyldigt: intet indhold, ukendt sted, forkert afsender.
+  assert.equal((await fb({sted: "forside", tekst: "   "})).status, 400);
+  assert.equal((await fb({sted: "andet", tekst: "x"})).status, 400);
+  assert.equal((await fb({sted: "forside", tekst: "x"}, {origin: "https://ond.example"})).status, 403);
+  // Kort-id gemmes kun fra (i)-boksen.
+  await fb({sted: "resultat", tekst: "Sjovt", kort: "kanon-01"});
+  assert.equal(m.db.prepare("SELECT kort FROM feedback WHERE sted = 'resultat'").get().kort, null);
+  assert.doesNotMatch(JSON.stringify(m.db.prepare("SELECT * FROM feedback").all().concat(m.db.prepare("SELECT * FROM feedback_net").all())), /198\.51\.100\.7/);
+  // Siden kræver login og viser teksten sikkert.
+  assert.equal((await statsRoute(new Request("https://test/feedback"), m.env)).status, 401);
+  const side = await (await statsRoute(new Request("https://test/feedback", {headers: {Authorization: "Basic " + btoa("admin:test")}}), m.env)).text();
+  assert.match(side, /&lt;b&gt;Forkert&lt;\/b&gt; kilde/);
+  assert.match(side, /Guldhornene <code>kanon-01<\/code>/);
+  // Højst 300 pr. netværk pr. døgn; et andet netværk kan stadig sende.
+  m.db.exec("UPDATE feedback_net SET antal = 300");
+  assert.equal((await fb({sted: "forside", tekst: "nr. 301"})).status, 429);
+  assert.equal((await fb({sted: "forside", tekst: "andet net"}, {ip: "203.0.113.9"})).status, 204);
+  // Dagens tællere ryddes op efter midnat.
+  m.db.exec("UPDATE feedback_net SET dag = '2020-01-02'");
+  await m.stats.alarm();
+  assert.equal(m.db.prepare("SELECT count(*) AS n FROM feedback_net").get().n, 0);
+  assert.equal(m.db.prepare("SELECT count(*) AS n FROM feedback").get().n, 4);
+});

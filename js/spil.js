@@ -631,6 +631,7 @@ function openInfo(id){
   }else{
     wl.innerHTML=links?"Læs mere: "+links:kildeLink(wikiUrl(id),"Læs mere på Wikipedia");
   }
+  if(window.epokeFeedbackKort)window.epokeFeedbackKort(box,c); // "Ændringsforslag" under kortet (js/feedback.js)
   if(window.epokeVideo)window.epokeVideo(infoDlg,c,rev); // video øverst i boksen; titlen først, når kortet er lagt (js/video.js)
   if(!infoDlg.open)infoDlg.showModal();
   requestAnimationFrame(()=>ne(box));

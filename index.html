@@ -63,7 +63,7 @@
         <button class="btn big" data-go="host"><span class="ic" aria-hidden="true">⚜</span> Opret spil online<small>Få en kode og inviter venner</small></button>
         <button class="btn big" data-go="join"><span class="ic" aria-hidden="true">⚿</span> Deltag med kode<small>Tilslut et online spil</small></button>
       </div>
-      <button class="link-btn" onclick="document.getElementById('wiki-credits').showModal()">Kilder</button> <button class="link-btn" data-open="rules">Sådan spiller man</button>
+      <button class="link-btn" onclick="document.getElementById('wiki-credits').showModal()">Kilder</button> <button class="link-btn" id="btn-feedback">Feedback</button> <button class="link-btn" id="btn-kontakt" hidden>Kontakt</button>
       <button class="link-btn" id="btn-app" hidden>📲 Installer som app</button>
     </div>
   </div>
@@ -269,6 +269,25 @@
 </ol>
 <p>Så åbner spillet som en app uden adresselinje.</p>
 <button class="btn gold" value="ok" autofocus>OK</button></form></dialog>
+<!-- Feedback: forsiden, kortets (i)-boks og resultatet (js/feedback.js) -->
+<dialog id="feedback-dialog" aria-labelledby="feedback-titel"><form>
+<h2 id="feedback-titel">Feedback</h2>
+<p class="feedback-kort" hidden></p>
+<p>Har du forslag til tekster, kilder, videoer eller emner til nye quizzer? Så skriv dem her.</p>
+<fieldset class="feedback-farver"><legend>Hvad synes du?</legend>
+<label class="roed" title="Rød: ikke godt"><input type="radio" name="farve" value="roed" aria-label="Rød: ikke godt"></label>
+<label class="gul" title="Gul: nogenlunde"><input type="radio" name="farve" value="gul" aria-label="Gul: nogenlunde"></label>
+<label class="groen" title="Grøn: godt"><input type="radio" name="farve" value="groen" aria-label="Grøn: godt"></label>
+</fieldset>
+<label for="feedback-tekst">Dit forslag</label>
+<textarea id="feedback-tekst" rows="5" maxlength="1000"></textarea>
+<p class="feedback-status" role="status"></p>
+<div class="feedback-knapper"><button type="button" class="btn feedback-luk">Luk</button> <button type="submit" class="btn gold">Send</button></div>
+</form></dialog>
+<dialog id="kontakt-dialog" aria-labelledby="kontakt-titel"><form method="dialog">
+<h2 id="kontakt-titel">Kontakt</h2>
+<p>Spørgsmål eller idéer til spillet?<br>Skriv til Per Hebsgaard: <a id="kontakt-mail"></a></p>
+<button class="btn gold" value="ok">Luk</button></form></dialog>
 <dialog id="year-dialog"><form method="dialog"><label for="year-input">Dit bud på årstallet</label><div><input id="year-input" type="text" inputmode="numeric" pattern="[0-9]{1,5}" maxlength="5"><select id="year-era"><option>e.Kr.</option><option>f.Kr.</option></select></div><button class="btn gold" value="save">Gem gæt</button> <button class="link-btn" value="clear" formnovalidate>Spil uden årstal</button></form></dialog><div class="toast" id="toast"></div>
 <div id="confetti"></div>
 <div id="zoom" aria-hidden="true"></div>
@@ -321,6 +340,7 @@
 <script src="js/kort-info.js"></script>
 <script src="js/video.js"></script>
 <script src="js/resultat-boks.js"></script>
+<script src="js/feedback.js"></script>
 <script src="js/quiz.js"></script>
 <script src="js/fuldskaerm.js?v=menuknapper"></script>
 <script src="js/installer-app.js"></script>

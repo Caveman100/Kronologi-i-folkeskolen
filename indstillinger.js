@@ -219,6 +219,15 @@ window.EPOKE_INDSTILLINGER = {
     "https://test-kronologi.hebsgaard-per.workers.dev",  // testudgaven (tæller kun i test-relayen)
   ],
 
+  /* ----- Feedback og kontakt ----- */
+
+  // Feedbackknapperne (forsiden, kortets (i)-boks og resultatet) sender hertil (samme relay
+  // som statistikken). Svarene læses på /feedback med statistikkens login. js/feedback.js.
+  feedbackAdresse: "https://epoke-relay.hebsgaard-per.workers.dev/feedback",
+
+  // E-mailen, der vises under "Kontakt" på forsiden. Tom = knappen skjules.
+  kontaktEmail: "foerellerefter@gmail.com",
+
   /* ----- Testudgaven ----- */
 
   // Grenen "test" udgives automatisk på testAdresse. Dér bruger spillet test-relayen
@@ -233,6 +242,7 @@ window.EPOKE_INDSTILLINGER = {
   if (location.hostname !== I.testAdresse) return;
   I.relayAdresse = "wss://" + I.testRelay + "/room";
   I.statistikAdresse = "https://" + I.testRelay + "/haendelse";
+  I.feedbackAdresse = "https://" + I.testRelay + "/feedback";
 })();
 
 

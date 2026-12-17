@@ -45,6 +45,7 @@ js/
                         Telefonens tilbage-swipe gør det samme (koden står i spil.js efter leaveTable)
   orddeling.js          Deler lange ord i korttitlerne med bindestreg (fx Ertebøllekul-turen)
   statistik.js          Sender anonym spilstatistik til relayen (se relay/README.md)
+  feedback.js           Feedbackboksen (forsiden, kortets (i)-boks, resultatet) og Kontakt
 sets/*.js               ★ Kortsættene: ét sæt pr. fil
 images/<sæt>/           Billeder til kortene i hvert sæt
 images/*.jpg            Baggrunde, bord og kortbagside
@@ -190,6 +191,8 @@ Det meste af spillet er oprindeligt skrevet som flere filer og derefter presset 
 Online-spil går via en lille server (en "relay") hos Cloudflare, som ligger i mappen `relay/` og deployes for sig selv (se `relay/README.md`). Adressen står i `indstillinger.js` (`relayAdresse`). Ændres beskederne mellem spil og relay, skal både `relay/src/index.js` og relay-delen af `js/spil.js` ændres, og relayen skal deployes, før den nye `index.html` lægges op.
 
 **Spilstatistik.** `js/statistik.js` sender anonyme tal (besøg, land og dansk region, hvilken side folk kom fra, `?kilde=` i dine egne links, skærme, startede og gennemførte spil og hvilket kortsæt) til relayen, som viser dem på et dashboard med login på `/statistik`. Intet gemmes i elevernes browser. Statistikken slås til og fra med `statistik` i `indstillinger.js`. Dine egne besøg og test tælles ikke med, hvis du én gang åbner spillet med `?statistik=fra` i adressen (fx `https://kronologi.hebsgaard-per.workers.dev/?statistik=fra`). Det skal gøres i hver browser og på hver enhed, du bruger; `?statistik=til` slår det til igen. Opsætning og hvad der tælles: se `relay/README.md`.
+
+**Feedback og kontakt.** `js/feedback.js` sender forslag (rød/gul/grøn og en tekst) til relayen; de læses på `/feedback` med samme login som statistikken (der er et link fra statistiksiden). Intet gemmes i browseren, og relayen tager højst 300 forslag pr. døgn fra samme netværk. Adressen står i `feedbackAdresse`, og e-mailen under Kontakt i `kontaktEmail` (`indstillinger.js`).
 
 ## Udgivelse
 

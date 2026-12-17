@@ -17,6 +17,10 @@
 //   {type:"skaerm", skaerm:"laer"}                      en skærm er vist (se SKAERME)
 //   {type:"start", runde, tilstand, saet, saetNavn, pladser}   et spil er startet
 //   {type:"slut", runde}                                spillet er gennemført
+//
+// Feedback (POST /feedback, JSON): {sted:"forside"|"kort"|"resultat", farve?:"roed"|"gul"|"groen", tekst?, kort?, kortTitel?}
+//   Gemmes uden netadresse. Højst FEEDBACK_PR_NET forslag pr. døgn pr. netværk (dagens hash af netadressen).
+//   Læses på /feedback med samme login som /statistik.
 
 import { DurableObject } from "cloudflare:workers";
 
@@ -29,6 +33,10 @@ const TIDSRUM = {"1": "1 dag", "3": "3 dage", "7": "1 uge", "30": "1 måned", "1
 // Baggrundsmaleriet hentes fra det udgivne spil.
 const STATISTIK_BAGGRUND = "https://kronologi.hebsgaard-per.workers.dev/images/the-savage-state.jpg";
 const MAKS_BYTES = 512; // en hændelse er altid lille
+const MAKS_FEEDBACK_BYTES = 8192, MAKS_FEEDBACK_TEGN = 1000;
+const FEEDBACK_PR_NET = 300; // forslag pr. døgn pr. netværk (en hel skole deler ofte én netadresse)
+const FARVER = {roed: "Rød", gul: "Gul", groen: "Grøn"};
+const STEDER = {forside: "Forsiden", kort: "Kortets (i)", resultat: "Resultatet"};
 // Danske regioner (ISO 3166-2-koder, som Cloudflare giver i cf.regionCode).
 const REGIONER = {"84": "Region Hovedstaden", "85": "Region Sjælland", "83": "Region Syddanmark", "82": "Region Midtjylland", "81": "Region Nordjylland"};
 // Hvis Cloudflare kun giver regionens engelske navn.
@@ -100,9 +108,20 @@ function tjekHaendelse(e, kilder) {
   return {type: "start", runde: String(e.runde), tilstand: e.tilstand, saet: e.saet, saetNavn: navn, pladser: e.pladser};
 }
 
-// Læs højst MAKS_BYTES fra en forespørgsel.
-async function laesKrop(req) {
-  if (!req.body || Number(req.headers.get("content-length")) > MAKS_BYTES) return null;
+// Tjek et feedbackforslag. Mindst en farve eller en tekst. Returnerer null ved fejl.
+function tjekFeedback(f) {
+  if (!f || typeof f !== "object" || !Object.hasOwn(STEDER, f.sted)) return null;
+  const farve = Object.hasOwn(FARVER, f.farve) ? f.farve : null;
+  const tekst = typeof f.tekst === "string" ? f.tekst.trim().slice(0, MAKS_FEEDBACK_TEGN) : "";
+  if (!farve && !tekst) return null;
+  const kort = f.sted === "kort" && typeof f.kort === "string" && /^[\w-]{1,60}$/.test(f.kort) ? f.kort : null;
+  const kortTitel = kort && typeof f.kortTitel === "string" ? f.kortTitel.slice(0, 120) : null;
+  return {sted: f.sted, farve, tekst, kort, kortTitel};
+}
+
+// Læs højst maks bytes fra en forespørgsel.
+async function laesKrop(req, maks = MAKS_BYTES) {
+  if (!req.body || Number(req.headers.get("content-length")) > maks) return null;
   const reader = req.body.getReader();
   const dele = [];
   let laengde = 0;
@@ -110,7 +129,7 @@ async function laesKrop(req) {
     const {value, done} = await reader.read();
     if (done) break;
     laengde += value.length;
-    if (laengde > MAKS_BYTES) { void reader.cancel(); return null; }
+    if (laengde > maks) { void reader.cancel(); return null; }
     dele.push(value);
   }
   const bytes = new Uint8Array(laengde);
@@ -127,12 +146,13 @@ function ens(a, b) {
   return forskel === 0;
 }
 
-// Indgang fra Workeren for /haendelse og /statistik.
+// Indgang fra Workeren for /haendelse, /statistik og /feedback.
 export async function statsRoute(req, env) {
   const url = new URL(req.url);
   const lager = () => env.STATS.get(env.STATS.idFromName("spilstatistik"));
 
-  if (url.pathname === "/statistik") {
+  // /statistik og visning af feedback (GET /feedback) kræver login.
+  if (url.pathname === "/statistik" || (url.pathname === "/feedback" && req.method === "GET")) {
     if (!env.STATISTIK_KODE) return new Response("Statistik er ikke sat op.", {status: 503, headers: ingenCache});
     // Ekstra læsekode til Claude (STATISTIK_KODE_CLAUDE, bruger "claude"), så den kan lukkes uden at røre admin-koden.
     const login = req.headers.get("Authorization") || "";
@@ -149,6 +169,15 @@ export async function statsRoute(req, env) {
   const tilladte = (env.STATISTIK_ORIGIN || "").split(",").map((s) => s.trim()).filter(Boolean);
   if (!tilladte.includes(origin) || req.method !== "POST") return new Response(null, {status: 403});
   const svarHoveder = {"Access-Control-Allow-Origin": origin};
+  if (url.pathname === "/feedback") {
+    const f = tjekFeedback(await laesKrop(req, MAKS_FEEDBACK_BYTES));
+    if (!f) return new Response(null, {status: 400, headers: svarHoveder});
+    // Robotter: lad som om det lykkedes, men gem intet.
+    if (ROBOT_BROWSER.test(req.headers.get("User-Agent") || "") || DATACENTRE.has(Number(req.cf?.asn))) return new Response(null, {status: 204, headers: svarHoveder});
+    f.ip = req.headers.get("CF-Connecting-IP") || ""; // kun til dagens hash; gemmes aldrig
+    const svar = await lager().fetch("https://internal/feedback", {method: "POST", body: JSON.stringify(f)});
+    return new Response(null, {status: svar.status, headers: svarHoveder});
+  }
   const kilder = (env.STATISTIK_KILDER ?? STANDARD_KILDER).split(",").map((s) => s.trim().toLowerCase()).filter(Boolean);
   const e = tjekHaendelse(await laesKrop(req), kilder);
   if (!e) return new Response(null, {status: 400, headers: svarHoveder});
@@ -184,6 +213,9 @@ export class Statistik extends DurableObject {
     // Ét spil pr. række. slut = 1, når spillet er gennemført.
     this.sql.exec("CREATE TABLE IF NOT EXISTS spil (runde TEXT PRIMARY KEY, dag TEXT, tilstand TEXT, saet TEXT, saet_navn TEXT, pladser INTEGER, slut INTEGER DEFAULT 0)");
     this.sql.exec("CREATE INDEX IF NOT EXISTS spil_dag ON spil(dag)");
+    // Feedback fra spillet (uden netadresse) og dagens antal pr. netværk (hash; slettes, når døgnet er gået).
+    this.sql.exec("CREATE TABLE IF NOT EXISTS feedback (id INTEGER PRIMARY KEY, tid INTEGER, sted TEXT, farve TEXT, kort TEXT, kort_titel TEXT, tekst TEXT)");
+    this.sql.exec("CREATE TABLE IF NOT EXISTS feedback_net (dag TEXT, hash TEXT, antal INTEGER, PRIMARY KEY(dag, hash))");
   }
 
   // Læg afsluttede døgns besøgende sammen til ét tal, og slet hashes og salt.
@@ -193,6 +225,7 @@ export class Statistik extends DurableObject {
     this.sql.exec("DELETE FROM besoegende WHERE dag < ?", idag);
     this.sql.exec("DELETE FROM spillere WHERE dag < ?", idag);
     this.sql.exec("DELETE FROM salt WHERE dag < ?", idag);
+    this.sql.exec("DELETE FROM feedback_net WHERE dag < ?", idag);
     // Slut-hændelser, hvis start aldrig kom frem, slettes efter to døgn.
     this.sql.exec("DELETE FROM spil WHERE tilstand IS NULL AND dag < ?", new Date(Date.parse(idag) - 86400000).toISOString().slice(0, 10));
   }
@@ -231,8 +264,50 @@ export class Statistik extends DurableObject {
     // Ryd kun op, når dagens salt mangler (døgnets første kald). Før skete det ved hvert kald,
     // og oprydningen læser alle gemte spil, så Cloudflares grænse for læste rækker blev næsten nået.
     if (!this.sql.exec("SELECT 1 FROM salt WHERE dag = ?", idag).toArray().length) this.rydOp(idag);
+    if (new URL(req.url).pathname === "/feedback") return req.method === "POST" ? this.gemFeedback(await req.json(), idag) : this.feedbackSide();
     if (req.method === "POST") return this.gem(await req.json(), idag);
     return this.dashboard(new URL(req.url).searchParams.get("periode"), idag);
+  }
+
+  // Hash af tekst med dagens salt (tilfældigt, kun kendt i dag og slettet efter midnat).
+  async dagensHash(idag, tekst) {
+    let salt = this.sql.exec("SELECT vaerdi FROM salt WHERE dag = ?", idag).toArray()[0]?.vaerdi;
+    if (!salt) {
+      salt = crypto.randomUUID();
+      this.sql.exec("INSERT INTO salt VALUES (?, ?)", idag, salt);
+      await this.saetOprydning(idag);
+    }
+    const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(salt + "|" + tekst));
+    return btoa(String.fromCharCode(...new Uint8Array(digest)));
+  }
+
+  async gemFeedback(f, idag) {
+    const hash = await this.dagensHash(idag, "feedback|" + f.ip);
+    const antal = this.sql.exec("SELECT antal FROM feedback_net WHERE dag = ? AND hash = ?", idag, hash).toArray()[0]?.antal || 0;
+    if (antal >= FEEDBACK_PR_NET) return new Response(null, {status: 429});
+    this.sql.exec("INSERT INTO feedback_net VALUES (?, ?, 1) ON CONFLICT(dag, hash) DO UPDATE SET antal = antal + 1", idag, hash);
+    this.sql.exec("INSERT INTO feedback (tid, sted, farve, kort, kort_titel, tekst) VALUES (?, ?, ?, ?, ?, ?)",
+      Date.now(), f.sted, f.farve, f.kort, f.kortTitel, f.tekst);
+    return new Response(null, {status: 204});
+  }
+
+  // Siden med feedback, nyeste først (højst 500).
+  feedbackSide() {
+    const tidFormat = new Intl.DateTimeFormat("da-DK", {timeZone: "Europe/Copenhagen", dateStyle: "short", timeStyle: "short"});
+    const raekker = this.sql.exec("SELECT * FROM feedback ORDER BY id DESC LIMIT 500").toArray().map(r =>
+      "<tr><td>" + tidFormat.format(r.tid) + "</td><td>" + (r.farve ? '<i class="' + r.farve + '" title="' + FARVER[r.farve] + '"></i>' : "") +
+      "</td><td>" + STEDER[r.sted] + "</td><td>" + (r.kort ? html(r.kort_titel || "") + " <code>" + html(r.kort) + "</code>" : "") +
+      "</td><td>" + html(r.tekst) + "</td></tr>").join("");
+    const side = `<!DOCTYPE html><html lang="da"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Feedback</title>
+<style>body{margin:0;padding:16px 24px;background:#141b18;color:#e4ece7;font:15px/1.45 system-ui}h1{font:bold 1.6rem Georgia;margin:0 0 4px}
+a{color:#8fd1b0}table{width:100%;border-collapse:collapse;margin-top:12px}th,td{text-align:left;vertical-align:top;border-bottom:1px solid #2a3530;padding:6px 8px}
+th{color:#b9cbc0}td:first-child{white-space:nowrap;color:#93a69b}td:last-child{white-space:pre-wrap;overflow-wrap:anywhere}code{color:#f2c08a;font-size:.85em}
+i{display:inline-block;width:1rem;height:1rem;border-radius:50%}.roed{background:#d9534f}.gul{background:#f0c24b}.groen{background:#4caf6e}</style>
+<h1>Feedback</h1><a href="/statistik">← Spilstatistik</a>
+${raekker ? "<table><thead><tr><th>Tid</th><th>Farve</th><th>Fra</th><th>Kort</th><th>Forslag</th></tr></thead><tbody>" + raekker + "</tbody></table>" : "<p>Ingen feedback endnu.</p>"}
+</html>`;
+    return new Response(side, {headers: {...ingenCache, "Content-Type": "text/html; charset=utf-8",
+      "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'; frame-ancestors 'none'"}});
   }
 
   async gem(e, idag) {
@@ -241,15 +316,7 @@ export class Statistik extends DurableObject {
       if (e.type === "besoeg") this.taelOp(idag, "robot");
       return new Response(null, {status: 204});
     }
-    // Dagens salt: tilfældigt, kun kendt i dag.
-    let salt = this.sql.exec("SELECT vaerdi FROM salt WHERE dag = ?", idag).toArray()[0]?.vaerdi;
-    if (!salt) {
-      salt = crypto.randomUUID();
-      this.sql.exec("INSERT INTO salt VALUES (?, ?)", idag, salt);
-      await this.saetOprydning(idag);
-    }
-    const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(salt + "|" + e.ip + "|" + e.ua));
-    const hash = btoa(String.fromCharCode(...new Uint8Array(digest)));
+    const hash = await this.dagensHash(idag, e.ip + "|" + e.ua);
     const timeNu = toCifre(time(Date.now()));
     // Første hændelse fra denne person i dag: tæl en ny besøgende i denne time.
     if (!this.sql.exec("SELECT 1 FROM besoegende WHERE dag = ? AND hash = ?", idag, hash).toArray().length) {
@@ -628,7 +695,7 @@ code{color:#f2c08a}
   .panel>svg{flex:none;height:auto}.kort{min-height:0}.tabel{position:static;max-height:60vh}.panel:has(.tal[open])>:not(.tal){display:none}
 }
 </style>
-<div class="side"><header><h1>Spilstatistik</h1><nav aria-label="Periode">${nav}</nav>
+<div class="side"><header><h1>Spilstatistik</h1><a href="/feedback" style="color:#8fd1b0;font-size:.9rem">Feedback</a><nav aria-label="Periode">${nav}</nav>
 ${robot ? '<span class="robot">' + tal(robot) + " besøg fra robotter er sorteret fra</span>" : ""}
 <details class="om"><summary>Om tallene</summary><div>
 <p>* Unikke besøgende og spillere tælles pr. dag og lægges sammen, så samme person tæller én gang for hver dag, de kommer. Flere elever bag samme skolenet med samme slags computer kan tælle som én. Opgivet omfatter også spil, der stadig er i gang.</p>

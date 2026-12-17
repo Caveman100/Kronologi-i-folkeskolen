@@ -4801,3 +4801,137 @@ body:has(#scr-game.show) .menu-knapper {
     color: #fff;
   }
 }
+
+
+/* ==========================================================================
+   DEL 38 · FEEDBACK OG KONTAKT
+   Feedbackboksen (rød/gul/grøn + tekstfelt), kontaktboksen og knapperne
+   "Ændringsforslag" i kortets (i)-boks og "Giv feedback" på resultatet.
+   js/feedback.js. Samme papir og ramme som de andre dialoger.
+   ========================================================================== */
+#feedback-dialog,
+#kontakt-dialog {
+  margin: auto;
+  padding: 22px;
+  max-width: min(92vw, 30rem);
+  background: var(--vellum) !important;
+  color: #382719;
+  border: 17px solid transparent !important;
+  border-image: var(--ramme-moerk) 24 round !important;
+  background-clip: padding-box !important;
+  box-shadow: 0 18px 50px rgba(0,0,0,.65) !important;
+}
+
+#feedback-dialog h2,
+#kontakt-dialog h2 {
+  font: 400 clamp(1.6rem,3vw,2.3rem)/1.1 var(--fell);
+  margin: 0 0 8px;
+}
+
+#feedback-dialog p,
+#kontakt-dialog p {
+  font: 500 1.05rem/1.45 var(--serif);
+  margin: 0 0 10px;
+}
+
+#feedback-dialog .feedback-kort {
+  font-weight: 700;
+  color: #6b3f28;
+}
+
+#kontakt-dialog a {
+  color: #77362a;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+/* Tre runde farveknapper */
+.feedback-farver {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  border: 0;
+  padding: 0;
+  margin: 4px 0 12px;
+}
+
+.feedback-farver legend {
+  float: left;
+  margin-right: 4px;
+  font: 600 1rem var(--serif);
+}
+
+.feedback-farver label {
+  width: 2.4rem;
+  height: 2.4rem;
+  border-radius: 50%;
+  cursor: pointer;
+  border: 3px solid #fff8;
+  box-shadow: 0 1px 4px #0006;
+}
+
+.feedback-farver input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.feedback-farver .roed { background: #c9443c; }
+.feedback-farver .gul { background: #e8b923; }
+.feedback-farver .groen { background: #3e9a5c; }
+
+.feedback-farver label:has(input:checked) {
+  border-color: #382719;
+  transform: scale(1.12);
+}
+
+.feedback-farver label:has(input:focus-visible) {
+  outline: 3px solid #774421;
+  outline-offset: 2px;
+}
+
+#feedback-dialog label[for="feedback-tekst"] {
+  display: block;
+  font: 600 1rem var(--serif);
+  margin-bottom: 4px;
+}
+
+#feedback-tekst {
+  box-sizing: border-box;
+  width: 100%;
+  font: 1rem/1.4 var(--serif);
+  padding: 8px;
+  border: 1px solid #997544;
+  border-radius: 4px;
+  background: #fffaf0;
+  color: #382719;
+  resize: vertical;
+}
+
+#feedback-dialog .feedback-status {
+  min-height: 1.4em;
+  margin: 8px 0;
+  font-style: italic;
+}
+
+#feedback-dialog .feedback-knapper {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+/* "Ændringsforslag" under kortet i (i)-boksen og "Giv feedback" på resultatet */
+#info-dialog .info-forslag,
+.end-box .feedback-knap {
+  display: block;
+  margin: 10px auto 0;
+  color: #77362a !important;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* Resultatboksen er mørk: lys tekst */
+.end-box .feedback-knap {
+  color: #f0d9a8 !important;
+}

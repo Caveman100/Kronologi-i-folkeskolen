@@ -43,7 +43,7 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     // Spilstatistik: hændelser fra spillet og dashboardet (se statistik.js).
-    if (["/haendelse", "/statistik"].includes(url.pathname)) return statsRoute(request, env);
+    if (["/haendelse", "/statistik", "/feedback"].includes(url.pathname)) return statsRoute(request, env);
     if (url.pathname !== "/room") {
       return new Response("Epoke relay kører.", { headers: { "content-type": "text/plain; charset=utf-8" } });
     }
